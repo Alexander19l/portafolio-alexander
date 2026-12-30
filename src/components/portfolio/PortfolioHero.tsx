@@ -93,7 +93,7 @@ export function PortfolioHero() {
             href="#portafolio"
             className="inline-flex w-full sm:w-auto items-center justify-center gap-2 bg-[#ECEAE4] px-8 py-3.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#111111] transition hover:bg-white active:scale-[0.98]"
           >
-            <span>Explorar 15 proyectos</span>
+            <span>Explorar 17 proyectos</span>
             <ArrowDownRight className="h-4 w-4" />
           </a>
           <Link
@@ -111,7 +111,7 @@ export function PortfolioHero() {
           transition={{ duration: 0.6, delay: 0.42 }}
           className="mt-4 font-mono text-[10px] tracking-[0.12em] uppercase text-white/55"
         >
-          Diseño a medida · 15 proyectos de muestra · Todo interactivo
+          Diseño a medida · 17 proyectos de muestra · Todo interactivo
         </motion.p>
       </div>
 

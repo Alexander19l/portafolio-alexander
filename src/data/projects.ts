@@ -3,7 +3,8 @@ export type ProjectCategory =
   | "Oficios & Comercio"
   | "Cultura & Diseño"
   | "Salud & Bienestar"
-  | "Servicios Técnicos";
+  | "Servicios Técnicos"
+  | "Inmobiliaria & Ocio";
 
 export interface PlanningPhase {
   phase: string;
@@ -47,6 +48,7 @@ export const CATEGORIES: ProjectCategory[] = [
   "Cultura & Diseño",
   "Salud & Bienestar",
   "Servicios Técnicos",
+  "Inmobiliaria & Ocio",
 ];
 
 export const PROJECTS: ProjectItem[] = [
@@ -216,9 +218,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Referente histórico del café de especialidad peruano con granos de origen único.",
     summary:
       "Sitio con alma de prensa tostadora clásica para un ícono de Barranco. Incluye explorador sensorial de orígenes peruanos (Cajamarca, Junín, Villa Rica), un temporizador y calculadora real de extracción (V60, Chemex, AeroPress) y selector de bolsas.",
-    designStyle: "Prensa Heritage de Tostaduría",
+    designStyle: "Dark Espresso Bento Grid & Dashboard",
     designChoice:
-      "En vez de una cafetería genérica oscura con iconos de taza, combiné papel crema de archivo (#F4EDE1), espresso tostado profundo y acento cobre tostador con tipografía Playfair Display y fichas técnicas en JetBrains Mono, recordando las etiquetas de sacos de yute.",
+      "Transformé la típica cafetería clara en un dashboard bento en carbón espresso (#120D0A), tarjetas redondeadas (#1C1410) y cobre tostado (#D9783B). Una barra flotante tipo cápsula, KPIs tabulares (SCA 87.2) y el gráfico de curva de tueste sobre fondo oscuro ponen el rigor del laboratorio al frente.",
     planning: [
       {
         phase: "01",
@@ -242,12 +244,12 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Crema Archivo", hex: "#F4EDE1" },
-      { name: "Espresso 1958", hex: "#231914" },
-      { name: "Cobre Tostado", hex: "#9E5329" },
-      { name: "Verde Pergamino", hex: "#4D5E4C" },
+      { name: "Espresso Carbón", hex: "#120D0A" },
+      { name: "Tarjeta Moca", hex: "#1C1410" },
+      { name: "Cobre Tostado", hex: "#D9783B" },
+      { name: "Verde Pergamino", hex: "#6EA078" },
     ],
-    fonts: { display: "Playfair Display", body: "DM Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Space Grotesk", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
       "Explorador sensorial de granos (Cajamarca, Junín, Villa Rica)",
       "Calculadora de ratio y cronómetro real de extracción",
@@ -255,7 +257,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     heroImage: "/images/projects/tostaduria-bisetti.webp",
     previewImage: "/images/previews/tostaduria-bisetti.webp",
-    designTags: ["Heritage Press", "Datos Técnicos", "Herramienta Real"],
+    designTags: ["Dark Bento Grid", "Dashboard Cobre", "Herramienta Real"],
   },
   {
     slug: "el-pan-de-la-chola",
@@ -267,9 +269,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Pioneros en Lima del pan de masa madre, harinas molidas en piedra y bollería laminada.",
     summary:
       "Almanaque cálido de panadería artesanal centrado en la fermentación lenta. Permite consultar el horario interactivo de horneado del día, filtrar panes y bollería por alérgenos y armar una canasta de recojo en tienda.",
-    designStyle: "Almanaque Editorial Cálido",
+    designStyle: "Poster Editorial Full-Bleed (Terracota & Mantequilla)",
     designChoice:
-      "Construí una paleta de harina sin blanquear (#FBF7EE), costra de trigo dorado y grafito cálido, junto a Newsreader itálica. Los divisores horizontales tipo recetario antiguo sustituyen las tarjetas flotantes con sombra.",
+      "Rompí el fondo blanco con una portada fotográfica a pantalla completa (92vh) y bloques saturados de corteza terracota (#8E3B23), amarillo mantequilla (#F6D88C) y carbón horno (#1D1511), combinando titulares monumentales Newsreader con un dock de estado del horno.",
     planning: [
       {
         phase: "01",
@@ -293,10 +295,10 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Harina Cruda", hex: "#FBF7EE" },
-      { name: "Corteza Trigo", hex: "#B67332" },
-      { name: "Humo Horno", hex: "#2E2620" },
-      { name: "Avena Suave", hex: "#EDE4D3" },
+      { name: "Terracota Corteza", hex: "#8E3B23" },
+      { name: "Mantequilla Tibia", hex: "#F6D88C" },
+      { name: "Carbón Horno", hex: "#1D1511" },
+      { name: "Harina Crema", hex: "#FFF9F0" },
     ],
     fonts: { display: "Newsreader", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
@@ -306,7 +308,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     heroImage: "/images/projects/el-pan-de-la-chola.webp",
     previewImage: "/images/previews/el-pan-de-la-chola.webp",
-    designTags: ["Almanaque", "Tipografía Editorial", "Sin Sombras"],
+    designTags: ["Full-Bleed Poster", "Terracota & Mantequilla", "Color Block"],
   },
   {
     slug: "libreria-la-rebelde",
@@ -318,9 +320,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Librería cultural y galería de arte cerca al Puente de los Suspiros, curada por sellos independientes.",
     summary:
       "Archivo literario vivo con catálogo buscable y filtrable por género, un recomendador de lecturas según estado de ánimo e interés, y calendario de conversatorios y presentaciones en Barranco con registro de asistencia.",
-    designStyle: "Impreso Literario de Archivo",
+    designStyle: "Indie Zine Broadsheet & Barra Lateral Fija",
     designChoice:
-      "Inspirado en suplementos culturales impresos y fajas de libros independientes: papel crema ligeramente envejecido (#F6F1E7), tinta negra profunda y un acento carmesí editorial (#9A2A2A) en dosis precisas con Newsreader y Space Grotesk.",
+      "Aposté por una estructura completamente distinta: barra lateral izquierda fija en negro tinta (#0B0B0B), cabecera bermellón de periódico independiente (#C81E1E), cinta marquee amarilla faja (#F5E663) y papel blanco puro para destacar la curaduría humana de Barranco.",
     planning: [
       {
         phase: "01",
@@ -344,12 +346,12 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Papel Libro", hex: "#F6F1E7" },
-      { name: "Tinta Imprenta", hex: "#1B1917" },
-      { name: "Carmesí Faja", hex: "#9A2A2A" },
-      { name: "Ocre Estante", hex: "#C2A178" },
+      { name: "Bermellón Editorial", hex: "#C81E1E" },
+      { name: "Tinta Negra", hex: "#0B0B0B" },
+      { name: "Amarillo Faja", hex: "#F5E663" },
+      { name: "Papel Periódico", hex: "#FFFFFF" },
     ],
-    fonts: { display: "Newsreader", body: "Plus Jakarta Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Newsreader", body: "Space Grotesk", mono: "JetBrains Mono" },
     interactiveHighlights: [
       "Buscador y filtro instantáneo de títulos curados",
       "Recomendador literario según ánimo y ritmo de lectura",
@@ -357,7 +359,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     heroImage: "/images/projects/libreria-la-rebelde.webp",
     previewImage: "/images/previews/libreria-la-rebelde.webp",
-    designTags: ["Archivo Literario", "Curaduría Humana", "Carmesí Tinta"],
+    designTags: ["Sidebar Fija", "Broadsheet Zine", "Marquee Editorial"],
   },
   {
     slug: "el-cacaotal",
@@ -471,9 +473,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Oficina fundada en el año 2000 con obras multifamiliares, casas de playa y proyectos urbanos.",
     summary:
       "Portafolio arquitectónico en retícula suiza monocromática de máxima sobriedad. Incluye archivo filtrable por tipología, modal interactivo de plano/ficha técnica con métricas de área y materialidad, y formulario de encargo profesional.",
-    designStyle: "Retícula Arquitectónica Monocromática",
+    designStyle: "Split-Screen 50/50 Arquitectónico",
     designChoice:
-      "Inspirado en monografías de arquitectura europea y papel vegetal de plano: blanco puro (#FFFFFF), concreto crudo (#E5E5E3) y tinta negra estricta con bordes de 1px y radio 0px. Ningún adorno compite con la geometría espacial.",
+      "Dividí la pantalla 50/50 entre un panel obsidiana (#111214) con tipografía Space Grotesk monumental y conmutador de obras destacadas, y una fotografía full-bleed con cotas y retícula técnica en ocre (#C49A6C). El índice de proyectos opera como monografía interactiva.",
     planning: [
       {
         phase: "01",
@@ -497,10 +499,10 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Papel Plano", hex: "#FFFFFF" },
-      { name: "Concreto Visto", hex: "#E5E5E3" },
-      { name: "Grafito Estructural", hex: "#111111" },
-      { name: "Cota Gris", hex: "#6B6B68" },
+      { name: "Obsidiana Obra", hex: "#111214" },
+      { name: "Blanco Cal", hex: "#F8F8F6" },
+      { name: "Concreto Crudo", hex: "#D8D8D4" },
+      { name: "Ocre Técnico", hex: "#C49A6C" },
     ],
     fonts: { display: "Space Grotesk", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
@@ -510,7 +512,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     heroImage: "/images/projects/vertice-arquitectos.webp",
     previewImage: "/images/previews/vertice-arquitectos.webp",
-    designTags: ["Swiss Grid", "0px Radio", "Monocromía"],
+    designTags: ["Split-Screen 50/50", "Ocre Técnico", "Planos SVG"],
   },
   {
     slug: "la-canta-rana",
@@ -522,9 +524,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Clásica cebichería bohemia fundada hace más de 40 años, punto de encuentro criollo y futbolero.",
     summary:
       "Afiche costeño vernáculo con energía genuinamente limeña. Presenta carta marina filtrable por nivel de ají (Suave / Picante / Bravo), calculadora 'Arma tu mesa criolla' para compartir entre amigos y lista de espera para Génova 101.",
-    designStyle: "Afiche Vernáculo Costeño",
+    designStyle: "Pop Color-Block Bauhaus Costeño",
     designChoice:
-      "Rechacé el look oscuro de restaurante de lujo porque contradice el espíritu alegre de Barranco. Usé blanco cal de casona, azul Pacífico intenso (#1B4965), amarillo ají limo (#E09F3E) y titulares rotundos con Archivo Black.",
+      "Explosión gráfica limeña: portada en azul Pacífico saturado (#0F4C81), cinta marquee en amarillo ají limo (#F6C731), sombras duras en rojo rocoto (#E23D28) y Archivo Black de alto impacto. Cero crema apagado: refleja la energía real de Génova 101.",
     planning: [
       {
         phase: "01",
@@ -548,10 +550,10 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Cal Barranco", hex: "#FAF6EE" },
-      { name: "Azul Pacífico", hex: "#1B4965" },
-      { name: "Ají Limo", hex: "#E09F3E" },
-      { name: "Rocoto", hex: "#B23A2E" },
+      { name: "Azul Pacífico", hex: "#0F4C81" },
+      { name: "Ají Limo", hex: "#F6C731" },
+      { name: "Rocoto", hex: "#E23D28" },
+      { name: "Marino Profundo", hex: "#08243E" },
     ],
     fonts: { display: "Archivo Black", body: "Plus Jakarta Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
@@ -561,7 +563,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     heroImage: "/images/projects/la-canta-rana.webp",
     previewImage: "/images/previews/la-canta-rana.webp",
-    designTags: ["Cartel Vernáculo", "Tipografía Pesada", "Color Local"],
+    designTags: ["Pop Color-Block", "Marquee Costeño", "Bauhaus"],
   },
   {
     slug: "vertical-escalada",
@@ -675,9 +677,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Servicio médico hiperespecializado en diagnóstico, córnea, párpados y cirugía ocular de mascotas.",
     summary:
       "Plataforma médica de altísima claridad y confianza suiza. Integra una guía interactiva de triaje ocular (urgencia inmediata vs consulta programada + pasos previos), acordeón de procedimientos especializados y reserva por especie.",
-    designStyle: "Precisión Clínica Suiza",
+    designStyle: "Spatial Glass & Medical Bento OS",
     designChoice:
-      "En salud veterinaria la ansiedad del tutor es real: nada de fondos oscuros ni colores estridentes. Diseñé un sistema sereno en blanco clínico (#F9FAF8), azul petróleo médico (#154C5E), tipografía DM Sans muy legible y jerarquía directa.",
+      "Interfaz espacial luminosa con gradiente ártico (#EAF4F7 → #D6EBF0), tarjetas esmeriladas con blur real, dock flotante superior en cápsula y chips de estado clínico en menta (#10B981) y teal (#0B6E7D). Transmite precisión moderna sin frialdad hospitalaria.",
     planning: [
       {
         phase: "01",
@@ -701,10 +703,10 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Blanco Clínico", hex: "#F9FAF8" },
-      { name: "Petróleo Médico", hex: "#154C5E" },
-      { name: "Salvia Calma", hex: "#E4ECEB" },
-      { name: "Ámbar Alerta", hex: "#B85D19" },
+      { name: "Cielo Ártico", hex: "#EAF4F7" },
+      { name: "Teal Clínico", hex: "#0B6E7D" },
+      { name: "Menta Activa", hex: "#10B981" },
+      { name: "Ámbar Triaje", hex: "#D97706" },
     ],
     fonts: { display: "DM Sans", body: "Plus Jakarta Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
@@ -714,7 +716,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     heroImage: "/images/projects/ocuvet-oftalmologia.webp",
     previewImage: "/images/previews/ocuvet-oftalmologia.webp",
-    designTags: ["Clínico Suizo", "Alta Legibilidad", "UX Empático"],
+    designTags: ["Spatial Glass", "Medical Bento", "Dock Flotante"],
   },
   {
     slug: "dentive-dental-boutique",
@@ -726,9 +728,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Clínica boutique enfocada en diseño de sonrisa digital, ortodoncia invisible y carillas.",
     summary:
       "Editorial de lujo silencioso que reduce la ansiedad dental. Ofrece un explorador interactivo de línea de tiempo de tratamientos (fases, sesiones y duración), selector de preferencias de comodidad del paciente y reserva de diagnóstico 3D.",
-    designStyle: "Editorial de Lujo Silencioso",
+    designStyle: "Dark Obsidian & Chrome 3D Clinical Tech",
     designChoice:
-      "Reemplacé las clásicas sonrisas de banco de imágenes y el azul hospitalario frío por travertino (#F4F1EC), verde olivo ceniza y tipografía Instrument Serif. La calma visual funciona como parte real de la experiencia clínica.",
+      "Reinterpreté la odontología digital 3D como una consola de alta precisión en pizarra nocturna (#090E14), vidrio oscuro, cromo satinado y acento láser cian-hielo (#5CE1E6), con línea de escaneo 3D animada y riel luminoso de fases clínicas.",
     planning: [
       {
         phase: "01",
@@ -752,12 +754,12 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Travertino", hex: "#F4F1EC" },
-      { name: "Olivo Ceniza", hex: "#3D423A" },
-      { name: "Champán Piedra", hex: "#B9A891" },
-      { name: "Grafito Suave", hex: "#21211E" },
+      { name: "Pizarra Nocturna", hex: "#090E14" },
+      { name: "Consola Oscura", hex: "#111923" },
+      { name: "Cian Láser", hex: "#5CE1E6" },
+      { name: "Plata Cromo", hex: "#E8F0F7" },
     ],
-    fonts: { display: "Instrument Serif", body: "Plus Jakarta Sans" },
+    fonts: { display: "Space Grotesk", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
       "Cronograma interactivo de tratamientos (sesiones y fases)",
       "Selector de preferencias de comodidad para pacientes ansiosos",
@@ -765,7 +767,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     heroImage: "/images/projects/dentive-dental-boutique.webp",
     previewImage: "/images/previews/dentive-dental-boutique.webp",
-    designTags: ["Lujo Silencioso", "Travertino", "Sin Stock Frío"],
+    designTags: ["Dark 3D Tech", "Escaneo Cian", "Consola UI"],
   },
   {
     slug: "ebanisteria-el-arte",
@@ -777,9 +779,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Taller tradicional dedicado al diseño de muebles a medida, tallado fino y restauración en madera maciza.",
     summary:
       "Monografía de oficio en madera peruana. Integra un cotizador real de mobiliario a medida (tipo de mueble, especie de madera como Nogal/Cedro/Shihuahuaco/Tornillo, acabado y dimensiones) y comparador interactivo de restauración.",
-    designStyle: "Monografía de Oficio en Madera",
+    designStyle: "Atelier Museográfico Esmeralda & Nogal",
     designChoice:
-      "Pensada como un catálogo encuadernado en lino y nogal: fondo marfil cálido (#F3EFE6), caoba profunda (#3B2418), detalles en verde bosque de taller y Cormorant Garamond combinada con especificaciones numéricas en JetBrains Mono.",
+      "Llevé el taller a una galería oscura en verde bosque profundo (#16261F), paneles de nogal oscuro (#261810) y filetes de latón champán (#D4B07A). El plano CAD técnico SVG y el comparador fotográfico antes/después destacan como piezas de exposición.",
     planning: [
       {
         phase: "01",
@@ -803,10 +805,10 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Marfil Taller", hex: "#F3EFE6" },
-      { name: "Nogal Peruano", hex: "#3B2418" },
-      { name: "Verde Taller", hex: "#2F3E34" },
-      { name: "Barniz Miel", hex: "#9C6B3B" },
+      { name: "Verde Bosque", hex: "#16261F" },
+      { name: "Nogal Oscuro", hex: "#261810" },
+      { name: "Latón Champán", hex: "#D4B07A" },
+      { name: "Marfil Galería", hex: "#F3EFE6" },
     ],
     fonts: { display: "Cormorant Garamond", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
@@ -816,7 +818,109 @@ export const PROJECTS: ProjectItem[] = [
     ],
     heroImage: "/images/projects/ebanisteria-el-arte.webp",
     previewImage: "/images/previews/ebanisteria-el-arte.webp",
-    designTags: ["Oficio Heritage", "Cotizador Real", "Textura Natural"],
+    designTags: ["Esmeralda Oscuro", "Latón Fino", "Antes / Después"],
+  },
+  {
+    slug: "connect-barranco-edifica",
+    index: "16",
+    name: "Connect Barranco",
+    sector: "Venta de Departamentos · Edifica",
+    category: "Inmobiliaria & Ocio",
+    location: "Av. Almirante Grau 1350, Barranco",
+    realContext: "Proyecto residencial real de Edifica con unidades de 1 a 3 dormitorios desde 36 m² y 7 áreas comunes.",
+    summary:
+      "Experiencia inmobiliaria interactiva inspirada en lusion.co con menú dinámico a pantalla completa, vista previa viva por sección, torre 3D proyectada en canvas reactiva al piso seleccionado, simulador hipotecario en soles/dólares y agenda de visita.",
+    designStyle: "Interactivo Espacial 3D (estilo Lusion)",
+    designChoice:
+      "Tomé la gramática cinética de lusion.co: cabecera flotante en cápsula con pulso de audio opcional, botón morfológico MENÚ ↔ CERRAR con vista previa interactiva en vivo, apertura en alabastro-lavanda (#EAEBF2) con cobalto eléctrico (#1D39F6) y canvas espacial 60fps.",
+    planning: [
+      {
+        phase: "01",
+        title: "Diagnóstico",
+        detail: "El comprador joven o inversionista necesita explorar vistas, tipologías y cuota mensual antes de pisar la sala de ventas.",
+      },
+      {
+        phase: "02",
+        title: "Arquitectura",
+        detail: "Cabecera mínima tipo cápsula + menú overlay de pantalla completa + torre 3D interactiva por pisos + explorador de áreas comunes reales.",
+      },
+      {
+        phase: "03",
+        title: "Interacción",
+        detail: "Canvas 3D reactivo al puntero/piso, selector de 1 a 3 dormitorios, simulador hipotecario (BCP, BBVA, Interbank, Scotiabank) y agenda de visita.",
+      },
+      {
+        phase: "04",
+        title: "Conversión",
+        detail: "Cita confirmada con código de visita (EDB-1350) para Av. Almirante Grau 1350 llevando la cuota y tipología precalculadas.",
+      },
+    ],
+    palette: [
+      { name: "Alabastro Lavanda", hex: "#EAEBF2" },
+      { name: "Cobalto Eléctrico", hex: "#1D39F6" },
+      { name: "Obsidiana Torre", hex: "#0B0D14" },
+      { name: "Platino", hex: "#F4F5FA" },
+    ],
+    fonts: { display: "Syne", body: "DM Sans", mono: "JetBrains Mono" },
+    interactiveHighlights: [
+      "Menú dinámico pantalla completa con vista previa en vivo estilo Lusion",
+      "Torre arquitectónica 3D en canvas reactiva al cursor y al piso",
+      "Simulador hipotecario en S/ y USD con bancos peruanos referenciales",
+    ],
+    heroImage: "/images/projects/connect-barranco-edifica.webp",
+    previewImage: "/images/previews/connect-barranco-edifica.webp",
+    designTags: ["Estilo Lusion", "Torre 3D Canvas", "Simulador Hipotecario"],
+  },
+  {
+    slug: "boxiss-karaoke-miraflores",
+    index: "17",
+    name: "Boxiss Karaoke",
+    sector: "Boxes Privados de Karaoke",
+    category: "Inmobiliaria & Ocio",
+    location: "Av. José Pardo 610 & Óvalo Miraflores",
+    realContext: "Espacios acústicos privados en Miraflores alquilables por hora, con YouTube sin anuncios e ingreso de snacks.",
+    summary:
+      "Plataforma nocturna audio-visual inspirada en lusion.co con menú dinámico de pantalla completa, esfera/ondas acústicas 3D reactivas al cursor y al audio, selector de iluminación del box, cola interactiva de canciones y reserva por sede y duración.",
+    designStyle: "Nocturno Audio-Visual 3D (estilo Lusion)",
+    designChoice:
+      "Inspirado en la energía interactiva de lusion.co: negro medianoche (#07070C), cromo líquido, índigo (#6346FF), magenta (#FF2E88) y cian (#00F0FF), con menú dinámico que cambia el mood lumínico en tiempo real y síntesis Web Audio opcional.",
+    planning: [
+      {
+        phase: "01",
+        title: "Diagnóstico",
+        detail: "Quien reserva un karaoke privado quiere saber en segundos qué box cabe para su grupo, cuánto cuesta por hora y si puede llevar torta o snacks.",
+      },
+      {
+        phase: "02",
+        title: "Arquitectura",
+        detail: "Escena nocturna reactiva con controles cápsula, menú fullscreen cinético, selector de 4 tamaños de box y pre-carga de playlist.",
+      },
+      {
+        phase: "03",
+        title: "Interacción",
+        detail: "Canvas 3D acústico con 4 modos de luz (Neon Tokyo, Sunset, Velvet, K-Pop), audio opcional, cola de canciones y cotizador por sede/horas.",
+      },
+      {
+        phase: "04",
+        title: "Conversión",
+        detail: "Reserva lista para WhatsApp con código BOX-MIR-610, tarifa fija en feriados y notas de snacks/bebidas incluidas.",
+      },
+    ],
+    palette: [
+      { name: "Medianoche Stage", hex: "#07070C" },
+      { name: "Índigo Eléctrico", hex: "#6346FF" },
+      { name: "Magenta Láser", hex: "#FF2E88" },
+      { name: "Cian Acústico", hex: "#00F0FF" },
+    ],
+    fonts: { display: "Syne", body: "DM Sans", mono: "JetBrains Mono" },
+    interactiveHighlights: [
+      "Menú dinámico Lusion con cambio de mood y ecualizador en vivo",
+      "Canvas 3D de ondas acústicas reactivo al puntero y audio opcional",
+      "Cola de canciones y cotizador de boxes por sede, capacidad y horas",
+    ],
+    heroImage: "/images/projects/boxiss-karaoke-miraflores.webp",
+    previewImage: "/images/previews/boxiss-karaoke-miraflores.webp",
+    designTags: ["Estilo Lusion", "Audio-Visual 3D", "Reserva de Boxes"],
   },
 ];
 

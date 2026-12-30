@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
+  Activity,
   AlertCircle,
   ArrowDownRight,
   ArrowRight,
@@ -80,7 +82,7 @@ interface ModalityOption {
   id: ModalityId;
   label: string;
   description: string;
-  accent: 'petrol' | 'amber' | 'sage';
+  accent: 'teal' | 'amber' | 'mint';
 }
 
 interface FormErrors {
@@ -102,54 +104,100 @@ interface SubmittedAppointment {
   priorityContext: PriorityTier | null;
 }
 
+interface PriorityVisual {
+  badgeLabel: string;
+  shortTag: string;
+  panelClass: string;
+  badgeClass: string;
+  dotClass: string;
+  accentLineClass: string;
+  selectedCardClass: string;
+  selectedIconClass: string;
+  actionButtonClass: string;
+  activeTextClass: string;
+}
+
+const FONT_DISPLAY = { fontFamily: 'var(--font-dm-sans), sans-serif' };
+const FONT_BODY = { fontFamily: 'var(--font-jakarta), sans-serif' };
+const FONT_MONO = { fontFamily: 'var(--font-mono), monospace' };
+
+const SPATIAL_EASE = [0.22, 1, 0.36, 1] as const;
+
+const GLASS_CARD =
+  'rounded-3xl border border-white/85 bg-white/75 backdrop-blur-xl shadow-[0_18px_45px_rgba(12,62,76,0.08)]';
+
+const GLASS_SHELL =
+  'rounded-[2rem] border border-white/85 bg-white/72 backdrop-blur-xl shadow-[0_22px_55px_rgba(12,62,76,0.09)]';
+
 const SPECIES_OPTIONS: readonly SpeciesOption[] = [
   {
     id: 'perro',
     label: 'Perro',
-    handlingTip: 'Usa un collar isabelino rígido si intenta rascarse o frotarse el rostro contra los muebles.',
+    handlingTip:
+      'Usa un collar isabelino rígido si intenta rascarse o frotarse el rostro contra los muebles.',
   },
   {
     id: 'gato',
     label: 'Gato',
-    handlingTip: 'Trasládalo en una transportadora rígida cubierta con una manta para reducir el estrés y la luz directa.',
+    handlingTip:
+      'Trasládalo en una transportadora rígida cubierta con una manta para reducir el estrés y la luz directa.',
   },
   {
     id: 'exotico',
     label: 'Exótico',
-    handlingTip: 'Mantén un ambiente silencioso, temperatura estable y una transportadora ventilada sin heno suelto cerca del ojo.',
+    handlingTip:
+      'Mantén un ambiente silencioso, temperatura estable y una transportadora ventilada sin heno suelto cerca del ojo.',
   },
 ];
 
-const PRIORITY_STYLES: Record<
-  PriorityTier,
-  {
-    badgeLabel: string;
-    containerClass: string;
-    badgeClass: string;
-    dotClass: string;
-    accentBarClass: string;
-  }
-> = {
+const PRIORITY_STYLES: Record<PriorityTier, PriorityVisual> = {
   urgencia: {
-    badgeLabel: 'URGENCIA INMEDIATA — Hoy',
-    containerClass: 'border-[#B85D19] bg-[#FDF6F0]',
-    badgeClass: 'border-[#B85D19]/40 bg-[#F7E5D5] text-[#843D09]',
-    dotClass: 'bg-[#B85D19]',
-    accentBarClass: 'bg-[#B85D19]',
+    badgeLabel: 'Urgencia inmediata · Hoy',
+    shortTag: 'Hoy',
+    panelClass:
+      'border-[#FCA5A5]/70 bg-gradient-to-br from-white/85 via-[#FEF2F2]/85 to-white/78 shadow-[0_22px_55px_rgba(185,28,28,0.09)]',
+    badgeClass: 'border-[#FCA5A5]/80 bg-[#FEF2F2] text-[#B91C1C]',
+    dotClass: 'bg-[#DC2626]',
+    accentLineClass: 'from-[#DC2626] via-[#EF4444] to-[#D97706]',
+    selectedCardClass:
+      'border-[#DC2626]/55 bg-gradient-to-br from-white/95 to-[#FEF2F2]/85 shadow-[0_14px_34px_rgba(185,28,28,0.12)] ring-2 ring-[#DC2626]/15',
+    selectedIconClass:
+      'border-[#FCA5A5]/70 bg-[#FEF2F2] text-[#B91C1C] shadow-[0_6px_16px_rgba(185,28,28,0.12)]',
+    actionButtonClass:
+      'bg-[#B91C1C] hover:bg-[#991B1B] shadow-[0_12px_28px_rgba(185,28,28,0.24)] focus-visible:outline-[#B91C1C]',
+    activeTextClass: 'text-[#B91C1C]',
   },
   prioritaria: {
-    badgeLabel: 'ATENCIÓN PRIORITARIA — 24–48h',
-    containerClass: 'border-[#154C5E] bg-[#F1F6F6]',
-    badgeClass: 'border-[#154C5E]/30 bg-[#E1ECEE] text-[#113D4B]',
-    dotClass: 'bg-[#154C5E]',
-    accentBarClass: 'bg-[#154C5E]',
+    badgeLabel: 'Atención prioritaria · 24–48h',
+    shortTag: '24–48h',
+    panelClass:
+      'border-[#FCD34D]/75 bg-gradient-to-br from-white/85 via-[#FFFBEB]/85 to-white/78 shadow-[0_22px_55px_rgba(217,119,6,0.09)]',
+    badgeClass: 'border-[#FCD34D]/90 bg-[#FFFBEB] text-[#92400E]',
+    dotClass: 'bg-[#D97706]',
+    accentLineClass: 'from-[#D97706] via-[#F59E0B] to-[#0B6E7D]',
+    selectedCardClass:
+      'border-[#D97706]/55 bg-gradient-to-br from-white/95 to-[#FFFBEB]/85 shadow-[0_14px_34px_rgba(217,119,6,0.12)] ring-2 ring-[#D97706]/18',
+    selectedIconClass:
+      'border-[#FCD34D]/80 bg-[#FFFBEB] text-[#B45309] shadow-[0_6px_16px_rgba(217,119,6,0.12)]',
+    actionButtonClass:
+      'bg-[#D97706] hover:bg-[#B45309] shadow-[0_12px_28px_rgba(217,119,6,0.24)] focus-visible:outline-[#D97706]',
+    activeTextClass: 'text-[#92400E]',
   },
   programada: {
-    badgeLabel: 'CONSULTA PROGRAMADA',
-    containerClass: 'border-[#4D6E73] bg-[#F5F8F7]',
-    badgeClass: 'border-[#4D6E73]/30 bg-[#E4ECEB] text-[#28474D]',
-    dotClass: 'bg-[#4D6E73]',
-    accentBarClass: 'bg-[#4D6E73]',
+    badgeLabel: 'Consulta programada',
+    shortTag: 'Programada',
+    panelClass:
+      'border-[#6EE7B7]/75 bg-gradient-to-br from-white/85 via-[#ECFDF5]/80 to-white/78 shadow-[0_22px_55px_rgba(16,185,129,0.09)]',
+    badgeClass: 'border-[#6EE7B7]/85 bg-[#ECFDF5] text-[#047857]',
+    dotClass: 'bg-[#10B981]',
+    accentLineClass: 'from-[#10B981] via-[#14B8A6] to-[#0B6E7D]',
+    selectedCardClass:
+      'border-[#10B981]/55 bg-gradient-to-br from-white/95 to-[#ECFDF5]/85 shadow-[0_14px_34px_rgba(16,185,129,0.12)] ring-2 ring-[#10B981]/18',
+    selectedIconClass:
+      'border-[#6EE7B7]/80 bg-[#ECFDF5] text-[#047857] shadow-[0_6px_16px_rgba(16,185,129,0.12)]',
+    actionButtonClass:
+      'bg-[#0B6E7D] hover:bg-[#085865] shadow-[0_12px_28px_rgba(11,110,125,0.24)] focus-visible:outline-[#0B6E7D]',
+    activeTextClass: 'text-[#047857]',
   },
 };
 
@@ -182,7 +230,8 @@ const SYMPTOMS: readonly SymptomItem[] = [
       'No laves el ojo con manzanilla, té ni algodón seco.',
     ],
     suggestedModality: 'prioridad',
-    prefillNote: 'Ojo cerrado o parpadeo constante observado hoy. Requiere descarte de lesión corneal.',
+    prefillNote:
+      'Ojo cerrado o parpadeo constante observado hoy. Requiere descarte de lesión corneal.',
   },
   {
     id: 'enrojecimiento',
@@ -212,7 +261,8 @@ const SYMPTOMS: readonly SymptomItem[] = [
       'No retrases la evaluación si empieza a cerrar el ojo o se muestra decaída.',
     ],
     suggestedModality: 'prioridad',
-    prefillNote: 'Enrojecimiento ocular repentino. Solicito evaluación prioritaria para descartar inflamación interna.',
+    prefillNote:
+      'Enrojecimiento ocular repentino. Solicito evaluación prioritaria para descartar inflamación interna.',
   },
   {
     id: 'nube',
@@ -242,7 +292,8 @@ const SYMPTOMS: readonly SymptomItem[] = [
       'No ilumines el ojo repetidamente con linternas ni con el flash del teléfono.',
     ],
     suggestedModality: 'prioridad',
-    prefillNote: 'Se observa opacidad o nube blanca/azulada en el ojo. Solicito evaluación con lámpara de hendidura.',
+    prefillNote:
+      'Se observa opacidad o nube blanca/azulada en el ojo. Solicito evaluación con lámpara de hendidura.',
   },
   {
     id: 'secrecion',
@@ -250,7 +301,7 @@ const SYMPTOMS: readonly SymptomItem[] = [
     label: 'Secreción espesa',
     shortHint: 'Mucosidad amarilla, verdosa o abundante',
     priority: 'programada',
-    windowLabel: 'Consulta programada en los próximos días',
+    windowLabel: 'Próximos días',
     clinicalSummary:
       'La secreción densa suele reflejar déficit de película lagrimal (ojo seco), infección superficial o alteraciones palpebrales. Si se acompaña de ojo cerrado, hinchazón o decaimiento, pasa a prioridad inmediata.',
     speciesNote: {
@@ -272,7 +323,8 @@ const SYMPTOMS: readonly SymptomItem[] = [
       'No emplees algodones que desprendan fibras ni remedios caseros.',
     ],
     suggestedModality: 'programada',
-    prefillNote: 'Secreción ocular espesa recurrente. Solicito consulta programada para evaluación lagrimal y corneal.',
+    prefillNote:
+      'Secreción ocular espesa recurrente. Solicito consulta programada para evaluación lagrimal y corneal.',
   },
   {
     id: 'golpe',
@@ -332,7 +384,8 @@ const SYMPTOMS: readonly SymptomItem[] = [
       'No administres gotas dilatadoras ni suplementos no prescritos.',
     ],
     suggestedModality: 'prioridad',
-    prefillNote: 'Desorientación o posible pérdida visual súbita. Solicito atención urgente para evaluación de retina y presión.',
+    prefillNote:
+      'Desorientación o posible pérdida visual súbita. Solicito atención urgente para evaluación de retina y presión.',
   },
 ];
 
@@ -434,13 +487,13 @@ const MODALITY_OPTIONS: readonly ModalityOption[] = [
     id: 'programada',
     label: 'Evaluación programada',
     description: 'Controles preventivos, secreción leve o seguimiento.',
-    accent: 'sage',
+    accent: 'mint',
   },
   {
     id: 'derivacion',
     label: 'Derivación de veterinario',
     description: 'Informe conjunto para clínicas y médicos referentes.',
-    accent: 'petrol',
+    accent: 'teal',
   },
   {
     id: 'prioridad',
@@ -520,6 +573,29 @@ function buildPreVisitChecklist(
   return baseItems;
 }
 
+function OcuvetLensMark({ className = 'h-8 w-8' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 36 36"
+      className={className}
+      fill="none"
+    >
+      <circle cx="18" cy="18" r="15.5" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.5" />
+      <circle cx="18" cy="18" r="10.5" stroke="currentColor" strokeWidth="1.75" />
+      <circle cx="18" cy="18" r="4" fill="currentColor" />
+      <path
+        d="M11.8 12.6C13.4 10.6 15.8 9.4 18.5 9.4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeOpacity="0.7"
+      />
+      <circle cx="23.2" cy="12.8" r="1.6" fill="#10B981" />
+    </svg>
+  );
+}
+
 export function OcuvetOftalmologiaSite() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -563,6 +639,10 @@ export function OcuvetOftalmologiaSite() {
     submitted?.species ?? formSpecies,
     submitted?.modality ?? modality,
   );
+  const checkedCount = checklistItems.reduce(
+    (acc, _, idx) => (checkedChecklist[idx] ? acc + 1 : acc),
+    0,
+  );
 
   function scrollToSection(sectionId: string) {
     setMobileMenuOpen(false);
@@ -592,11 +672,13 @@ export function OcuvetOftalmologiaSite() {
     setSubmitted(null);
     setFormErrors((prev) => ({ ...prev, symptomSummary: undefined }));
     setTriageJustTransferred(true);
-    scrollToSection('agendar');
+    scrollToSection('evaluacion');
   }
 
   function handlePrefillFromProcedure(module: ProcedureModule) {
-    setModality(module.id === 'cornea' || module.id === 'glaucoma' ? 'prioridad' : 'programada');
+    setModality(
+      module.id === 'cornea' || module.id === 'glaucoma' ? 'prioridad' : 'programada',
+    );
     setPriorityContext(null);
     setSymptomSummary(
       `Consulta sobre ${module.title} (${module.code}). Deseo orientación para una evaluación presencial.`,
@@ -604,7 +686,7 @@ export function OcuvetOftalmologiaSite() {
     setPrefillSourceLabel(`Módulo clínico ${module.code}: ${module.title}`);
     setSubmitted(null);
     setFormErrors((prev) => ({ ...prev, symptomSummary: undefined }));
-    scrollToSection('agendar');
+    scrollToSection('evaluacion');
   }
 
   function handleClearPrefill() {
@@ -692,871 +774,1041 @@ export function OcuvetOftalmologiaSite() {
     }
   }
 
+  const effectiveModality = submitted?.modality ?? modality;
+
   return (
-    <div
-      className="min-h-screen w-full overflow-x-clip bg-[#F9FAF8] text-[#112A33] antialiased selection:bg-[#154C5E] selection:text-[#F9FAF8]"
-      style={{ fontFamily: 'var(--font-jakarta), sans-serif' }}
-    >
-      {/* 1. Calm Medical Header */}
-      <header className="sticky top-0 z-40 border-b border-[#D1DCDA] bg-[#F9FAF8]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-6 lg:px-10">
-          <a
-            href="#inicio"
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToSection('inicio');
-            }}
-            className="flex min-w-0 shrink-0 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#154C5E]"
-          >
-            {/* Minimal Swiss optical precision emblem */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 32 32"
-              className="h-8 w-8 shrink-0 text-[#154C5E]"
-              fill="none"
-            >
-              <rect
-                x="1.5"
-                y="1.5"
-                width="29"
-                height="29"
-                rx="2"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              />
-              <circle cx="16" cy="16" r="7.5" stroke="currentColor" strokeWidth="1.5" />
-              <circle cx="16" cy="16" r="2.2" fill="currentColor" />
-            </svg>
-            <div className="min-w-0 leading-none">
-              <span
-                className="block text-[1.15rem] font-semibold tracking-[-0.025em] text-[#112A33]"
-                style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
-              >
-                Ocuvet
-              </span>
-              <span
-                className="mt-0.5 block whitespace-nowrap text-[0.625rem] font-medium uppercase tracking-[0.16em] text-[#3F5A62]"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
-              >
-                Oftalmología Veterinaria
-              </span>
-            </div>
-          </a>
-
-          <nav aria-label="Navegación principal" className="hidden items-center gap-7 md:flex">
-            <a
-              href="#triaje"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection('triaje');
-              }}
-              className="whitespace-nowrap text-sm font-medium text-[#2F4B54] transition-colors hover:text-[#154C5E] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#154C5E]"
-            >
-              Triaje ocular
-            </a>
-            <a
-              href="#procedimientos"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection('procedimientos');
-              }}
-              className="whitespace-nowrap text-sm font-medium text-[#2F4B54] transition-colors hover:text-[#154C5E] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#154C5E]"
-            >
-              Procedimientos
-            </a>
-            <a
-              href="#agendar"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection('agendar');
-              }}
-              className="whitespace-nowrap text-sm font-medium text-[#2F4B54] transition-colors hover:text-[#154C5E] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#154C5E]"
-            >
-              Evaluación
-            </a>
-            <a
-              href="#sede"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection('sede');
-              }}
-              className="whitespace-nowrap text-sm font-medium text-[#2F4B54] transition-colors hover:text-[#154C5E] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#154C5E]"
-            >
-              Sede
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => scrollToSection('triaje')}
-              className="hidden whitespace-nowrap border border-[#154C5E] bg-[#154C5E] px-4 py-2 text-xs font-semibold tracking-[0.02em] text-[#FFFFFF] transition-colors hover:bg-[#103A48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#154C5E] md:inline-flex md:items-center md:gap-1.5"
-            >
-              <span>Orientación rápida</span>
-              <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-
-            <button
-              type="button"
-              aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="ocuvet-mobile-nav"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="inline-flex h-10 w-10 items-center justify-center border border-[#C6D4D1] bg-[#FFFFFF] text-[#154C5E] transition-colors hover:bg-[#E4ECEB] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#154C5E] md:hidden"
-            >
-              {mobileMenuOpen ? (
-                <X className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <Menu className="h-5 w-5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
+    <MotionConfig reducedMotion="user">
+      <div
+        className="relative min-h-screen w-full overflow-x-clip bg-gradient-to-br from-[#EAF4F7] via-[#F2F8FA] to-[#D6EBF0] text-[#0E2A33] antialiased selection:bg-[#0B6E7D] selection:text-white"
+        style={FONT_BODY}
+      >
+        {/* Soft luminous ambient spatial halos */}
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-0 overflow-hidden">
+          <div className="absolute -top-24 -left-24 h-[34rem] w-[34rem] rounded-full bg-white/75 blur-3xl" />
+          <div className="absolute top-[20%] -right-28 h-[32rem] w-[32rem] rounded-full bg-[#0B6E7D]/10 blur-3xl" />
+          <div className="absolute bottom-[18%] left-[8%] h-[28rem] w-[28rem] rounded-full bg-[#10B981]/10 blur-3xl" />
+          <div className="absolute -bottom-24 right-[14%] h-[26rem] w-[26rem] rounded-full bg-white/70 blur-3xl" />
         </div>
 
-        {/* Mobile navigation drawer */}
-        {mobileMenuOpen && (
-          <nav
-            id="ocuvet-mobile-nav"
-            aria-label="Menú móvil"
-            className="border-t border-[#D1DCDA] bg-[#F9FAF8] px-5 py-5 md:hidden"
-          >
-            <div className="flex flex-col divide-y divide-[#DCE5E3]">
-              <button
-                type="button"
-                onClick={() => scrollToSection('triaje')}
-                className="flex items-center justify-between py-3 text-left text-sm font-medium text-[#112A33]"
+        {/* 1. Floating Spatial Glass Dock Navbar */}
+        <div className="sticky top-0 z-40 px-3 pt-3 sm:px-5 sm:pt-4">
+          <header className="mx-auto max-w-4xl rounded-full border border-white bg-white/80 px-2.5 py-2 shadow-[0_14px_40px_rgba(12,62,76,0.12)] backdrop-blur-xl sm:px-4">
+            <div className="flex items-center justify-between gap-2 sm:gap-4">
+              <a
+                href="#inicio"
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection('inicio');
+                }}
+                className="flex min-w-0 shrink-0 items-center gap-2 rounded-full px-1 py-0.5 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D]"
               >
-                <span>Triaje ocular</span>
-                <ArrowRight className="h-4 w-4 text-[#154C5E]" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('procedimientos')}
-                className="flex items-center justify-between py-3 text-left text-sm font-medium text-[#112A33]"
-              >
-                <span>Procedimientos</span>
-                <ArrowRight className="h-4 w-4 text-[#154C5E]" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('agendar')}
-                className="flex items-center justify-between py-3 text-left text-sm font-medium text-[#112A33]"
-              >
-                <span>Agendar evaluación</span>
-                <ArrowRight className="h-4 w-4 text-[#154C5E]" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollToSection('sede')}
-                className="flex items-center justify-between py-3 text-left text-sm font-medium text-[#112A33]"
-              >
-                <span>Sede Miraflores</span>
-                <ArrowRight className="h-4 w-4 text-[#154C5E]" aria-hidden="true" />
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => scrollToSection('triaje')}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 border border-[#154C5E] bg-[#154C5E] px-4 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-[#FFFFFF]"
-            >
-              <span>Orientación rápida</span>
-              <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </nav>
-        )}
-      </header>
-
-      <main>
-        {/* 2. High-Trust Split Hero */}
-        <section id="inicio" className="border-b border-[#D1DCDA] bg-[#F9FAF8]">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-stretch gap-8 px-5 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:gap-12 lg:px-10 lg:py-20">
-            <div className="flex min-w-0 flex-col justify-between lg:col-span-6">
-              <div>
-                <div className="mb-6 flex flex-wrap items-center gap-3">
-                  <span
-                    className="inline-flex items-center gap-2 border border-[#C6D4D1] bg-[#E4ECEB]/65 px-2.5 py-1 text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-[#154C5E]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#154C5E]" aria-hidden="true" />
-                    Miraflores, Lima
-                  </span>
-                  <span
-                    className="text-[0.6875rem] uppercase tracking-[0.12em] text-[#456068]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    Microcirugía &amp; diagnóstico ocular
-                  </span>
-                </div>
-
-                <h1
-                  className="text-balance text-[2.25rem] font-semibold leading-[1.08] tracking-[-0.03em] text-[#0E2830] sm:text-[2.95rem] lg:text-[3.35rem]"
-                  style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
-                >
-                  Cuidado ocular especializado para quien te acompaña siempre
-                </h1>
-
-                <p className="mt-6 max-w-xl text-[1rem] leading-[1.68] text-[#355059] sm:text-[1.0625rem]">
-                  Atención hiperespecializada en oftalmología veterinaria, microcirugía
-                  corneal, párpados y diagnóstico con lámpara de hendidura. Trabajamos en
-                  una sala tranquila, con explicaciones claras para cada tutor y comunicación
-                  directa con médicos veterinarios referentes.
-                </p>
-
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('triaje')}
-                    className="inline-flex items-center justify-center gap-2 border border-[#154C5E] bg-[#154C5E] px-6 py-3.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#103A48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#154C5E]"
-                  >
-                    <span>Hacer triaje ocular</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('agendar')}
-                    className="inline-flex items-center justify-center gap-2 border border-[#154C5E]/40 bg-[#FFFFFF] px-6 py-3.5 text-sm font-semibold text-[#154C5E] transition-colors hover:border-[#154C5E] hover:bg-[#E4ECEB]/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#154C5E]"
-                  >
-                    <span>Agendar evaluación</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Clinical specification strip */}
-              <dl className="mt-10 grid grid-cols-1 divide-y divide-[#D1DCDA] border-t border-b border-[#D1DCDA] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                <div className="py-4 sm:pr-4">
-                  <dt
-                    className="text-[0.6875rem] uppercase tracking-[0.12em] text-[#456068]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    01 · Diagnóstico
-                  </dt>
-                  <dd className="mt-1 text-sm font-medium text-[#112A33]">
-                    Lámpara de hendidura y tonometría
-                  </dd>
-                </div>
-                <div className="py-4 sm:px-4">
-                  <dt
-                    className="text-[0.6875rem] uppercase tracking-[0.12em] text-[#456068]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    02 · Pacientes
-                  </dt>
-                  <dd className="mt-1 text-sm font-medium text-[#112A33]">
-                    Perros, gatos y especies exóticas
-                  </dd>
-                </div>
-                <div className="py-4 sm:pl-4">
-                  <dt
-                    className="text-[0.6875rem] uppercase tracking-[0.12em] text-[#456068]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    03 · Derivaciones
-                  </dt>
-                  <dd className="mt-1 text-sm font-medium text-[#112A33]">
-                    Coordinación con tu veterinario
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            {/* Sage-framed portrait */}
-            <div className="min-w-0 lg:col-span-6">
-              <figure className="flex h-full flex-col border border-[#C7D4D2] bg-[#E4ECEB] p-3 sm:p-4">
-                <div className="relative aspect-[16/10] w-full overflow-hidden border border-[#C3D0CD] bg-[#D6E1DF] lg:aspect-[5/4]">
-                  <img
-                    src="/images/projects/ocuvet-oftalmologia.webp"
-                    alt="Golden retriever sereno sentado en la sala de evaluación oftalmológica de Ocuvet frente a una lámpara de hendidura"
-                    className="h-full w-full object-cover object-[50%_30%]"
-                  />
-                </div>
-                <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#C4D2CF] pt-3">
-                  <span
-                    className="text-[0.6875rem] uppercase tracking-[0.11em] text-[#284750]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    Consulta oftalmológica · Sala de bajo estrés
-                  </span>
-                  <span
-                    className="text-[0.6875rem] font-medium uppercase tracking-[0.12em] text-[#154C5E]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    FIG. 01
-                  </span>
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-        </section>
-
-        {/* 3. Interactive Ocular Symptom Triage Guide */}
-        <section
-          id="triaje"
-          className="scroll-mt-20 border-b border-[#D1DCDA] bg-[#FFFFFF]"
-        >
-          <div className="mx-auto max-w-7xl px-5 py-16 sm:px-6 lg:px-10 lg:py-24">
-            <div className="flex flex-col justify-between gap-6 border-b border-[#D1DCDA] pb-8 lg:flex-row lg:items-end">
-              <div className="max-w-2xl">
-                <p
-                  className="text-[0.6875rem] font-medium uppercase tracking-[0.15em] text-[#154C5E]"
-                  style={{ fontFamily: 'var(--font-mono), monospace' }}
-                >
-                  01 / Triaje ocular inmediato
-                </p>
-                <h2
-                  className="mt-3 text-balance text-[1.95rem] font-semibold leading-[1.12] tracking-[-0.025em] text-[#0E2830] sm:text-[2.45rem]"
-                  style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
-                >
-                  ¿Qué estás notando en los ojos de tu mascota?
-                </h2>
-                <p className="mt-3 text-[0.975rem] leading-[1.65] text-[#355059]">
-                  Selecciona la especie y el signo principal para recibir una pauta clínica
-                  clara en el acto: nivel de prioridad, primeros cuidados seguros y qué evitar
-                  antes de llegar a consulta.
-                </p>
-              </div>
-
-              <div className="shrink-0">
-                <span
-                  className="block text-[0.6875rem] uppercase tracking-[0.12em] text-[#456068]"
-                  style={{ fontFamily: 'var(--font-mono), monospace' }}
-                >
-                  Especie del paciente
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white bg-gradient-to-br from-[#EAF6F8] to-white text-[#0B6E7D] shadow-[0_4px_14px_rgba(11,110,125,0.16)]">
+                  <OcuvetLensMark className="h-6 w-6" />
                 </span>
-                <div
-                  role="group"
-                  aria-label="Seleccionar especie para el triaje"
-                  className="mt-2 inline-flex w-full border border-[#BFCED0] bg-[#F4F7F6] p-1 sm:w-auto"
+                <span className="min-w-0 leading-none">
+                  <span
+                    className="block text-[0.98rem] font-semibold tracking-[-0.025em] text-[#0E2A33]"
+                    style={FONT_DISPLAY}
+                  >
+                    Ocuvet
+                  </span>
+                  <span
+                    className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[0.6rem] font-medium text-[#35555F]"
+                    style={FONT_MONO}
+                  >
+                    <span
+                      className="relative flex h-1.5 w-1.5 shrink-0"
+                      aria-hidden="true"
+                    >
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-65" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                    </span>
+                    <span className="hidden sm:inline">Sala Miraflores · En atención</span>
+                    <span className="sm:hidden">Miraflores · Activo</span>
+                  </span>
+                </span>
+              </a>
+
+              <nav
+                aria-label="Navegación principal"
+                className="hidden items-center gap-1 rounded-full border border-white/80 bg-[#EAF4F7]/65 p-1 md:flex"
+              >
+                <a
+                  href="#triaje"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection('triaje');
+                  }}
+                  className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#2E4F59] transition-colors hover:bg-white/90 hover:text-[#0B6E7D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D]"
                 >
-                  {SPECIES_OPTIONS.map((option) => {
-                    const isActive = triageSpecies === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => {
-                          setTriageSpecies(option.id);
-                          setTriageJustTransferred(false);
-                        }}
-                        className={`flex-1 whitespace-nowrap px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#154C5E] sm:flex-initial ${
-                          isActive
-                            ? 'bg-[#154C5E] text-[#FFFFFF]'
-                            : 'text-[#2D4952] hover:bg-[#E4ECEB]'
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                  Triaje
+                </a>
+                <a
+                  href="#procedimientos"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection('procedimientos');
+                  }}
+                  className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#2E4F59] transition-colors hover:bg-white/90 hover:text-[#0B6E7D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D]"
+                >
+                  Procedimientos
+                </a>
+                <a
+                  href="#evaluacion"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection('evaluacion');
+                  }}
+                  className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold text-[#2E4F59] transition-colors hover:bg-white/90 hover:text-[#0B6E7D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D]"
+                >
+                  Evaluación
+                </a>
+              </nav>
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('triaje')}
+                  className="hidden items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0B6E7D] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_22px_rgba(11,110,125,0.28)] transition-all hover:bg-[#085865] hover:shadow-[0_10px_26px_rgba(11,110,125,0.34)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D] md:inline-flex"
+                >
+                  <span>Orientación</span>
+                  <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+                  aria-expanded={mobileMenuOpen}
+                  aria-controls="ocuvet-mobile-nav"
+                  onClick={() => setMobileMenuOpen((prev) => !prev)}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white bg-[#EAF4F7]/85 text-[#0B6E7D] shadow-sm transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D] md:hidden"
+                >
+                  {mobileMenuOpen ? (
+                    <X className="h-4.5 w-4.5" aria-hidden="true" />
+                  ) : (
+                    <Menu className="h-4.5 w-4.5" aria-hidden="true" />
+                  )}
+                </button>
               </div>
             </div>
+          </header>
 
-            <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-              {/* Immediate step-free symptom selector */}
-              <div className="min-w-0 lg:col-span-7">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className="text-[0.6875rem] uppercase tracking-[0.12em] text-[#456068]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    Selecciona un signo observado
-                  </span>
-                  <div
-                    className="flex flex-wrap items-center gap-4 text-[0.6875rem] text-[#3E5860]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#B85D19]" aria-hidden="true" />
-                      Hoy
+          {/* Floating Glass Mobile Drawer */}
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <motion.nav
+                id="ocuvet-mobile-nav"
+                aria-label="Menú móvil"
+                initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                transition={{ duration: 0.22, ease: SPATIAL_EASE }}
+                className="mx-auto mt-2.5 max-w-4xl rounded-3xl border border-white bg-white/90 p-3 shadow-[0_22px_50px_rgba(12,62,76,0.16)] backdrop-blur-2xl md:hidden"
+              >
+                <div className="flex flex-col gap-1">
+                  {[
+                    { id: 'triaje', label: 'Triaje ocular' },
+                    { id: 'procedimientos', label: 'Procedimientos' },
+                    { id: 'evaluacion', label: 'Solicitar evaluación' },
+                    { id: 'sede', label: 'Sede Miraflores' },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => scrollToSection(item.id)}
+                      className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-sm font-semibold text-[#0E2A33] transition-colors hover:bg-[#EAF4F7]/90"
+                    >
+                      <span>{item.label}</span>
+                      <ArrowRight className="h-4 w-4 text-[#0B6E7D]" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('triaje')}
+                  className="mt-2.5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0B6E7D] px-4 py-3 text-xs font-semibold text-white shadow-[0_10px_24px_rgba(11,110,125,0.26)]"
+                >
+                  <span>Iniciar orientación rápida</span>
+                  <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </motion.nav>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <main className="relative z-10">
+          {/* 2. Luminous Medical Bento Hero */}
+          <section
+            id="inicio"
+            className="mx-auto max-w-7xl px-4 pt-6 pb-12 sm:px-6 sm:pt-9 lg:px-10 lg:pt-12 lg:pb-16"
+          >
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
+              {/* Main Spatial Intro Glass Panel */}
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, ease: SPATIAL_EASE }}
+                className={`${GLASS_SHELL} flex min-w-0 flex-col justify-between p-6 sm:p-8 lg:col-span-6 lg:p-10`}
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className="inline-flex items-center gap-2 rounded-full border border-[#6EE7B7]/80 bg-[#ECFDF5]/90 px-3 py-1 text-[0.6875rem] font-semibold text-[#047857]"
+                      style={FONT_MONO}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full bg-[#10B981]"
+                        aria-hidden="true"
+                      />
+                      Miraflores, Lima
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#154C5E]" aria-hidden="true" />
-                      24–48h
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#4D6E73]" aria-hidden="true" />
-                      Programada
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/90 bg-white/75 px-3 py-1 text-[0.6875rem] font-medium text-[#35555F]"
+                      style={FONT_MONO}
+                    >
+                      Oftalmología &amp; Microcirugía
                     </span>
                   </div>
-                </div>
 
-                <div
-                  role="group"
-                  aria-label="Síntomas oculares frecuentes"
-                  className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-                >
-                  {SYMPTOMS.map((symptom) => {
-                    const Icon = getSymptomIcon(symptom.id);
-                    const isSelected = selectedSymptomId === symptom.id;
-                    const tier = PRIORITY_STYLES[symptom.priority];
-                    const selectedBorder =
-                      symptom.priority === 'urgencia'
-                        ? 'border-[#B85D19] bg-[#FDF6F0]'
-                        : 'border-[#154C5E] bg-[#EEF4F4]';
+                  <h1
+                    className="mt-6 text-balance text-[2.05rem] font-semibold leading-[1.09] tracking-[-0.03em] text-[#0E2A33] sm:text-[2.7rem] lg:text-[3.05rem]"
+                    style={FONT_DISPLAY}
+                  >
+                    Cuidado ocular claro y sereno para quien te acompaña siempre
+                  </h1>
 
-                    return (
-                      <button
-                        key={symptom.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => handleSelectSymptom(symptom.id)}
-                        className={`group flex min-w-0 flex-col justify-between border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#154C5E] ${
-                          isSelected
-                            ? selectedBorder
-                            : 'border-[#CFDAD8] bg-[#F9FAF8] hover:border-[#154C5E]/55 hover:bg-[#F3F7F6]'
-                        }`}
-                      >
-                        <div className="flex w-full items-start justify-between gap-3">
-                          <div
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
-                              isSelected
-                                ? symptom.priority === 'urgencia'
-                                  ? 'border-[#B85D19]/35 bg-[#FFFFFF] text-[#9A490E]'
-                                  : 'border-[#154C5E]/25 bg-[#FFFFFF] text-[#154C5E]'
-                                : 'border-[#D1DCDA] bg-[#FFFFFF] text-[#355059]'
-                            }`}
-                          >
-                            <Icon className="h-4 w-4" aria-hidden="true" />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span
-                              className="text-[0.6875rem] uppercase tracking-[0.08em] text-[#4C656D]"
-                              style={{ fontFamily: 'var(--font-mono), monospace' }}
-                            >
-                              {symptom.code}
-                            </span>
-                            <span
-                              className={`h-2.5 w-2.5 rounded-full ${tier.dotClass}`}
-                              aria-hidden="true"
-                            />
-                          </div>
-                        </div>
+                  <p className="mt-5 max-w-xl text-[0.975rem] leading-[1.68] text-[#35555F] sm:text-[1.03rem]">
+                    Atención hiperespecializada en microcirugía corneal, párpados y
+                    biomicroscopía con lámpara de hendidura. Trabajamos en una sala de
+                    bajo estrés, explicando cada hallazgo con cercanía y en coordinación
+                    directa con tu veterinario de cabecera.
+                  </p>
 
-                        <div className="mt-4">
-                          <span
-                            className="block text-[0.975rem] font-semibold leading-[1.3] text-[#0E2830]"
-                            style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
-                          >
-                            {symptom.label}
-                          </span>
-                          <span className="mt-1 block text-xs leading-[1.5] text-[#456068]">
-                            {symptom.shortHint}
-                          </span>
-                        </div>
-
-                        <div className="mt-3 flex items-center justify-between border-t border-[#DCE5E3] pt-2.5">
-                          <span
-                            className="text-[0.6875rem] font-medium text-[#2A4750]"
-                            style={{ fontFamily: 'var(--font-mono), monospace' }}
-                          >
-                            {symptom.windowLabel}
-                          </span>
-                          {isSelected && (
-                            <span
-                              className="inline-flex items-center gap-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-[#154C5E]"
-                              style={{ fontFamily: 'var(--font-mono), monospace' }}
-                            >
-                              Activo
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <p className="mt-4 flex items-start gap-2 border border-[#D7E1DF] bg-[#F9FAF8] px-4 py-3 text-xs leading-[1.55] text-[#425B63]">
-                  <Stethoscope className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#154C5E]" aria-hidden="true" />
-                  <span>
-                    Esta guía orienta la urgencia inicial y no reemplaza la biomicroscopía
-                    ni el examen presencial con un médico veterinario oftalmólogo.
-                  </span>
-                </p>
-              </div>
-
-              {/* Clinical guidance box */}
-              <div className="min-w-0 lg:col-span-5 lg:sticky lg:top-24">
-                <article
-                  aria-live="polite"
-                  className={`border transition-colors ${activePriorityStyle.containerClass}`}
-                >
-                  <div className={`h-1 w-full ${activePriorityStyle.accentBarClass}`} />
-                  <div className="p-5 sm:p-6">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center gap-2 border px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] ${activePriorityStyle.badgeClass}`}
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        <span
-                          className={`h-2 w-2 rounded-full ${activePriorityStyle.dotClass}`}
-                          aria-hidden="true"
-                        />
-                        {activePriorityStyle.badgeLabel}
-                      </span>
-                      <span
-                        className="text-[0.6875rem] uppercase tracking-[0.1em] text-[#456068]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        {activeSpeciesLabel} · {activeSymptom.code}
-                      </span>
-                    </div>
-
-                    <div className="mt-5 flex items-start gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#C6D4D1] bg-[#FFFFFF] text-[#154C5E]">
-                        <ActiveSymptomIcon className="h-5 w-5" aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0">
-                        <h3
-                          className="text-[1.25rem] font-semibold leading-[1.2] tracking-[-0.02em] text-[#0E2830]"
-                          style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
-                        >
-                          {activeSymptom.label}
-                        </h3>
-                        <p className="mt-1 text-xs font-medium text-[#456068]">
-                          Ventana sugerida: {activeSymptom.windowLabel}
-                        </p>
-                      </div>
-                    </div>
-
-                    <p className="mt-4 text-sm leading-[1.65] text-[#2B464F]">
-                      {activeSymptom.clinicalSummary}
-                    </p>
-
-                    <div className="mt-4 border-l-2 border-[#154C5E] bg-[#FFFFFF]/85 px-3.5 py-2.5 text-xs leading-[1.6] text-[#28444D]">
-                      <span className="font-semibold text-[#112A33]">
-                        Nota para {activeSpeciesLabel.toLowerCase()}:{' '}
-                      </span>
-                      {activeSymptom.speciesNote[triageSpecies]}
-                    </div>
-
-                    <div className="mt-6 grid grid-cols-1 gap-5 border-t border-[#CBD7D5] pt-5">
-                      <div>
-                        <h4
-                          className="flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#154C5E]"
-                          style={{ fontFamily: 'var(--font-mono), monospace' }}
-                        >
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          Qué hacer ahora
-                        </h4>
-                        <ul className="mt-2.5 space-y-2">
-                          {activeSymptom.doList.map((item) => (
-                            <li
-                              key={item}
-                              className="flex items-start gap-2.5 text-[0.845rem] leading-[1.5] text-[#1F3A42]"
-                            >
-                              <span
-                                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#154C5E]"
-                                aria-hidden="true"
-                              />
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div>
-                        <h4
-                          className="flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#843D09]"
-                          style={{ fontFamily: 'var(--font-mono), monospace' }}
-                        >
-                          <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                          Qué evitar
-                        </h4>
-                        <ul className="mt-2.5 space-y-2">
-                          {activeSymptom.avoidList.map((item) => (
-                            <li
-                              key={item}
-                              className="flex items-start gap-2.5 text-[0.845rem] leading-[1.5] text-[#3F291A]"
-                            >
-                              <span
-                                className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#B85D19]"
-                                aria-hidden="true"
-                              />
-                              <span>{item}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
+                  <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
                     <button
                       type="button"
-                      onClick={handlePrefillFromTriage}
-                      className={`mt-6 inline-flex w-full items-center justify-center gap-2 border px-5 py-3.5 text-sm font-semibold text-[#FFFFFF] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                        activeSymptom.priority === 'urgencia'
-                          ? 'border-[#9A490E] bg-[#9A490E] hover:bg-[#7D3B0B] focus-visible:outline-[#9A490E]'
-                          : 'border-[#154C5E] bg-[#154C5E] hover:bg-[#103A48] focus-visible:outline-[#154C5E]'
-                      }`}
+                      onClick={() => scrollToSection('triaje')}
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#0B6E7D] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_12px_30px_rgba(11,110,125,0.28)] transition-all hover:-translate-y-0.5 hover:bg-[#085865] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D]"
                     >
-                      <span>Prellenar solicitud con este síntoma</span>
-                      <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
+                      <span>Hacer triaje ocular</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     </button>
-
-                    {triageJustTransferred && (
-                      <p className="mt-2.5 flex items-center justify-center gap-1.5 text-xs font-medium text-[#154C5E]">
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Síntoma y especie transferidos al formulario.</span>
-                      </p>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('evaluacion')}
+                      className="inline-flex items-center justify-center gap-2 rounded-full border border-white bg-white/85 px-6 py-3.5 text-sm font-semibold text-[#0B6E7D] shadow-[0_8px_22px_rgba(12,62,76,0.08)] backdrop-blur-md transition-all hover:-translate-y-0.5 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D]"
+                    >
+                      <span>Solicitar evaluación</span>
+                    </button>
                   </div>
-                </article>
+                </div>
+
+                {/* Nested Bento Telemetry Strip */}
+                <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-2xl border border-white/90 bg-white/65 p-3.5 backdrop-blur-md">
+                    <p
+                      className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[#0B6E7D]"
+                      style={FONT_MONO}
+                    >
+                      01 · Óptica
+                    </p>
+                    <p className="mt-1 text-xs font-semibold leading-[1.4] text-[#0E2A33]">
+                      Lámpara de hendidura y tonometría
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/90 bg-white/65 p-3.5 backdrop-blur-md">
+                    <p
+                      className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[#047857]"
+                      style={FONT_MONO}
+                    >
+                      02 · Especies
+                    </p>
+                    <p className="mt-1 text-xs font-semibold leading-[1.4] text-[#0E2A33]">
+                      Perros, gatos y mascotas exóticas
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/90 bg-white/65 p-3.5 backdrop-blur-md">
+                    <p
+                      className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[#B45309]"
+                      style={FONT_MONO}
+                    >
+                      03 · Red clínica
+                    </p>
+                    <p className="mt-1 text-xs font-semibold leading-[1.4] text-[#0E2A33]">
+                      Informe directo a tu veterinario
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Right Medical Bento Photo & Floating Glass Chips */}
+              <div className="flex min-w-0 flex-col gap-4 lg:col-span-6 lg:gap-5">
+                <motion.figure
+                  initial={{ opacity: 0, y: 20, scale: 0.985 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.62, delay: 0.08, ease: SPATIAL_EASE }}
+                  className="relative flex flex-1 flex-col rounded-[2.25rem] border border-white/90 bg-white/70 p-2.5 shadow-[0_24px_60px_rgba(12,62,76,0.12)] backdrop-blur-xl sm:p-3"
+                >
+                  <div className="relative aspect-[4/3] w-full flex-1 overflow-hidden rounded-[2rem] bg-[#D6EBF0] sm:aspect-[5/4]">
+                    <img
+                      src="/images/projects/ocuvet-oftalmologia.webp"
+                      alt="Golden retriever tranquilo durante una evaluación oftalmológica en la sala de Ocuvet frente a una lámpara de hendidura"
+                      className="h-full w-full object-cover object-[56%_22%]"
+                    />
+                    {/* Soft subtle glass gradient vignette at bottom for chip readability */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#0E2A33]/32 via-[#0E2A33]/8 to-transparent"
+                    />
+
+                    {/* Floating Top Chip */}
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.45, delay: 0.3, ease: SPATIAL_EASE }}
+                      className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-white/90 bg-white/85 px-2.5 py-1 text-[0.625rem] font-semibold text-[#0E2A33] shadow-[0_8px_24px_rgba(12,62,76,0.16)] backdrop-blur-xl sm:top-4 sm:left-4 sm:px-3 sm:py-1.5 sm:text-[0.6875rem]"
+                      style={FONT_MONO}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full bg-[#10B981]"
+                        aria-hidden="true"
+                      />
+                      <span>Bajo estrés</span>
+                    </motion.div>
+
+                    {/* Floating Bottom Glass Chip Cluster */}
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5, delay: 0.38, ease: SPATIAL_EASE }}
+                      className="absolute inset-x-2.5 bottom-2.5 flex flex-wrap items-center justify-between gap-1.5 sm:inset-x-4 sm:bottom-4 sm:gap-2"
+                    >
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/90 bg-white/88 px-2.5 py-1 text-[0.6rem] font-semibold text-[#0B6E7D] shadow-[0_8px_24px_rgba(12,62,76,0.18)] backdrop-blur-xl sm:px-3 sm:py-1.5 sm:text-[0.6875rem]"
+                        style={FONT_MONO}
+                      >
+                        <ScanEye className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                        <span>Lámpara de hendidura</span>
+                      </span>
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/90 bg-white/88 px-2.5 py-1 text-[0.6rem] font-semibold text-[#0E2A33] shadow-[0_8px_24px_rgba(12,62,76,0.18)] backdrop-blur-xl sm:px-3 sm:py-1.5 sm:text-[0.6875rem]"
+                        style={FONT_MONO}
+                      >
+                        <span>Perros · Gatos · Exóticos</span>
+                      </span>
+                    </motion.div>
+                  </div>
+                </motion.figure>
+
+                {/* Micro Bento Bottom OS Strip */}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <motion.div
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.16, ease: SPATIAL_EASE }}
+                    className={`${GLASS_CARD} flex items-start gap-3.5 p-4 sm:p-5`}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white bg-[#ECFDF5] text-[#047857] shadow-sm">
+                      <Activity className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[#047857]"
+                        style={FONT_MONO}
+                      >
+                        Consulta indolora
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-[#0E2A33]">
+                        Tonometría sin anestesia
+                      </p>
+                      <p className="mt-0.5 text-xs leading-[1.45] text-[#35555F]">
+                        Control rápido de presión ocular en segundos.
+                      </p>
+                    </div>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.22, ease: SPATIAL_EASE }}
+                    className={`${GLASS_CARD} flex items-start gap-3.5 p-4 sm:p-5`}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white bg-[#E6F4F6] text-[#0B6E7D] shadow-sm">
+                      <Stethoscope className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[#0B6E7D]"
+                        style={FONT_MONO}
+                      >
+                        Triaje asistido
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-[#0E2A33]">
+                        Pauta clínica al instante
+                      </p>
+                      <p className="mt-0.5 text-xs leading-[1.45] text-[#35555F]">
+                        Distingue urgencias de hoy y citas programadas.
+                      </p>
+                    </div>
+                  </motion.div>
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* 4. Specialty Procedures Accordion */}
-        <section
-          id="procedimientos"
-          className="scroll-mt-20 border-b border-[#D1DCDA] bg-[#F9FAF8]"
-        >
-          <div className="mx-auto max-w-7xl px-5 py-16 sm:px-6 lg:px-10 lg:py-24">
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-              <div className="min-w-0 lg:col-span-4">
-                <p
-                  className="text-[0.6875rem] font-medium uppercase tracking-[0.15em] text-[#154C5E]"
-                  style={{ fontFamily: 'var(--font-mono), monospace' }}
-                >
-                  02 / Módulos clínicos
-                </p>
-                <h2
-                  className="mt-3 text-balance text-[1.95rem] font-semibold leading-[1.12] tracking-[-0.025em] text-[#0E2830] sm:text-[2.35rem]"
-                  style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
-                >
-                  Procedimientos explicados con claridad
-                </h2>
-                <p className="mt-4 text-[0.95rem] leading-[1.68] text-[#355059]">
-                  Cada evaluación y cirugía sigue protocolos de microcirugía veterinaria y
-                  manejo del dolor. Abre cada módulo para conocer su propósito, duración
-                  estimada y cuidados de recuperación en casa.
-                </p>
+          {/* 3. Interactive Ocular Urgency Triage — Spatial Glass Panel OS */}
+          <section
+            id="triaje"
+            className="scroll-mt-24 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10 lg:py-16"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.55, ease: SPATIAL_EASE }}
+              className={`${GLASS_SHELL} p-5 sm:p-8 lg:p-10`}
+            >
+              {/* Top Spatial OS Control Bar */}
+              <div className="flex flex-col justify-between gap-6 pb-7 lg:flex-row lg:items-end">
+                <div className="max-w-2xl">
+                  <span
+                    className="inline-flex items-center gap-2 rounded-full border border-white bg-[#E6F4F6]/90 px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#0B6E7D]"
+                    style={FONT_MONO}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#0B6E7D]" aria-hidden="true" />
+                    OS · 01 / Triaje ocular inmediato
+                  </span>
+                  <h2
+                    className="mt-4 text-balance text-[1.8rem] font-semibold leading-[1.12] tracking-[-0.025em] text-[#0E2A33] sm:text-[2.3rem]"
+                    style={FONT_DISPLAY}
+                  >
+                    ¿Qué estás notando en los ojos de tu mascota?
+                  </h2>
+                  <p className="mt-2.5 text-[0.95rem] leading-[1.65] text-[#35555F]">
+                    Elige la especie y el signo principal para recibir prioridad visual,
+                    cuidados inmediatos seguros y qué evitar antes de llegar a consulta.
+                  </p>
+                </div>
 
-                <div className="mt-8 border border-[#C9D6D4] bg-[#E4ECEB]/65 p-5">
+                {/* VisionOS Segmented Species Selector */}
+                <div className="shrink-0">
+                  <span
+                    className="block text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#44656F]"
+                    style={FONT_MONO}
+                  >
+                    Especie del paciente
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Seleccionar especie para el triaje"
+                    className="mt-2 inline-flex w-full rounded-full border border-white/90 bg-[#E4F0F3]/85 p-1 shadow-inner sm:w-auto"
+                  >
+                    {SPECIES_OPTIONS.map((option) => {
+                      const isActive = triageSpecies === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          aria-pressed={isActive}
+                          onClick={() => {
+                            setTriageSpecies(option.id);
+                            setTriageJustTransferred(false);
+                          }}
+                          className={`relative flex-1 whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D] sm:flex-initial ${
+                            isActive ? 'text-white' : 'text-[#2E4F59] hover:text-[#0E2A33]'
+                          }`}
+                        >
+                          {isActive && (
+                            <motion.span
+                              layoutId="ocuvet-triage-species"
+                              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                              className="absolute inset-0 rounded-full bg-[#0B6E7D] shadow-[0_6px_16px_rgba(11,110,125,0.28)]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="relative z-10">{option.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Triage Bento Workspace */}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+                {/* Left: Interactive Symptom Tile Grid */}
+                <div className="min-w-0 lg:col-span-7">
+                  <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#44656F]"
+                      style={FONT_MONO}
+                    >
+                      Signos frecuentes
+                    </span>
+                    <div
+                      className="flex flex-wrap items-center gap-3 text-[0.6875rem] font-medium text-[#35555F]"
+                      style={FONT_MONO}
+                    >
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white bg-white/70 px-2.5 py-0.5">
+                        <span className="h-2 w-2 rounded-full bg-[#DC2626]" aria-hidden="true" />
+                        Hoy
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white bg-white/70 px-2.5 py-0.5">
+                        <span className="h-2 w-2 rounded-full bg-[#D97706]" aria-hidden="true" />
+                        24–48h
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white bg-white/70 px-2.5 py-0.5">
+                        <span className="h-2 w-2 rounded-full bg-[#10B981]" aria-hidden="true" />
+                        Programada
+                      </span>
+                    </div>
+                  </div>
+
+                  <div
+                    role="group"
+                    aria-label="Síntomas oculares frecuentes"
+                    className="grid grid-cols-1 gap-3.5 sm:grid-cols-2"
+                  >
+                    {SYMPTOMS.map((symptom) => {
+                      const Icon = getSymptomIcon(symptom.id);
+                      const isSelected = selectedSymptomId === symptom.id;
+                      const tier = PRIORITY_STYLES[symptom.priority];
+
+                      return (
+                        <button
+                          key={symptom.id}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => handleSelectSymptom(symptom.id)}
+                          className={`group flex min-w-0 flex-col justify-between rounded-3xl border p-4 text-left backdrop-blur-md transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D] sm:p-5 ${
+                            isSelected
+                              ? tier.selectedCardClass
+                              : 'border-white/85 bg-white/65 shadow-[0_8px_24px_rgba(12,62,76,0.05)] hover:-translate-y-0.5 hover:border-white hover:bg-white/90 hover:shadow-[0_14px_30px_rgba(12,62,76,0.09)]'
+                          }`}
+                        >
+                          <div className="flex w-full items-start justify-between gap-3">
+                            <span
+                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border transition-colors ${
+                                isSelected
+                                  ? tier.selectedIconClass
+                                  : 'border-white bg-[#EAF4F7]/90 text-[#0B6E7D] group-hover:bg-white'
+                              }`}
+                            >
+                              <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="rounded-full border border-white/90 bg-white/80 px-2 py-0.5 text-[0.65rem] font-medium text-[#44656F]"
+                                style={FONT_MONO}
+                              >
+                                {symptom.code}
+                              </span>
+                              <span
+                                className={`h-2.5 w-2.5 rounded-full ${tier.dotClass}`}
+                                aria-hidden="true"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="mt-4">
+                            <span
+                              className="block text-[0.98rem] font-semibold leading-[1.28] text-[#0E2A33]"
+                              style={FONT_DISPLAY}
+                            >
+                              {symptom.label}
+                            </span>
+                            <span className="mt-1.5 block text-xs leading-[1.5] text-[#44656F]">
+                              {symptom.shortHint}
+                            </span>
+                          </div>
+
+                          <div className="mt-4 flex items-center justify-between gap-2 pt-2">
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.65rem] font-semibold ${
+                                isSelected
+                                  ? tier.badgeClass
+                                  : 'border border-white bg-[#EFF6F8] text-[#35555F]'
+                              }`}
+                              style={FONT_MONO}
+                            >
+                              {symptom.windowLabel}
+                            </span>
+                            {isSelected && (
+                              <span
+                                className={`text-[0.65rem] font-semibold uppercase tracking-[0.08em] ${tier.activeTextClass}`}
+                                style={FONT_MONO}
+                              >
+                                Activo
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <p className="mt-4 flex items-start gap-2.5 rounded-2xl border border-white/90 bg-white/60 px-4 py-3 text-xs leading-[1.55] text-[#35555F] backdrop-blur-md">
+                    <Stethoscope
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#0B6E7D]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Esta guía orienta la urgencia inicial y no reemplaza la biomicroscopía
+                      ni el examen presencial con un médico veterinario oftalmólogo.
+                    </span>
+                  </p>
+                </div>
+
+                {/* Right: Spatial Clinical Preparation Panel */}
+                <div className="min-w-0 lg:sticky lg:top-24 lg:col-span-5">
+                  <AnimatePresence mode="wait">
+                    <motion.article
+                      key={`${activeSymptom.id}-${triageSpecies}`}
+                      aria-live="polite"
+                      initial={{ opacity: 0, y: 8, scale: 0.99 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.99 }}
+                      transition={{ duration: 0.22, ease: SPATIAL_EASE }}
+                      className={`overflow-hidden rounded-3xl border backdrop-blur-xl ${activePriorityStyle.panelClass}`}
+                    >
+                      <div
+                        className={`h-1.5 w-full bg-gradient-to-r ${activePriorityStyle.accentLineClass}`}
+                        aria-hidden="true"
+                      />
+                      <div className="p-5 sm:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.06em] ${activePriorityStyle.badgeClass}`}
+                            style={FONT_MONO}
+                          >
+                            <span
+                              className={`h-2 w-2 rounded-full ${activePriorityStyle.dotClass}`}
+                              aria-hidden="true"
+                            />
+                            {activePriorityStyle.badgeLabel}
+                          </span>
+                          <span
+                            className="rounded-full border border-white bg-white/80 px-2.5 py-1 text-[0.65rem] font-medium text-[#35555F]"
+                            style={FONT_MONO}
+                          >
+                            {activeSpeciesLabel} · {activeSymptom.code}
+                          </span>
+                        </div>
+
+                        <div className="mt-5 flex items-start gap-3.5">
+                          <span
+                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${activePriorityStyle.selectedIconClass}`}
+                          >
+                            <ActiveSymptomIcon className="h-5 w-5" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0">
+                            <h3
+                              className="text-[1.22rem] font-semibold leading-[1.2] tracking-[-0.02em] text-[#0E2A33]"
+                              style={FONT_DISPLAY}
+                            >
+                              {activeSymptom.label}
+                            </h3>
+                            <p className="mt-1 text-xs font-medium text-[#44656F]">
+                              Ventana sugerida: {activeSymptom.windowLabel}
+                            </p>
+                          </div>
+                        </div>
+
+                        <p className="mt-4 text-sm leading-[1.65] text-[#284750]">
+                          {activeSymptom.clinicalSummary}
+                        </p>
+
+                        <div className="mt-4 rounded-2xl border border-white/90 bg-white/75 px-4 py-3 text-xs leading-[1.6] text-[#284750]">
+                          <span className="font-semibold text-[#0E2A33]">
+                            Nota para {activeSpeciesLabel.toLowerCase()}:{' '}
+                          </span>
+                          {activeSymptom.speciesNote[triageSpecies]}
+                        </div>
+
+                        {/* Clinical Preparation Checklist Sub-Tiles */}
+                        <div className="mt-5 grid grid-cols-1 gap-3">
+                          <div className="rounded-2xl border border-[#6EE7B7]/60 bg-[#ECFDF5]/65 p-4">
+                            <h4
+                              className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.11em] text-[#047857]"
+                              style={FONT_MONO}
+                            >
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                              Qué hacer ahora
+                            </h4>
+                            <ul className="mt-2.5 space-y-2">
+                              {activeSymptom.doList.map((item) => (
+                                <li
+                                  key={item}
+                                  className="flex items-start gap-2.5 text-[0.83rem] leading-[1.5] text-[#0E3A2F]"
+                                >
+                                  <span
+                                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#10B981]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          <div className="rounded-2xl border border-[#FCD34D]/65 bg-[#FFFBEB]/70 p-4">
+                            <h4
+                              className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.11em] text-[#92400E]"
+                              style={FONT_MONO}
+                            >
+                              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+                              Qué evitar
+                            </h4>
+                            <ul className="mt-2.5 space-y-2">
+                              {activeSymptom.avoidList.map((item) => (
+                                <li
+                                  key={item}
+                                  className="flex items-start gap-2.5 text-[0.83rem] leading-[1.5] text-[#5C300E]"
+                                >
+                                  <span
+                                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{item}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handlePrefillFromTriage}
+                          className={`mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 ${activePriorityStyle.actionButtonClass}`}
+                        >
+                          <span>Prellenar solicitud con este síntoma</span>
+                          <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
+                        </button>
+
+                        {triageJustTransferred && (
+                          <p className="mt-3 flex items-center justify-center gap-1.5 text-xs font-semibold text-[#047857]">
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Síntoma y especie transferidos al formulario.</span>
+                          </p>
+                        )}
+                      </div>
+                    </motion.article>
+                  </AnimatePresence>
+                </div>
+              </div>
+            </motion.div>
+          </section>
+
+          {/* 4. Frosted Bento Accordion — Microsurgery & Diagnostics */}
+          <section
+            id="procedimientos"
+            className="scroll-mt-24 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10 lg:py-16"
+          >
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+              {/* Left Sticky Bento Intro Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 'some' }}
+                transition={{ duration: 0.5, ease: SPATIAL_EASE }}
+                className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24 lg:col-span-4"
+              >
+                <div className={`${GLASS_SHELL} p-6 sm:p-7`}>
+                  <span
+                    className="inline-flex items-center gap-2 rounded-full border border-white bg-[#E6F4F6]/90 px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#0B6E7D]"
+                    style={FONT_MONO}
+                  >
+                    OS · 02 / Procedimientos
+                  </span>
+                  <h2
+                    className="mt-4 text-balance text-[1.75rem] font-semibold leading-[1.12] tracking-[-0.025em] text-[#0E2A33] sm:text-[2.15rem]"
+                    style={FONT_DISPLAY}
+                  >
+                    Microcirugía y diagnóstico explicados con claridad
+                  </h2>
+                  <p className="mt-3.5 text-[0.93rem] leading-[1.68] text-[#35555F]">
+                    Cada protocolo prioriza el alivio del dolor y el cuidado de la
+                    visión. Despliega cualquier módulo para revisar duración estimada,
+                    tipo de manejo y recuperación en casa.
+                  </p>
+
+                  <div className="mt-5 flex items-center justify-between rounded-2xl border border-white/90 bg-white/70 px-4 py-3">
+                    <span
+                      className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[#44656F]"
+                      style={FONT_MONO}
+                    >
+                      Protocolos activos
+                    </span>
+                    <span
+                      className="rounded-full bg-[#0B6E7D] px-2.5 py-0.5 text-[0.7rem] font-semibold text-white"
+                      style={FONT_MONO}
+                    >
+                      05 módulos
+                    </span>
+                  </div>
+                </div>
+
+                <div className="rounded-3xl border border-[#6EE7B7]/65 bg-gradient-to-br from-[#ECFDF5]/85 to-white/75 p-5 shadow-[0_14px_34px_rgba(16,185,129,0.08)] backdrop-blur-xl">
                   <p
-                    className="flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#154C5E]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    className="flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.11em] text-[#047857]"
+                    style={FONT_MONO}
                   >
                     <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                     Enfoque conservador primero
                   </p>
-                  <p className="mt-2 text-xs leading-[1.65] text-[#284750]">
-                    Solo indicamos intervención quirúrgica cuando el diagnóstico por aumento
-                    confirma un beneficio claro para la comodidad y la visión del paciente.
+                  <p className="mt-2 text-xs leading-[1.62] text-[#1F4A3D]">
+                    Solo recomendamos intervención quirúrgica cuando la biomicroscopía
+                    confirma un beneficio real para el confort y la visión de tu mascota.
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="min-w-0 lg:col-span-8">
-                <div className="border-t border-b border-[#C5D3D1] divide-y divide-[#C5D3D1]">
-                  {PROCEDURE_MODULES.map((module) => {
-                    const isOpen = openProcedureId === module.id;
-                    const panelId = `procedure-panel-${module.id}`;
-                    const buttonId = `procedure-btn-${module.id}`;
+              {/* Right Frosted Bento Accordion Cards */}
+              <div className="flex min-w-0 flex-col gap-3.5 lg:col-span-8">
+                {PROCEDURE_MODULES.map((module, index) => {
+                  const isOpen = openProcedureId === module.id;
+                  const panelId = `procedure-panel-${module.id}`;
+                  const buttonId = `procedure-btn-${module.id}`;
 
-                    return (
-                      <div key={module.id} className="bg-[#FFFFFF]">
-                        <h3>
-                          <button
-                            id={buttonId}
-                            type="button"
-                            aria-expanded={isOpen}
-                            aria-controls={panelId}
-                            onClick={() =>
-                              setOpenProcedureId((prev) =>
-                                prev === module.id ? null : module.id,
-                              )
-                            }
-                            className={`flex w-full items-start justify-between gap-4 px-5 py-5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#154C5E] sm:px-6 sm:py-6 ${
-                              isOpen ? 'bg-[#F2F6F6]' : 'hover:bg-[#F7FAF9]'
+                  return (
+                    <motion.div
+                      key={module.id}
+                      initial={{ opacity: 0, y: 14 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 'some' }}
+                      transition={{
+                        duration: 0.42,
+                        delay: index * 0.04,
+                        ease: SPATIAL_EASE,
+                      }}
+                      className={`overflow-hidden rounded-3xl border backdrop-blur-xl transition-all duration-200 ${
+                        isOpen
+                          ? 'border-[#0B6E7D]/30 bg-white/88 shadow-[0_20px_50px_rgba(11,110,125,0.12)]'
+                          : 'border-white/85 bg-white/70 shadow-[0_12px_32px_rgba(12,62,76,0.06)] hover:bg-white/85'
+                      }`}
+                    >
+                      <h3>
+                        <button
+                          id={buttonId}
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-controls={panelId}
+                          onClick={() =>
+                            setOpenProcedureId((prev) =>
+                              prev === module.id ? null : module.id,
+                            )
+                          }
+                          className="flex w-full items-start justify-between gap-4 p-5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#0B6E7D] sm:p-6"
+                        >
+                          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
+                            <span
+                              className={`inline-flex w-fit shrink-0 items-center rounded-full border px-2.5 py-1 text-[0.6875rem] font-semibold tracking-[0.06em] transition-colors ${
+                                isOpen
+                                  ? 'border-[#0B6E7D] bg-[#0B6E7D] text-white'
+                                  : 'border-white bg-[#E6F4F6] text-[#0B6E7D]'
+                              }`}
+                              style={FONT_MONO}
+                            >
+                              {module.code}
+                            </span>
+                            <div className="min-w-0">
+                              <span
+                                className="block text-[1.1rem] font-semibold leading-[1.25] tracking-[-0.015em] text-[#0E2A33] sm:text-[1.22rem]"
+                                style={FONT_DISPLAY}
+                              >
+                                {module.title}
+                              </span>
+                              <span className="mt-1.5 block text-sm leading-[1.55] text-[#44656F]">
+                                {module.summary}
+                              </span>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all ${
+                              isOpen
+                                ? 'border-[#0B6E7D] bg-[#0B6E7D] text-white shadow-sm'
+                                : 'border-white bg-[#EAF4F7] text-[#0B6E7D]'
                             }`}
                           >
-                            <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-5">
-                              <span
-                                className="shrink-0 text-[0.75rem] font-medium tracking-[0.08em] text-[#154C5E]"
-                                style={{ fontFamily: 'var(--font-mono), monospace' }}
-                              >
-                                {module.code}
-                              </span>
-                              <div className="min-w-0">
-                                <span
-                                  className="block text-[1.125rem] font-semibold leading-[1.25] tracking-[-0.015em] text-[#0E2830] sm:text-[1.25rem]"
-                                  style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
-                                >
-                                  {module.title}
-                                </span>
-                                <span className="mt-1.5 block text-sm leading-[1.55] text-[#456068]">
-                                  {module.summary}
-                                </span>
-                              </div>
-                            </div>
-
-                            <span
-                              className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center border transition-colors ${
-                                isOpen
-                                  ? 'border-[#154C5E] bg-[#154C5E] text-[#FFFFFF]'
-                                  : 'border-[#C5D3D1] bg-[#FFFFFF] text-[#154C5E]'
+                            <ChevronDown
+                              className={`h-4 w-4 transition-transform duration-200 ${
+                                isOpen ? 'rotate-180' : ''
                               }`}
-                            >
-                              <ChevronDown
-                                className={`h-4 w-4 transition-transform duration-200 ${
-                                  isOpen ? 'rotate-180' : ''
-                                }`}
-                                aria-hidden="true"
-                              />
-                            </span>
-                          </button>
-                        </h3>
+                              aria-hidden="true"
+                            />
+                          </span>
+                        </button>
+                      </h3>
 
+                      <AnimatePresence initial={false}>
                         {isOpen && (
-                          <div
+                          <motion.div
                             id={panelId}
                             role="region"
                             aria-labelledby={buttonId}
-                            className="border-t border-[#DCE5E3] bg-[#FFFFFF] px-5 py-6 sm:px-6 sm:py-7"
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.28, ease: SPATIAL_EASE }}
+                            className="overflow-hidden"
                           >
-                            <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-                              <div className="md:col-span-7">
-                                <p
-                                  className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#154C5E]"
-                                  style={{ fontFamily: 'var(--font-mono), monospace' }}
-                                >
-                                  Propósito clínico
-                                </p>
-                                <p className="mt-2 text-sm leading-[1.68] text-[#2B464F]">
-                                  {module.purpose}
-                                </p>
-
-                                <div className="mt-5">
+                            <div className="border-t border-[#0B6E7D]/10 px-5 pt-5 pb-6 sm:px-6">
+                              <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                                <div className="rounded-2xl border border-white/90 bg-[#F2F8FA]/80 p-4 sm:p-5 md:col-span-7">
                                   <p
-                                    className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#456068]"
-                                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                                    className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#0B6E7D]"
+                                    style={FONT_MONO}
                                   >
-                                    Indicaciones habituales
+                                    Propósito clínico
                                   </p>
-                                  <ul className="mt-2.5 flex flex-wrap gap-2">
-                                    {module.indications.map((indication) => (
-                                      <li
-                                        key={indication}
-                                        className="border border-[#CFDAD8] bg-[#F4F8F7] px-2.5 py-1 text-xs text-[#223F48]"
+                                  <p className="mt-2 text-sm leading-[1.68] text-[#284750]">
+                                    {module.purpose}
+                                  </p>
+
+                                  <div className="mt-4">
+                                    <p
+                                      className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#44656F]"
+                                      style={FONT_MONO}
+                                    >
+                                      Indicaciones habituales
+                                    </p>
+                                    <ul className="mt-2.5 flex flex-wrap gap-2">
+                                      {module.indications.map((indication) => (
+                                        <li
+                                          key={indication}
+                                          className="rounded-full border border-white bg-white/85 px-3 py-1 text-xs font-medium text-[#1F404A] shadow-xs"
+                                        >
+                                          {indication}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                </div>
+
+                                <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/90 bg-white/75 p-4 sm:p-5 md:col-span-5">
+                                  <div className="space-y-4">
+                                    <div>
+                                      <p
+                                        className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#0B6E7D]"
+                                        style={FONT_MONO}
                                       >
-                                        {indication}
-                                      </li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              </div>
+                                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                                        Duración estimada
+                                      </p>
+                                      <p className="mt-1 text-sm font-semibold text-[#0E2A33]">
+                                        {module.duration}
+                                      </p>
+                                      <p className="mt-0.5 text-xs leading-[1.5] text-[#44656F]">
+                                        {module.anesthesia}
+                                      </p>
+                                    </div>
 
-                              <div className="flex flex-col justify-between gap-5 border-t border-[#DCE5E3] pt-5 md:col-span-5 md:border-l md:border-t-0 md:pl-6 md:pt-0">
-                                <div className="space-y-4">
-                                  <div>
-                                    <p
-                                      className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#154C5E]"
-                                      style={{ fontFamily: 'var(--font-mono), monospace' }}
-                                    >
-                                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                                      Duración estimada
-                                    </p>
-                                    <p className="mt-1 text-sm font-semibold text-[#0E2830]">
-                                      {module.duration}
-                                    </p>
-                                    <p className="mt-0.5 text-xs leading-[1.5] text-[#456068]">
-                                      {module.anesthesia}
-                                    </p>
+                                    <div>
+                                      <p
+                                        className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#047857]"
+                                        style={FONT_MONO}
+                                      >
+                                        Recuperación
+                                      </p>
+                                      <p className="mt-1 text-xs leading-[1.6] text-[#2E4F59]">
+                                        {module.recovery}
+                                      </p>
+                                    </div>
                                   </div>
 
-                                  <div>
-                                    <p
-                                      className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#154C5E]"
-                                      style={{ fontFamily: 'var(--font-mono), monospace' }}
-                                    >
-                                      Recuperación
-                                    </p>
-                                    <p className="mt-1 text-xs leading-[1.6] text-[#2F4B54]">
-                                      {module.recovery}
-                                    </p>
-                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handlePrefillFromProcedure(module)}
+                                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0B6E7D] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_8px_20px_rgba(11,110,125,0.22)] transition-all hover:bg-[#085865]"
+                                  >
+                                    <span>Consultar por este módulo</span>
+                                    <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </button>
                                 </div>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handlePrefillFromProcedure(module)}
-                                  className="inline-flex w-full items-center justify-center gap-2 border border-[#154C5E]/35 bg-[#F9FAF8] px-4 py-2.5 text-xs font-semibold text-[#154C5E] transition-colors hover:border-[#154C5E] hover:bg-[#E4ECEB]"
-                                >
-                                  <span>Consultar por este módulo</span>
-                                  <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
-                                </button>
                               </div>
                             </div>
-                          </div>
+                          </motion.div>
                         )}
-                      </div>
-                    );
-                  })}
-                </div>
+                      </AnimatePresence>
+                    </motion.div>
+                  );
+                })}
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        {/* 5. Interactive Specialist Consultation Scheduler */}
-        <section
-          id="agendar"
-          className="scroll-mt-20 border-b border-[#D1DCDA] bg-[#FFFFFF]"
-        >
-          <div className="mx-auto max-w-7xl px-5 py-16 sm:px-6 lg:px-10 lg:py-24">
-            <div className="max-w-2xl">
-              <p
-                className="text-[0.6875rem] font-medium uppercase tracking-[0.15em] text-[#154C5E]"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
+          {/* 5. Species-Based Evaluation Form & Receipt Card */}
+          <section
+            id="evaluacion"
+            className="scroll-mt-24 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10 lg:py-16"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.5, ease: SPATIAL_EASE }}
+              className="max-w-2xl"
+            >
+              <span
+                className="inline-flex items-center gap-2 rounded-full border border-white bg-white/80 px-3 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#0B6E7D] shadow-xs backdrop-blur-md"
+                style={FONT_MONO}
               >
-                03 / Solicitud de evaluación especializada
-              </p>
+                OS · 03 / Solicitud de evaluación
+              </span>
               <h2
-                className="mt-3 text-balance text-[1.95rem] font-semibold leading-[1.12] tracking-[-0.025em] text-[#0E2830] sm:text-[2.45rem]"
-                style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
+                className="mt-4 text-balance text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.025em] text-[#0E2A33] sm:text-[2.35rem]"
+                style={FONT_DISPLAY}
               >
                 Prepara tu cita oftalmológica
               </h2>
-              <p className="mt-3 text-[0.975rem] leading-[1.65] text-[#355059]">
-                Completa los datos básicos del paciente y genera un resumen ordenado con la
-                lista de preparación previa. Si vienes desde el triaje, el motivo se carga
-                automáticamente.
+              <p className="mt-2.5 text-[0.96rem] leading-[1.65] text-[#35555F]">
+                Completa los datos básicos del paciente para emitir tu ficha de
+                confirmación y la lista de preparación previa. Si llegaste desde el
+                triaje, el motivo se carga al instante.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-              {/* Form Column */}
+            <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+              {/* Form Glass Panel */}
               <div className="min-w-0 lg:col-span-7">
-                {prefillSourceLabel && (
-                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-[#154C5E]/30 bg-[#EEF4F4] px-4 py-3 text-xs text-[#154C5E]">
-                    <span className="flex items-center gap-2 font-medium">
-                      <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>Cargado desde: {prefillSourceLabel}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleClearPrefill}
-                      className="font-semibold underline underline-offset-2 hover:text-[#0E2830]"
+                <AnimatePresence>
+                  {prefillSourceLabel && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2, ease: SPATIAL_EASE }}
+                      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0B6E7D]/25 bg-white/85 px-4 py-3 text-xs text-[#0B6E7D] shadow-sm backdrop-blur-xl"
                     >
-                      Limpiar
-                    </button>
-                  </div>
-                )}
+                      <span className="flex min-w-0 items-center gap-2 font-semibold">
+                        <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span className="break-words">Cargado desde: {prefillSourceLabel}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleClearPrefill}
+                        className="shrink-0 rounded-full border border-[#0B6E7D]/25 bg-[#EAF4F7] px-3 py-1 font-semibold text-[#0B6E7D] transition-colors hover:bg-[#D6EBF0]"
+                      >
+                        Limpiar
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <form
                   onSubmit={handleSubmit}
                   noValidate
-                  className="border border-[#C6D4D1] bg-[#F9FAF8] p-5 sm:p-7"
+                  className={`${GLASS_SHELL} p-5 sm:p-8`}
                 >
                   <fieldset>
                     <legend
-                      className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#154C5E]"
-                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#0B6E7D]"
+                      style={FONT_MONO}
                     >
                       Especie de la mascota
                     </legend>
-                    <div className="mt-2.5 grid grid-cols-3 gap-2">
+                    <div className="mt-2.5 grid grid-cols-3 gap-1.5 rounded-full border border-white/90 bg-[#E4F0F3]/85 p-1 shadow-inner">
                       {SPECIES_OPTIONS.map((option) => {
                         const isSelected = formSpecies === option.id;
                         return (
@@ -1568,24 +1820,32 @@ export function OcuvetOftalmologiaSite() {
                               setFormSpecies(option.id);
                               setSubmitted(null);
                             }}
-                            className={`border px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#154C5E] ${
+                            className={`relative rounded-full px-3 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D] sm:text-sm ${
                               isSelected
-                                ? 'border-[#154C5E] bg-[#154C5E] text-[#FFFFFF]'
-                                : 'border-[#C5D3D1] bg-[#FFFFFF] text-[#28444D] hover:border-[#154C5E]/60'
+                                ? 'text-white'
+                                : 'text-[#2E4F59] hover:text-[#0E2A33]'
                             }`}
                           >
-                            {option.label}
+                            {isSelected && (
+                              <motion.span
+                                layoutId="ocuvet-form-species"
+                                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                                className="absolute inset-0 rounded-full bg-[#0B6E7D] shadow-[0_6px_16px_rgba(11,110,125,0.28)]"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span className="relative z-10">{option.label}</span>
                           </button>
                         );
                       })}
                     </div>
                   </fieldset>
 
-                  <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label
                         htmlFor="ocuvet-pet-name"
-                        className="block text-xs font-semibold text-[#18353E]"
+                        className="block text-xs font-semibold text-[#0E2A33]"
                       >
                         Nombre de la mascota
                       </label>
@@ -1603,12 +1863,14 @@ export function OcuvetOftalmologiaSite() {
                         placeholder="Ej. Bruno"
                         aria-invalid={Boolean(formErrors.petName)}
                         aria-describedby={formErrors.petName ? 'err-pet-name' : undefined}
-                        className={`mt-1.5 w-full border bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#0E2830] placeholder:text-[#6B8188] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#154C5E] ${
-                          formErrors.petName ? 'border-[#B85D19]' : 'border-[#BFCED0]'
+                        className={`mt-1.5 w-full rounded-2xl border bg-white/85 px-4 py-3 text-sm text-[#0E2A33] placeholder:text-[#66858F] shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#0B6E7D] ${
+                          formErrors.petName
+                            ? 'border-[#DC2626] ring-2 ring-[#DC2626]/10'
+                            : 'border-[#0B6E7D]/15 focus:border-[#0B6E7D]'
                         }`}
                       />
                       {formErrors.petName && (
-                        <p id="err-pet-name" className="mt-1.5 text-xs font-medium text-[#843D09]">
+                        <p id="err-pet-name" className="mt-1.5 text-xs font-medium text-[#B91C1C]">
                           {formErrors.petName}
                         </p>
                       )}
@@ -1617,7 +1879,7 @@ export function OcuvetOftalmologiaSite() {
                     <div>
                       <label
                         htmlFor="ocuvet-guardian-name"
-                        className="block text-xs font-semibold text-[#18353E]"
+                        className="block text-xs font-semibold text-[#0E2A33]"
                       >
                         Nombre del tutor
                       </label>
@@ -1637,14 +1899,16 @@ export function OcuvetOftalmologiaSite() {
                         aria-describedby={
                           formErrors.guardianName ? 'err-guardian-name' : undefined
                         }
-                        className={`mt-1.5 w-full border bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#0E2830] placeholder:text-[#6B8188] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#154C5E] ${
-                          formErrors.guardianName ? 'border-[#B85D19]' : 'border-[#BFCED0]'
+                        className={`mt-1.5 w-full rounded-2xl border bg-white/85 px-4 py-3 text-sm text-[#0E2A33] placeholder:text-[#66858F] shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#0B6E7D] ${
+                          formErrors.guardianName
+                            ? 'border-[#DC2626] ring-2 ring-[#DC2626]/10'
+                            : 'border-[#0B6E7D]/15 focus:border-[#0B6E7D]'
                         }`}
                       />
                       {formErrors.guardianName && (
                         <p
                           id="err-guardian-name"
-                          className="mt-1.5 text-xs font-medium text-[#843D09]"
+                          className="mt-1.5 text-xs font-medium text-[#B91C1C]"
                         >
                           {formErrors.guardianName}
                         </p>
@@ -1652,10 +1916,10 @@ export function OcuvetOftalmologiaSite() {
                     </div>
                   </div>
 
-                  <div className="mt-5">
+                  <div className="mt-4">
                     <label
                       htmlFor="ocuvet-phone"
-                      className="block text-xs font-semibold text-[#18353E]"
+                      className="block text-xs font-semibold text-[#0E2A33]"
                     >
                       Teléfono o WhatsApp de contacto
                     </label>
@@ -1674,19 +1938,21 @@ export function OcuvetOftalmologiaSite() {
                       placeholder="Ej. 987 654 321"
                       aria-invalid={Boolean(formErrors.phone)}
                       aria-describedby={formErrors.phone ? 'err-phone' : undefined}
-                      className={`mt-1.5 w-full border bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#0E2830] placeholder:text-[#6B8188] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#154C5E] ${
-                        formErrors.phone ? 'border-[#B85D19]' : 'border-[#BFCED0]'
+                      className={`mt-1.5 w-full rounded-2xl border bg-white/85 px-4 py-3 text-sm text-[#0E2A33] placeholder:text-[#66858F] shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#0B6E7D] ${
+                        formErrors.phone
+                          ? 'border-[#DC2626] ring-2 ring-[#DC2626]/10'
+                          : 'border-[#0B6E7D]/15 focus:border-[#0B6E7D]'
                       }`}
                     />
                     {formErrors.phone && (
-                      <p id="err-phone" className="mt-1.5 text-xs font-medium text-[#843D09]">
+                      <p id="err-phone" className="mt-1.5 text-xs font-medium text-[#B91C1C]">
                         {formErrors.phone}
                       </p>
                     )}
                   </div>
 
                   <fieldset className="mt-6">
-                    <legend className="block text-xs font-semibold text-[#18353E]">
+                    <legend className="block text-xs font-semibold text-[#0E2A33]">
                       Modalidad de atención
                     </legend>
                     <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -1694,10 +1960,17 @@ export function OcuvetOftalmologiaSite() {
                         const isSelected = modality === option.id;
                         const dotColor =
                           option.accent === 'amber'
-                            ? 'bg-[#B85D19]'
-                            : option.accent === 'petrol'
-                              ? 'bg-[#154C5E]'
-                              : 'bg-[#4D6E73]';
+                            ? 'bg-[#D97706]'
+                            : option.accent === 'teal'
+                              ? 'bg-[#0B6E7D]'
+                              : 'bg-[#10B981]';
+                        const activeStyle =
+                          option.accent === 'amber'
+                            ? 'border-[#D97706]/55 bg-[#FFFBEB]/90 ring-2 ring-[#D97706]/15'
+                            : option.accent === 'teal'
+                              ? 'border-[#0B6E7D]/55 bg-[#E6F4F6]/90 ring-2 ring-[#0B6E7D]/15'
+                              : 'border-[#10B981]/55 bg-[#ECFDF5]/90 ring-2 ring-[#10B981]/15';
+
                         return (
                           <button
                             key={option.id}
@@ -1707,24 +1980,22 @@ export function OcuvetOftalmologiaSite() {
                               setModality(option.id);
                               setSubmitted(null);
                             }}
-                            className={`flex flex-col items-start border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#154C5E] ${
+                            className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D] ${
                               isSelected
-                                ? option.accent === 'amber'
-                                  ? 'border-[#B85D19] bg-[#FDF6F0]'
-                                  : 'border-[#154C5E] bg-[#EEF4F4]'
-                                : 'border-[#C5D3D1] bg-[#FFFFFF] hover:border-[#154C5E]/55'
+                                ? activeStyle
+                                : 'border-white/90 bg-white/70 hover:bg-white/95'
                             }`}
                           >
                             <span className="flex items-center gap-2">
                               <span
-                                className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`}
+                                className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`}
                                 aria-hidden="true"
                               />
-                              <span className="text-xs font-semibold text-[#0E2830]">
+                              <span className="text-xs font-semibold text-[#0E2A33]">
                                 {option.label}
                               </span>
                             </span>
-                            <span className="mt-1.5 text-[0.75rem] leading-[1.45] text-[#456068]">
+                            <span className="mt-1.5 text-[0.74rem] leading-[1.45] text-[#44656F]">
                               {option.description}
                             </span>
                           </button>
@@ -1733,40 +2004,50 @@ export function OcuvetOftalmologiaSite() {
                     </div>
                   </fieldset>
 
-                  {modality === 'derivacion' && (
-                    <div className="mt-5">
-                      <label
-                        htmlFor="ocuvet-referring-vet"
-                        className="block text-xs font-semibold text-[#18353E]"
+                  <AnimatePresence initial={false}>
+                    {modality === 'derivacion' && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.22, ease: SPATIAL_EASE }}
+                        className="overflow-hidden"
                       >
-                        Médico veterinario o clínica referente (opcional)
-                      </label>
-                      <input
-                        id="ocuvet-referring-vet"
-                        type="text"
-                        value={referringVet}
-                        onChange={(e) => {
-                          setReferringVet(e.target.value);
-                          setSubmitted(null);
-                        }}
-                        placeholder="Ej. Clínica Veterinaria / MV tratante"
-                        className="mt-1.5 w-full border border-[#BFCED0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#0E2830] placeholder:text-[#6B8188] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#154C5E]"
-                      />
-                    </div>
-                  )}
+                        <div className="pt-5">
+                          <label
+                            htmlFor="ocuvet-referring-vet"
+                            className="block text-xs font-semibold text-[#0E2A33]"
+                          >
+                            Médico veterinario o clínica referente (opcional)
+                          </label>
+                          <input
+                            id="ocuvet-referring-vet"
+                            type="text"
+                            value={referringVet}
+                            onChange={(e) => {
+                              setReferringVet(e.target.value);
+                              setSubmitted(null);
+                            }}
+                            placeholder="Ej. Clínica Veterinaria / MV tratante"
+                            className="mt-1.5 w-full rounded-2xl border border-[#0B6E7D]/15 bg-white/85 px-4 py-3 text-sm text-[#0E2A33] placeholder:text-[#66858F] shadow-xs focus:border-[#0B6E7D] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#0B6E7D]"
+                          />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
 
                   <div className="mt-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <label
                         htmlFor="ocuvet-symptom-summary"
-                        className="block text-xs font-semibold text-[#18353E]"
+                        className="block text-xs font-semibold text-[#0E2A33]"
                       >
                         Resumen de síntomas o motivo de consulta
                       </label>
                       <button
                         type="button"
                         onClick={() => scrollToSection('triaje')}
-                        className="text-xs font-medium text-[#154C5E] underline underline-offset-2 hover:text-[#0E2830]"
+                        className="rounded-full bg-[#E6F4F6] px-3 py-1 text-[0.72rem] font-semibold text-[#0B6E7D] transition-colors hover:bg-[#D6EBF0]"
                       >
                         Usar triaje ocular
                       </button>
@@ -1787,27 +2068,29 @@ export function OcuvetOftalmologiaSite() {
                       aria-describedby={
                         formErrors.symptomSummary ? 'err-symptom-summary' : undefined
                       }
-                      className={`mt-1.5 w-full resize-y border bg-[#FFFFFF] px-3.5 py-2.5 text-sm leading-[1.55] text-[#0E2830] placeholder:text-[#6B8188] focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#154C5E] ${
-                        formErrors.symptomSummary ? 'border-[#B85D19]' : 'border-[#BFCED0]'
+                      className={`mt-1.5 w-full resize-y rounded-2xl border bg-white/85 px-4 py-3 text-sm leading-[1.55] text-[#0E2A33] placeholder:text-[#66858F] shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-[#0B6E7D] ${
+                        formErrors.symptomSummary
+                          ? 'border-[#DC2626] ring-2 ring-[#DC2626]/10'
+                          : 'border-[#0B6E7D]/15 focus:border-[#0B6E7D]'
                       }`}
                     />
                     {formErrors.symptomSummary && (
                       <p
                         id="err-symptom-summary"
-                        className="mt-1.5 text-xs font-medium text-[#843D09]"
+                        className="mt-1.5 text-xs font-medium text-[#B91C1C]"
                       >
                         {formErrors.symptomSummary}
                       </p>
                     )}
                   </div>
 
-                  <div className="mt-6 flex flex-col gap-3 border-t border-[#D6E0DE] pt-5 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-xs leading-[1.5] text-[#456068]">
+                  <div className="mt-6 flex flex-col gap-3 border-t border-[#0B6E7D]/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                    <p className="text-xs leading-[1.5] text-[#44656F]">
                       Demostración interactiva: no se envían datos fuera de esta página.
                     </p>
                     <button
                       type="submit"
-                      className="inline-flex shrink-0 items-center justify-center gap-2 border border-[#154C5E] bg-[#154C5E] px-6 py-3 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#103A48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#154C5E]"
+                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#0B6E7D] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_12px_28px_rgba(11,110,125,0.26)] transition-all hover:-translate-y-0.5 hover:bg-[#085865] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B6E7D]"
                     >
                       <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
                       <span>Generar resumen de cita</span>
@@ -1816,27 +2099,41 @@ export function OcuvetOftalmologiaSite() {
                 </form>
               </div>
 
-              {/* Appointment Summary Card & Pre-Visit Checklist */}
-              <aside className="min-w-0 lg:col-span-5 lg:sticky lg:top-24" aria-live="polite">
-                <div className="border border-[#BFCED0] bg-[#FFFFFF]">
+              {/* Right Confirmation Receipt Glass Card */}
+              <aside className="min-w-0 lg:sticky lg:top-24 lg:col-span-5" aria-live="polite">
+                <div className="overflow-hidden rounded-[2rem] border border-white/90 bg-white/82 shadow-[0_24px_60px_rgba(12,62,76,0.12)] backdrop-blur-xl">
                   <div
-                    className={`h-1 w-full ${
-                      (submitted?.modality ?? modality) === 'prioridad'
-                        ? 'bg-[#B85D19]'
-                        : 'bg-[#154C5E]'
+                    className={`h-1.5 w-full bg-gradient-to-r ${
+                      effectiveModality === 'prioridad'
+                        ? 'from-[#D97706] via-[#F59E0B] to-[#DC2626]'
+                        : effectiveModality === 'derivacion'
+                          ? 'from-[#0B6E7D] via-[#0EA5A8] to-[#10B981]'
+                          : 'from-[#10B981] via-[#14B8A6] to-[#0B6E7D]'
                     }`}
+                    aria-hidden="true"
                   />
-                  <div className="border-b border-[#DCE5E3] bg-[#E4ECEB]/55 px-5 py-4 sm:px-6">
+
+                  <div className="border-b border-dashed border-[#0B6E7D]/18 bg-gradient-to-r from-[#EAF4F7]/80 to-white/80 px-5 py-4 sm:px-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
-                        className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#154C5E]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        className="inline-flex items-center gap-2 text-[0.6875rem] font-semibold uppercase tracking-[0.11em] text-[#0B6E7D]"
+                        style={FONT_MONO}
                       >
-                        {submitted ? 'Resumen listo para confirmar' : 'Vista previa de solicitud'}
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            submitted ? 'bg-[#10B981]' : 'bg-[#0B6E7D]/55'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        {submitted ? 'Comprobante de solicitud' : 'Vista previa de ficha'}
                       </span>
                       <span
-                        className="border border-[#BFCED0] bg-[#FFFFFF] px-2 py-0.5 text-[0.6875rem] font-medium text-[#154C5E]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        className={`rounded-full border px-2.5 py-0.5 text-[0.6875rem] font-semibold ${
+                          submitted
+                            ? 'border-[#6EE7B7]/85 bg-[#ECFDF5] text-[#047857]'
+                            : 'border-white bg-white/90 text-[#35555F]'
+                        }`}
+                        style={FONT_MONO}
                       >
                         {submitted ? submitted.reference : 'BORRADOR'}
                       </span>
@@ -1844,57 +2141,69 @@ export function OcuvetOftalmologiaSite() {
                   </div>
 
                   <div className="p-5 sm:p-6">
-                    {submitted && (
-                      <div className="mb-5 flex items-start gap-2.5 border border-[#154C5E]/25 bg-[#EEF4F4] px-3.5 py-3 text-xs leading-[1.55] text-[#133D4A]">
-                        <CheckCircle2
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[#154C5E]"
-                          aria-hidden="true"
-                        />
-                        <span>
-                          Ficha generada correctamente. Revisa los datos y marca la lista
-                          previa antes de acudir a tu evaluación en Miraflores.
-                        </span>
-                      </div>
-                    )}
+                    <AnimatePresence>
+                      {submitted && (
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.97 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.97 }}
+                          transition={{ duration: 0.25, ease: SPATIAL_EASE }}
+                          className="mb-5 flex items-start gap-2.5 rounded-2xl border border-[#6EE7B7]/75 bg-[#ECFDF5]/85 px-4 py-3 text-xs leading-[1.55] text-[#065F46]"
+                        >
+                          <CheckCircle2
+                            className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]"
+                            aria-hidden="true"
+                          />
+                          <span>
+                            Ficha generada correctamente. Revisa los datos y marca tu
+                            lista previa antes de acudir a tu evaluación en Miraflores.
+                          </span>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
 
-                    <dl className="divide-y divide-[#E3ECEA] text-sm">
+                    <dl className="divide-y divide-[#0B6E7D]/10 text-sm">
                       <div className="flex justify-between gap-4 py-2.5">
-                        <dt className="text-[#456068]">Paciente</dt>
-                        <dd className="text-right font-semibold text-[#0E2830]">
+                        <dt className="text-[#44656F]">Paciente</dt>
+                        <dd className="text-right font-semibold text-[#0E2A33]">
                           {(submitted?.petName ?? petName.trim()) || 'Sin indicar'} ·{' '}
                           {formSpeciesLabel}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-4 py-2.5">
-                        <dt className="text-[#456068]">Tutor</dt>
-                        <dd className="text-right font-medium text-[#0E2830]">
+                        <dt className="text-[#44656F]">Tutor</dt>
+                        <dd className="text-right font-medium text-[#0E2A33]">
                           {(submitted?.guardianName ?? guardianName.trim()) || 'Sin indicar'}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-4 py-2.5">
-                        <dt className="text-[#456068]">Contacto</dt>
+                        <dt className="text-[#44656F]">Contacto</dt>
                         <dd
-                          className="text-right text-xs font-medium text-[#0E2830]"
-                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          className="text-right text-xs font-medium text-[#0E2A33]"
+                          style={FONT_MONO}
                         >
                           {(submitted?.phone ?? phone.trim()) || '—'}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-4 py-2.5">
-                        <dt className="text-[#456068]">Modalidad</dt>
+                        <dt className="text-[#44656F]">Modalidad</dt>
                         <dd className="text-right">
                           <span
-                            className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
-                              (submitted?.modality ?? modality) === 'prioridad'
-                                ? 'text-[#843D09]'
-                                : 'text-[#154C5E]'
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                              effectiveModality === 'prioridad'
+                                ? 'bg-[#FFFBEB] text-[#92400E]'
+                                : effectiveModality === 'derivacion'
+                                  ? 'bg-[#E6F4F6] text-[#0B6E7D]'
+                                  : 'bg-[#ECFDF5] text-[#047857]'
                             }`}
                           >
                             <span
                               className={`h-2 w-2 rounded-full ${
-                                (submitted?.modality ?? modality) === 'prioridad'
-                                  ? 'bg-[#B85D19]'
-                                  : 'bg-[#154C5E]'
+                                effectiveModality === 'prioridad'
+                                  ? 'bg-[#D97706]'
+                                  : effectiveModality === 'derivacion'
+                                    ? 'bg-[#0B6E7D]'
+                                    : 'bg-[#10B981]'
                               }`}
                               aria-hidden="true"
                             />
@@ -1902,26 +2211,21 @@ export function OcuvetOftalmologiaSite() {
                           </span>
                         </dd>
                       </div>
-                      {(submitted?.referringVet || (modality === 'derivacion' && referringVet.trim())) && (
+                      {(submitted?.referringVet ||
+                        (modality === 'derivacion' && referringVet.trim())) && (
                         <div className="flex justify-between gap-4 py-2.5">
-                          <dt className="text-[#456068]">Referente</dt>
-                          <dd className="text-right font-medium text-[#0E2830]">
+                          <dt className="text-[#44656F]">Referente</dt>
+                          <dd className="text-right font-medium text-[#0E2A33]">
                             {submitted?.referringVet || referringVet.trim()}
                           </dd>
                         </div>
                       )}
                       {priorityContext && (
                         <div className="flex justify-between gap-4 py-2.5">
-                          <dt className="text-[#456068]">Triaje asociado</dt>
+                          <dt className="text-[#44656F]">Triaje asociado</dt>
                           <dd
-                            className={`text-right text-[0.6875rem] font-semibold uppercase tracking-[0.06em] ${
-                              priorityContext === 'urgencia'
-                                ? 'text-[#843D09]'
-                                : priorityContext === 'prioritaria'
-                                  ? 'text-[#154C5E]'
-                                  : 'text-[#28474D]'
-                            }`}
-                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            className={`rounded-full border px-2.5 py-0.5 text-right text-[0.65rem] font-semibold uppercase tracking-[0.05em] ${PRIORITY_STYLES[priorityContext].badgeClass}`}
+                            style={FONT_MONO}
                           >
                             {PRIORITY_STYLES[priorityContext].badgeLabel}
                           </dd>
@@ -1930,28 +2234,37 @@ export function OcuvetOftalmologiaSite() {
                     </dl>
 
                     {(submitted?.symptomSummary || symptomSummary.trim()) && (
-                      <div className="mt-4 border-t border-[#E3ECEA] pt-4">
+                      <div className="mt-4 rounded-2xl border border-white/90 bg-[#F2F8FA]/85 p-3.5">
                         <p
-                          className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#456068]"
-                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[#44656F]"
+                          style={FONT_MONO}
                         >
                           Motivo registrado
                         </p>
-                        <p className="mt-1.5 break-words text-xs leading-[1.6] text-[#28444D]">
+                        <p className="mt-1.5 break-words text-xs leading-[1.6] text-[#284750]">
                           {submitted?.symptomSummary || symptomSummary.trim()}
                         </p>
                       </div>
                     )}
 
-                    {/* Pre-visit checklist */}
-                    <div className="mt-6 border-t border-[#C5D3D1] pt-5">
-                      <p
-                        className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#154C5E]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        Lista previa a la visita
-                      </p>
-                      <ul className="mt-3 space-y-2.5">
+                    {/* Pre-Visit Checklist */}
+                    <div className="mt-5 border-t border-dashed border-[#0B6E7D]/18 pt-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p
+                          className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-[#0B6E7D]"
+                          style={FONT_MONO}
+                        >
+                          Lista previa a la visita
+                        </p>
+                        <span
+                          className="rounded-full bg-[#EAF4F7] px-2.5 py-0.5 text-[0.65rem] font-semibold text-[#0B6E7D]"
+                          style={FONT_MONO}
+                        >
+                          {checkedCount}/{checklistItems.length} listos
+                        </span>
+                      </div>
+
+                      <ul className="mt-3 space-y-2">
                         {checklistItems.map((item, idx) => {
                           const isChecked = Boolean(checkedChecklist[idx]);
                           return (
@@ -1960,18 +2273,22 @@ export function OcuvetOftalmologiaSite() {
                                 type="button"
                                 aria-pressed={isChecked}
                                 onClick={() => handleToggleChecklist(idx)}
-                                className="flex w-full items-start gap-2.5 text-left text-xs leading-[1.55] text-[#2B464F] transition-colors hover:text-[#0E2830]"
+                                className={`flex w-full items-start gap-2.5 rounded-2xl border p-2.5 text-left text-xs leading-[1.5] transition-all ${
+                                  isChecked
+                                    ? 'border-[#6EE7B7]/60 bg-[#ECFDF5]/70 text-[#065F46]'
+                                    : 'border-white/90 bg-white/65 text-[#2E4F59] hover:bg-white'
+                                }`}
                               >
                                 <span
-                                  className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center border transition-colors ${
+                                  className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                                     isChecked
-                                      ? 'border-[#154C5E] bg-[#154C5E] text-[#FFFFFF]'
-                                      : 'border-[#9FB3B6] bg-[#FFFFFF]'
+                                      ? 'border-[#10B981] bg-[#10B981] text-white'
+                                      : 'border-[#0B6E7D]/30 bg-white'
                                   }`}
                                 >
                                   {isChecked && <Check className="h-3 w-3" aria-hidden="true" />}
                                 </span>
-                                <span className={isChecked ? 'line-through text-[#60777F]' : ''}>
+                                <span className={isChecked ? 'line-through opacity-75' : ''}>
                                   {item}
                                 </span>
                               </button>
@@ -1982,11 +2299,11 @@ export function OcuvetOftalmologiaSite() {
                     </div>
 
                     {submitted && (
-                      <div className="mt-6 flex flex-col gap-2.5 border-t border-[#E3ECEA] pt-5 sm:flex-row">
+                      <div className="mt-5 flex flex-col gap-2.5 border-t border-[#0B6E7D]/10 pt-5 sm:flex-row">
                         <button
                           type="button"
                           onClick={() => void handleCopySummary()}
-                          className="inline-flex flex-1 items-center justify-center gap-2 border border-[#154C5E] bg-[#154C5E] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#103A48]"
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#0B6E7D] px-4 py-3 text-xs font-semibold text-white shadow-[0_10px_24px_rgba(11,110,125,0.24)] transition-all hover:bg-[#085865]"
                         >
                           {copiedSummary ? (
                             <>
@@ -2006,7 +2323,7 @@ export function OcuvetOftalmologiaSite() {
                             setSubmitted(null);
                             setCopiedSummary(false);
                           }}
-                          className="inline-flex items-center justify-center border border-[#BFCED0] bg-[#FFFFFF] px-4 py-2.5 text-xs font-semibold text-[#154C5E] transition-colors hover:bg-[#F2F6F6]"
+                          className="inline-flex items-center justify-center rounded-full border border-[#0B6E7D]/20 bg-white/85 px-4 py-3 text-xs font-semibold text-[#0B6E7D] transition-colors hover:bg-[#EAF4F7]"
                         >
                           Editar datos
                         </button>
@@ -2016,138 +2333,134 @@ export function OcuvetOftalmologiaSite() {
                 </div>
               </aside>
             </div>
-          </div>
-        </section>
-      </main>
+          </section>
+        </main>
 
-      {/* 6. Calm Medical Footer */}
-      <footer
-        id="sede"
-        className="scroll-mt-20 bg-[#E4ECEB]/70 pt-16 pb-24 text-[#1E3A43]"
-      >
-        <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-10">
-          <div className="grid grid-cols-1 gap-10 border-b border-[#C0CFCD] pb-12 md:grid-cols-12">
-            <div className="min-w-0 md:col-span-5">
-              <div className="flex items-center gap-3">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 32 32"
-                  className="h-7 w-7 shrink-0 text-[#154C5E]"
-                  fill="none"
-                >
-                  <rect
-                    x="1.5"
-                    y="1.5"
-                    width="29"
-                    height="29"
-                    rx="2"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                  />
-                  <circle cx="16" cy="16" r="7.5" stroke="currentColor" strokeWidth="1.5" />
-                  <circle cx="16" cy="16" r="2.2" fill="currentColor" />
-                </svg>
-                <div className="leading-none">
-                  <span
-                    className="block text-lg font-semibold tracking-[-0.025em] text-[#0E2830]"
-                    style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
-                  >
-                    Ocuvet Oftalmología
+        {/* 6. Soft Slate-Teal Rounded Footer (pb-24 clearance for ShowcaseFloatingBar) */}
+        <footer
+          id="sede"
+          className="relative z-10 scroll-mt-24 px-3 pt-8 pb-24 sm:px-6 lg:px-10"
+        >
+          <div className="mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-[#0E2A33] p-7 text-[#EAF4F7] shadow-[0_24px_65px_rgba(12,62,76,0.2)] sm:rounded-[2.5rem] sm:p-10 lg:p-12">
+            <div className="grid grid-cols-1 gap-10 border-b border-white/12 pb-10 md:grid-cols-12">
+              <div className="min-w-0 md:col-span-5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-[#A7E6EE]">
+                    <OcuvetLensMark className="h-6 w-6" />
                   </span>
-                  <span
-                    className="mt-0.5 block text-[0.625rem] uppercase tracking-[0.14em] text-[#3F5A62]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    Servicio Veterinario Especializado
-                  </span>
+                  <div className="leading-none">
+                    <span
+                      className="block text-lg font-semibold tracking-[-0.025em] text-white"
+                      style={FONT_DISPLAY}
+                    >
+                      Ocuvet Oftalmología
+                    </span>
+                    <span
+                      className="mt-1 block text-[0.625rem] uppercase tracking-[0.14em] text-[#9BC4CE]"
+                      style={FONT_MONO}
+                    >
+                      Servicio Veterinario Especializado
+                    </span>
+                  </div>
                 </div>
+
+                <p className="mt-4 max-w-sm text-sm leading-[1.65] text-[#C6E0E7]">
+                  Diagnóstico ocular de precisión, microcirugía corneal, párpados y
+                  atención por derivación para perros, gatos y mascotas exóticas.
+                </p>
+
+                <p className="mt-5 inline-flex items-start gap-2 rounded-2xl border border-white/15 bg-white/8 px-3.5 py-2.5 text-xs font-medium leading-[1.5] text-[#E2F1F5]">
+                  <AlertCircle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FBBF24]"
+                    aria-hidden="true"
+                  />
+                  <span>Orientación referencial — no reemplaza evaluación presencial</span>
+                </p>
               </div>
 
-              <p className="mt-4 max-w-sm text-sm leading-[1.65] text-[#334F58]">
-                Diagnóstico ocular de precisión, microcirugía corneal, párpados y atención
-                por derivación para perros, gatos y mascotas exóticas.
-              </p>
+              <div className="min-w-0 md:col-span-4">
+                <p
+                  className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#6EE7B7]"
+                  style={FONT_MONO}
+                >
+                  Ubicación y atención
+                </p>
+                <ul className="mt-4 space-y-3 text-sm text-[#D6EBF0]">
+                  <li className="flex items-start gap-2.5">
+                    <MapPin
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#6EE7B7]"
+                      aria-hidden="true"
+                    />
+                    <span>Miraflores, Lima · Atención previa cita en sala tranquila</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Clock
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#6EE7B7]"
+                      aria-hidden="true"
+                    />
+                    <span>Horario referencial: Lun–Vie 9:00–19:00 · Sáb 9:00–14:00</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <PhoneCall
+                      className="mt-0.5 h-4 w-4 shrink-0 text-[#6EE7B7]"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Prioridad ocular y derivaciones clínicas con coordinación directa
+                    </span>
+                  </li>
+                </ul>
+              </div>
 
-              <p className="mt-5 inline-flex items-start gap-2 border border-[#B5C6C4] bg-[#F9FAF8] px-3.5 py-2.5 text-xs font-medium leading-[1.5] text-[#28444D]">
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B85D19]" aria-hidden="true" />
-                <span>Orientación referencial — no reemplaza evaluación presencial</span>
-              </p>
+              <div className="min-w-0 md:col-span-3">
+                <p
+                  className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#6EE7B7]"
+                  style={FONT_MONO}
+                >
+                  Secciones
+                </p>
+                <ul className="mt-4 space-y-2.5 text-sm">
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('triaje')}
+                      className="text-[#D6EBF0] transition-colors hover:text-white hover:underline underline-offset-4"
+                    >
+                      Triaje ocular inmediato
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('procedimientos')}
+                      className="text-[#D6EBF0] transition-colors hover:text-white hover:underline underline-offset-4"
+                    >
+                      Módulos de procedimientos
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('evaluacion')}
+                      className="text-[#D6EBF0] transition-colors hover:text-white hover:underline underline-offset-4"
+                    >
+                      Solicitud de evaluación
+                    </button>
+                  </li>
+                </ul>
+              </div>
             </div>
 
-            <div className="min-w-0 md:col-span-4">
-              <p
-                className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#154C5E]"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
-              >
-                Ubicación y atención
+            <div className="mt-6 flex flex-col justify-between gap-2 text-xs text-[#9BC4CE] sm:flex-row sm:items-center">
+              <p>Concepto de rediseño funcional — Caso de estudio de portafolio</p>
+              <p className="uppercase tracking-[0.12em]" style={FONT_MONO}>
+                Ocuvet · Miraflores, Lima
               </p>
-              <ul className="mt-4 space-y-3 text-sm text-[#28444D]">
-                <li className="flex items-start gap-2.5">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#154C5E]" aria-hidden="true" />
-                  <span>Miraflores, Lima · Atención previa cita en sala tranquila</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#154C5E]" aria-hidden="true" />
-                  <span>Horario referencial: Lun–Vie 9:00–19:00 · Sáb 9:00–14:00</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <PhoneCall className="mt-0.5 h-4 w-4 shrink-0 text-[#154C5E]" aria-hidden="true" />
-                  <span>Prioridad ocular y derivaciones clínicas con coordinación directa</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="min-w-0 md:col-span-3">
-              <p
-                className="text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-[#154C5E]"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
-              >
-                Secciones
-              </p>
-              <ul className="mt-4 space-y-2.5 text-sm">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('triaje')}
-                    className="text-[#28444D] transition-colors hover:text-[#154C5E] hover:underline underline-offset-4"
-                  >
-                    Triaje ocular inmediato
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('procedimientos')}
-                    className="text-[#28444D] transition-colors hover:text-[#154C5E] hover:underline underline-offset-4"
-                  >
-                    Módulos de procedimientos
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('agendar')}
-                    className="text-[#28444D] transition-colors hover:text-[#154C5E] hover:underline underline-offset-4"
-                  >
-                    Solicitud de evaluación
-                  </button>
-                </li>
-              </ul>
             </div>
           </div>
-
-          <div className="mt-6 flex flex-col justify-between gap-2 text-xs text-[#415C64] sm:flex-row sm:items-center">
-            <p>Concepto de rediseño funcional — Caso de estudio de portafolio</p>
-            <p
-              className="uppercase tracking-[0.12em]"
-              style={{ fontFamily: 'var(--font-mono), monospace' }}
-            >
-              Ocuvet · Miraflores, Lima
-            </p>
-          </div>
-        </div>
-      </footer>
-    </div>
+        </footer>
+      </div>
+    </MotionConfig>
   );
 }
 

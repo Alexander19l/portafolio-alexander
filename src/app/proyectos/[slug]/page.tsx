@@ -49,6 +49,12 @@ const DEMO_COMPONENTS: Record<string, ComponentType> = {
   "ebanisteria-el-arte": dynamic(
     () => import("@/components/demos/EbanisteriaElArteSite")
   ),
+  "connect-barranco-edifica": dynamic(
+    () => import("@/components/demos/ConnectBarrancoSite")
+  ),
+  "boxiss-karaoke-miraflores": dynamic(
+    () => import("@/components/demos/BoxissKaraokeSite")
+  ),
 };
 
 export function generateStaticParams() {

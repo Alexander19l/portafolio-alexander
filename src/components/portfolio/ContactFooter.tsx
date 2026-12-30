@@ -136,7 +136,7 @@ export function ContactFooter() {
           <p>© 2026 Alexander · Lince, Lima, Perú</p>
           <div className="flex flex-wrap items-center gap-6">
             <Link href="/#portafolio" className="hover:text-black transition">
-              15 Proyectos
+              17 Proyectos
             </Link>
             <Link href="/propuestas" className="hover:text-black transition">
               Propuestas Lima

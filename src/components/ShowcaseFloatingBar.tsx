@@ -48,7 +48,7 @@ export function ShowcaseFloatingBar({
             title="Mostrar barra de portafolio"
           >
             <Maximize2 className="h-3.5 w-3.5" />
-            <span>{project.index}/15</span>
+            <span>{project.index}/17</span>
           </button>
         ) : (
           <div className="flex flex-wrap items-center gap-0 border border-white/20 bg-[#111111]/95 text-[#F7F6F2] backdrop-blur-md shadow-2xl">
@@ -79,7 +79,7 @@ export function ShowcaseFloatingBar({
                 <ChevronLeft className="h-3.5 w-3.5" />
               </Link>
               <span className="font-mono text-[10px] tracking-widest text-white/70 px-1 select-none">
-                {project.index}/15
+                {project.index}/17
               </span>
               <Link
                 href={`/proyectos/${next.slug}`}
@@ -122,7 +122,7 @@ export function ShowcaseFloatingBar({
             <div className="flex items-start justify-between gap-4 border-b border-white/15 pb-5">
               <div>
                 <p className="font-mono text-[11px] tracking-[0.18em] uppercase text-white/55">
-                  Caso {project.index} / 15 · {project.sector}
+                  Caso {project.index} / 17 · {project.sector}
                 </p>
                 <h2
                   className="mt-1.5 text-3xl leading-tight font-normal"

@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
   ArrowRight,
+  ArrowUpRight,
   Check,
   Compass,
   Menu,
@@ -71,6 +73,42 @@ interface InquiryRecord {
   note: string;
   summary: string;
 }
+
+interface ChapterItem {
+  numeral: string;
+  href: string;
+  title: string;
+  subtitle: string;
+}
+
+const EASE_MUSEUM = [0.22, 1, 0.36, 1] as const;
+
+const CHAPTER_INDEX: readonly ChapterItem[] = [
+  {
+    numeral: 'I',
+    href: '#oficio',
+    title: 'Oficio',
+    subtitle: 'Origen & maderas',
+  },
+  {
+    numeral: 'II',
+    href: '#configurador',
+    title: 'Configurador',
+    subtitle: 'Plano CAD & precio',
+  },
+  {
+    numeral: 'III',
+    href: '#restauracion',
+    title: 'Restauración',
+    subtitle: 'Archivo antes / después',
+  },
+  {
+    numeral: 'IV',
+    href: '#proceso',
+    title: 'Proceso',
+    subtitle: 'Taller & garantía',
+  },
+] as const;
 
 const FURNITURE_TYPES: readonly FurnitureSpec[] = [
   {
@@ -148,10 +186,10 @@ const WOOD_SPECIES: readonly WoodSpecies[] = [
     priceMultiplier: 1.45,
     extraWeeks: 1.0,
     dryingNote: 'Estabilizado 9 meses a la sombra + horno',
-    baseHex: '#5A3A28',
-    midHex: '#432A1C',
-    darkHex: '#28170E',
-    highlightHex: '#8C6245',
+    baseHex: '#6E4731',
+    midHex: '#503222',
+    darkHex: '#331E13',
+    highlightHex: '#A67856',
   },
   {
     id: 'cedro',
@@ -165,10 +203,10 @@ const WOOD_SPECIES: readonly WoodSpecies[] = [
     priceMultiplier: 1.22,
     extraWeeks: 0.5,
     dryingNote: 'Excelente estabilidad frente a la humedad limeña',
-    baseHex: '#8E4E31',
-    midHex: '#733B22',
-    darkHex: '#4C2412',
-    highlightHex: '#B87B55',
+    baseHex: '#9A5738',
+    midHex: '#7A4127',
+    darkHex: '#522815',
+    highlightHex: '#C68962',
   },
   {
     id: 'shihuahuaco',
@@ -182,10 +220,10 @@ const WOOD_SPECIES: readonly WoodSpecies[] = [
     priceMultiplier: 1.62,
     extraWeeks: 1.5,
     dryingNote: 'Secado lento controlado para máxima dureza',
-    baseHex: '#7C512D',
-    midHex: '#613C1F',
-    darkHex: '#3B2210',
-    highlightHex: '#AD7D4B',
+    baseHex: '#8C5C34',
+    midHex: '#6B4323',
+    darkHex: '#442813',
+    highlightHex: '#C08E5A',
   },
   {
     id: 'tornillo',
@@ -199,10 +237,10 @@ const WOOD_SPECIES: readonly WoodSpecies[] = [
     priceMultiplier: 1.0,
     extraWeeks: 0,
     dryingNote: 'Humedad objetivo 11–12% para la costa',
-    baseHex: '#A67A4B',
-    midHex: '#8A6035',
-    darkHex: '#593A1E',
-    highlightHex: '#CEA878',
+    baseHex: '#B38554',
+    midHex: '#93683B',
+    darkHex: '#614122',
+    highlightHex: '#D8B382',
   },
 ] as const;
 
@@ -225,7 +263,7 @@ const FINISH_OPTIONS: readonly FinishOption[] = [
     priceMultiplier: 1.06,
     extraWeeks: 0.5,
     sheenOpacity: 0.24,
-    tintHex: '#9C6B3B',
+    tintHex: '#B3824A',
   },
   {
     id: 'laca',
@@ -245,7 +283,7 @@ const FINISH_OPTIONS: readonly FinishOption[] = [
     priceMultiplier: 1.04,
     extraWeeks: 0.5,
     sheenOpacity: 0.2,
-    tintHex: '#B0854A',
+    tintHex: '#C99C5D',
   },
 ] as const;
 
@@ -261,6 +299,7 @@ const LIMA_DISTRICTS: readonly string[] = [
 
 const WORKSHOP_STEPS = [
   {
+    roman: 'I',
     num: '01',
     title: 'Selección de tabla',
     detail:
@@ -268,6 +307,7 @@ const WORKSHOP_STEPS = [
     meta: 'Lote trazable · Barranco',
   },
   {
+    roman: 'II',
     num: '02',
     title: 'Secado & ensamble',
     detail:
@@ -275,6 +315,7 @@ const WORKSHOP_STEPS = [
     meta: '11–12% humedad objetivo',
   },
   {
+    roman: 'III',
     num: '03',
     title: 'Acabado a mano',
     detail:
@@ -282,6 +323,7 @@ const WORKSHOP_STEPS = [
     meta: 'Poro abierto y reparable',
   },
   {
+    roman: 'IV',
     num: '04',
     title: 'Entrega & garantía',
     detail:
@@ -352,23 +394,33 @@ function getBayCount(furnitureId: FurnitureId, lengthCm: number): number {
   return 5;
 }
 
-function JoineryEmblem({ light = false }: { light?: boolean }) {
-  const stroke = light ? '#F3EFE6' : '#3B2418';
-  const accent = '#9C6B3B';
+function JoineryEmblem() {
   return (
     <svg
-      width="28"
-      height="28"
-      viewBox="0 0 28 28"
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
       fill="none"
       aria-hidden="true"
       className="shrink-0"
     >
-      <rect x="2" y="2" width="24" height="24" stroke={stroke} strokeWidth="1.2" />
-      <path d="M2 10H10L12.5 7.5V20.5L10 18H2" stroke={stroke} strokeWidth="1.15" />
-      <path d="M26 10H18L15.5 7.5V20.5L18 18H26" stroke={accent} strokeWidth="1.25" />
-      <line x1="14" y1="2" x2="14" y2="26" stroke={stroke} strokeWidth="0.7" strokeOpacity="0.4" />
+      <rect x="1.5" y="1.5" width="29" height="29" stroke="#D4B07A" strokeWidth="1" strokeOpacity="0.6" />
+      <rect x="4" y="4" width="24" height="24" stroke="#D4B07A" strokeWidth="0.85" />
+      <path d="M4 11.5H12L14.5 9V23L12 20.5H4" stroke="#F3EFE6" strokeWidth="1.05" />
+      <path d="M28 11.5H20L17.5 9V23L20 20.5H28" stroke="#D4B07A" strokeWidth="1.15" />
+      <line x1="16" y1="4" x2="16" y2="28" stroke="#D4B07A" strokeWidth="0.65" strokeOpacity="0.45" />
     </svg>
+  );
+}
+
+function CornerBrackets({ className = '' }: { className?: string }) {
+  return (
+    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${className}`}>
+      <span className="absolute top-0 left-0 h-3.5 w-3.5 border-t border-l border-[#D4B07A]/75" />
+      <span className="absolute top-0 right-0 h-3.5 w-3.5 border-t border-r border-[#D4B07A]/75" />
+      <span className="absolute bottom-0 left-0 h-3.5 w-3.5 border-b border-l border-[#D4B07A]/75" />
+      <span className="absolute right-0 bottom-0 h-3.5 w-3.5 border-r border-b border-[#D4B07A]/75" />
+    </div>
   );
 }
 
@@ -377,7 +429,7 @@ function WoodGrainSwatch({ wood }: { wood: WoodSpecies }) {
   return (
     <svg
       viewBox="0 0 120 42"
-      className="block h-10 w-full border border-[#3B2418]/20"
+      className="block h-10 w-full border border-[#D4B07A]/30"
       aria-hidden="true"
       preserveAspectRatio="none"
     >
@@ -385,7 +437,7 @@ function WoodGrainSwatch({ wood }: { wood: WoodSpecies }) {
         <linearGradient id={`${patternId}-bg`} x1="0" y1="0" x2="1" y2="0.25">
           <stop offset="0%" stopColor={wood.baseHex} />
           <stop offset="48%" stopColor={wood.midHex} />
-          <stop offset="100%" stopColor={wood.baseHex} />
+          <stop offset="100%" stopColor={wood.darkHex} />
         </linearGradient>
       </defs>
       <rect width="120" height="42" fill={`url(#${patternId}-bg)`} />
@@ -394,42 +446,42 @@ function WoodGrainSwatch({ wood }: { wood: WoodSpecies }) {
         fill="none"
         stroke={wood.darkHex}
         strokeWidth="1.4"
-        strokeOpacity="0.42"
+        strokeOpacity="0.48"
       />
       <path
         d="M0 12 C 26 15, 58 9, 86 14 S 110 11, 120 13"
         fill="none"
         stroke={wood.highlightHex}
         strokeWidth="0.9"
-        strokeOpacity="0.34"
+        strokeOpacity="0.38"
       />
       <path
         d="M0 19 C 34 15, 62 24, 92 18 S 112 20, 120 19"
         fill="none"
         stroke={wood.darkHex}
         strokeWidth="1.8"
-        strokeOpacity="0.36"
+        strokeOpacity="0.42"
       />
       <path
         d="M0 26 C 22 30, 52 22, 84 27 S 108 25, 120 28"
         fill="none"
         stroke={wood.highlightHex}
         strokeWidth="1.0"
-        strokeOpacity="0.32"
+        strokeOpacity="0.36"
       />
       <path
         d="M0 33 C 30 30, 56 37, 88 33 S 110 35, 120 32"
         fill="none"
         stroke={wood.darkHex}
         strokeWidth="1.5"
-        strokeOpacity="0.4"
+        strokeOpacity="0.44"
       />
       <path
         d="M0 39 C 32 37, 68 41, 120 38"
         fill="none"
         stroke={wood.highlightHex}
         strokeWidth="0.7"
-        strokeOpacity="0.25"
+        strokeOpacity="0.28"
       />
     </svg>
   );
@@ -466,10 +518,7 @@ function FurnitureBlueprint({
   const bays = getBayCount(furniture.id, lengthCm);
 
   const heightScale = isTall ? 0.76 : 1.72;
-  const drawH =
-    furniture.id === 'librero'
-      ? furniture.heightCm * heightScale
-      : furniture.heightCm * heightScale;
+  const drawH = furniture.heightCm * heightScale;
   const topY = floorY - drawH;
   const depthDraw = view === 'planta' ? Math.max(46, depthCm * 1.25) : 0;
   const planTop = 152 - depthDraw / 2;
@@ -477,8 +526,11 @@ function FurnitureBlueprint({
 
   const dimLineY = floorY + 32;
   const planDimY = planBottom + 36;
-  const ink = '#3B2418';
-  const rule = '#9C6B3B';
+
+  // Deep emerald museum CAD plate with champagne brass & ivory drafting lines
+  const plateBg = '#111D17';
+  const brass = '#D4B07A';
+  const ivory = '#F3EFE6';
 
   const woodFillId = `el-arte-bp-wood-${wood.id}`;
   const sheenId = `el-arte-bp-sheen-${finish.id}`;
@@ -491,37 +543,77 @@ function FurnitureBlueprint({
       aria-label={`Plano a escala de ${furniture.label} de ${lengthCm} cm en ${wood.label}`}
     >
       <defs>
+        <pattern id="el-arte-bp-subgrid" width="8" height="8" patternUnits="userSpaceOnUse">
+          <path
+            d="M 8 0 L 0 0 0 8"
+            fill="none"
+            stroke="#D4B07A"
+            strokeOpacity="0.035"
+            strokeWidth="0.5"
+          />
+        </pattern>
         <pattern id="el-arte-bp-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <rect width="24" height="24" fill="url(#el-arte-bp-subgrid)" />
           <path
             d="M 24 0 L 0 0 0 24"
             fill="none"
-            stroke="#3B2418"
-            strokeOpacity="0.06"
+            stroke="#D4B07A"
+            strokeOpacity="0.1"
             strokeWidth="0.7"
           />
         </pattern>
         <linearGradient id={woodFillId} x1="0" y1="0" x2="1" y2="0.18">
           <stop offset="0%" stopColor={wood.baseHex} />
-          <stop offset="50%" stopColor={wood.midHex} />
+          <stop offset="52%" stopColor={wood.midHex} />
           <stop offset="100%" stopColor={wood.darkHex} />
         </linearGradient>
         <linearGradient id={sheenId} x1="0" y1="0" x2="0.85" y2="1">
-          <stop offset="0%" stopColor="#F8F0DF" stopOpacity={finish.sheenOpacity + 0.06} />
-          <stop offset="42%" stopColor="#F8F0DF" stopOpacity="0" />
-          <stop offset="100%" stopColor="#1D120B" stopOpacity="0.16" />
+          <stop offset="0%" stopColor="#F3EFE6" stopOpacity={finish.sheenOpacity + 0.08} />
+          <stop offset="44%" stopColor="#F3EFE6" stopOpacity="0" />
+          <stop offset="100%" stopColor="#09100C" stopOpacity="0.22" />
         </linearGradient>
+        <radialGradient id="el-arte-bp-glow" cx="46%" cy="54%" r="55%">
+          <stop offset="0%" stopColor="#D4B07A" stopOpacity="0.08" />
+          <stop offset="100%" stopColor="#111D17" stopOpacity="0" />
+        </radialGradient>
       </defs>
 
-      <rect width={vbW} height={vbH} fill="#EFEADE" />
+      <rect width={vbW} height={vbH} fill={plateBg} />
       <rect width={vbW} height={vbH} fill="url(#el-arte-bp-grid)" />
+      <rect width={vbW} height={vbH} fill="url(#el-arte-bp-glow)" />
+
+      {/* Inner hairline drafting frame */}
+      <rect
+        x="12"
+        y="12"
+        width={vbW - 24}
+        height={vbH - 24}
+        fill="none"
+        stroke={brass}
+        strokeOpacity="0.16"
+        strokeWidth="0.75"
+      />
 
       {/* Corner plate registration marks */}
-      <g stroke={ink} strokeOpacity="0.28" strokeWidth="0.9">
-        <path d="M16 26V16H26" fill="none" />
-        <path d="M624 26V16H614" fill="none" />
-        <path d="M16 284V294H26" fill="none" />
-        <path d="M624 284V294H614" fill="none" />
+      <g stroke={brass} strokeOpacity="0.65" strokeWidth="1">
+        <path d="M18 30V18H30" fill="none" />
+        <path d="M622 30V18H610" fill="none" />
+        <path d="M18 280V292H30" fill="none" />
+        <path d="M622 280V292H610" fill="none" />
       </g>
+
+      {/* Top left CAD plate stamp */}
+      <text
+        x="34"
+        y="32"
+        fill={ivory}
+        fillOpacity="0.55"
+        fontSize="8.5"
+        fontFamily="var(--font-mono), monospace"
+        letterSpacing="0.18em"
+      >
+        {view === 'alzado' ? 'PROY. ALZADO · ESC. DINÁMICA' : 'PROY. PLANTA · ESC. DINÁMICA'}
+      </text>
 
       {/* Center axis guide */}
       <line
@@ -529,16 +621,24 @@ function FurnitureBlueprint({
         y1={28}
         x2={centerX}
         y2={floorY + 12}
-        stroke={rule}
-        strokeOpacity="0.3"
-        strokeWidth="0.8"
+        stroke={brass}
+        strokeOpacity="0.34"
+        strokeWidth="0.75"
         strokeDasharray="4 4"
       />
 
       {view === 'alzado' ? (
         <g>
           {/* Baseline floor datum */}
-          <line x1="48" y1={floorY} x2="592" y2={floorY} stroke={ink} strokeOpacity="0.45" strokeWidth="1" />
+          <line
+            x1="44"
+            y1={floorY}
+            x2="596"
+            y2={floorY}
+            stroke={ivory}
+            strokeOpacity="0.48"
+            strokeWidth="0.95"
+          />
 
           {furniture.id === 'mesa' && (
             <g>
@@ -546,13 +646,13 @@ function FurnitureBlueprint({
               <polygon
                 points={`${left + 20},${topY + 16} ${left + 32},${topY + 16} ${left + 28},${floorY} ${left + 19},${floorY}`}
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
+                stroke={brass}
                 strokeWidth="1.2"
               />
               <polygon
                 points={`${right - 32},${topY + 16} ${right - 20},${topY + 16} ${right - 19},${floorY} ${right - 28},${floorY}`}
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
+                stroke={brass}
                 strokeWidth="1.2"
               />
               {/* Back legs slight perspective */}
@@ -562,7 +662,10 @@ function FurnitureBlueprint({
                 width="7"
                 height={drawH - 22}
                 fill={wood.darkHex}
-                fillOpacity="0.4"
+                fillOpacity="0.65"
+                stroke={brass}
+                strokeOpacity="0.35"
+                strokeWidth="0.6"
               />
               <rect
                 x={right - 46}
@@ -570,9 +673,12 @@ function FurnitureBlueprint({
                 width="7"
                 height={drawH - 22}
                 fill={wood.darkHex}
-                fillOpacity="0.4"
+                fillOpacity="0.65"
+                stroke={brass}
+                strokeOpacity="0.35"
+                strokeWidth="0.6"
               />
-              {/* Optional solid center stretcher for long spans */}
+              {/* Solid center stretcher for long spans */}
               {lengthCm >= 220 && (
                 <rect
                   x={left + 26}
@@ -580,7 +686,7 @@ function FurnitureBlueprint({
                   width={drawW - 52}
                   height="8"
                   fill={`url(#${woodFillId})`}
-                  stroke={ink}
+                  stroke={brass}
                   strokeWidth="1"
                 />
               )}
@@ -591,9 +697,9 @@ function FurnitureBlueprint({
                 width={drawW - 44}
                 height="13"
                 fill={wood.darkHex}
-                fillOpacity="0.88"
-                stroke={ink}
-                strokeWidth="1.1"
+                fillOpacity="0.92"
+                stroke={brass}
+                strokeWidth="1.05"
               />
               {/* Solid slab top */}
               <rect
@@ -602,13 +708,13 @@ function FurnitureBlueprint({
                 width={drawW}
                 height="13"
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
-                strokeWidth="1.3"
+                stroke={ivory}
+                strokeWidth="1.15"
               />
               <rect x={left} y={topY} width={drawW} height="13" fill={`url(#${sheenId})`} />
               {/* Tenon peg dots */}
-              <circle cx={left + 26} cy={topY + 18.5} r="1.4" fill={rule} />
-              <circle cx={right - 26} cy={topY + 18.5} r="1.4" fill={rule} />
+              <circle cx={left + 26} cy={topY + 18.5} r="1.5" fill={brass} />
+              <circle cx={right - 26} cy={topY + 18.5} r="1.5" fill={brass} />
             </g>
           )}
 
@@ -618,13 +724,13 @@ function FurnitureBlueprint({
               <polygon
                 points={`${left + 22},${floorY - 34} ${left + 32},${floorY - 34} ${left + 25},${floorY} ${left + 17},${floorY}`}
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
+                stroke={brass}
                 strokeWidth="1.15"
               />
               <polygon
                 points={`${right - 32},${floorY - 34} ${right - 22},${floorY - 34} ${right - 17},${floorY} ${right - 25},${floorY}`}
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
+                stroke={brass}
                 strokeWidth="1.15"
               />
               {lengthCm >= 220 && (
@@ -634,8 +740,8 @@ function FurnitureBlueprint({
                   width="8"
                   height="34"
                   fill={wood.darkHex}
-                  stroke={ink}
-                  strokeWidth="1"
+                  stroke={brass}
+                  strokeWidth="0.95"
                 />
               )}
               {/* Lower rail */}
@@ -645,8 +751,8 @@ function FurnitureBlueprint({
                 width={drawW - 36}
                 height="6"
                 fill={wood.darkHex}
-                stroke={ink}
-                strokeWidth="1"
+                stroke={brass}
+                strokeWidth="0.95"
               />
               {/* Main case */}
               <rect
@@ -655,8 +761,9 @@ function FurnitureBlueprint({
                 width={drawW}
                 height={drawH - 44}
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
-                strokeWidth="1.3"
+                stroke={ivory}
+                strokeOpacity="0.88"
+                strokeWidth="1.15"
               />
               <rect x={left} y={topY + 7} width={drawW} height={drawH - 44} fill={`url(#${sheenId})`} />
               {/* Door bays */}
@@ -674,9 +781,9 @@ function FurnitureBlueprint({
                       width={bayW - 4}
                       height={bh}
                       fill="none"
-                      stroke={ink}
-                      strokeOpacity="0.62"
-                      strokeWidth="0.95"
+                      stroke={brass}
+                      strokeOpacity="0.72"
+                      strokeWidth="0.9"
                     />
                     <line
                       x1={bx + 6}
@@ -684,7 +791,7 @@ function FurnitureBlueprint({
                       x2={bx + bayW - 6}
                       y2={by + bh * 0.31}
                       stroke={wood.highlightHex}
-                      strokeOpacity="0.32"
+                      strokeOpacity="0.4"
                       strokeWidth="0.9"
                     />
                     <line
@@ -692,18 +799,18 @@ function FurnitureBlueprint({
                       y1={by + bh * 0.67}
                       x2={bx + bayW - 6}
                       y2={by + bh * 0.7}
-                      stroke={wood.darkHex}
-                      strokeOpacity="0.4"
-                      strokeWidth="0.9"
+                      stroke={ivory}
+                      strokeOpacity="0.22"
+                      strokeWidth="0.85"
                     />
                     <rect
                       x={i % 2 === 0 ? bx + bayW - 10 : bx + 7}
                       y={by + 16}
-                      width="2.5"
+                      width="2.6"
                       height="14"
-                      fill="#C9A26B"
-                      stroke={ink}
-                      strokeWidth="0.5"
+                      fill={brass}
+                      stroke="#111D17"
+                      strokeWidth="0.4"
                     />
                   </g>
                 );
@@ -715,8 +822,8 @@ function FurnitureBlueprint({
                 width={drawW + 6}
                 height="8"
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
-                strokeWidth="1.2"
+                stroke={ivory}
+                strokeWidth="1.15"
               />
             </g>
           )}
@@ -727,13 +834,13 @@ function FurnitureBlueprint({
               <polygon
                 points={`${left + 16},${topY + 26} ${left + 27},${topY + 26} ${left + 22},${floorY} ${left + 14},${floorY}`}
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
+                stroke={brass}
                 strokeWidth="1.15"
               />
               <polygon
                 points={`${right - 27},${topY + 26} ${right - 16},${topY + 26} ${right - 14},${floorY} ${right - 22},${floorY}`}
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
+                stroke={brass}
                 strokeWidth="1.15"
               />
               {/* Back modesty stretcher */}
@@ -743,10 +850,10 @@ function FurnitureBlueprint({
                 width={drawW - 44}
                 height="16"
                 fill={wood.darkHex}
-                fillOpacity="0.55"
-                stroke={ink}
+                fillOpacity="0.68"
+                stroke={brass}
                 strokeOpacity="0.55"
-                strokeWidth="0.9"
+                strokeWidth="0.85"
               />
               {/* Drawer rail box */}
               <rect
@@ -755,8 +862,8 @@ function FurnitureBlueprint({
                 width={drawW - 24}
                 height="24"
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
-                strokeWidth="1.2"
+                stroke={brass}
+                strokeWidth="1.1"
               />
               {Array.from({ length: bays }, (_, i) => {
                 const innerW = drawW - 32;
@@ -770,18 +877,18 @@ function FurnitureBlueprint({
                       width={bayW - 4}
                       height="16"
                       fill="none"
-                      stroke={ink}
-                      strokeOpacity="0.6"
-                      strokeWidth="0.9"
+                      stroke={ivory}
+                      strokeOpacity="0.52"
+                      strokeWidth="0.85"
                     />
                     <rect
                       x={bx + bayW / 2 - 6}
                       y={topY + 21}
                       width="12"
                       height="2.2"
-                      fill="#C9A26B"
-                      stroke={ink}
-                      strokeWidth="0.45"
+                      fill={brass}
+                      stroke="#111D17"
+                      strokeWidth="0.35"
                     />
                   </g>
                 );
@@ -793,8 +900,8 @@ function FurnitureBlueprint({
                 width={drawW}
                 height="10.5"
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
-                strokeWidth="1.3"
+                stroke={ivory}
+                strokeWidth="1.15"
               />
               <rect x={left} y={topY} width={drawW} height="10.5" fill={`url(#${sheenId})`} />
             </g>
@@ -809,9 +916,9 @@ function FurnitureBlueprint({
                 width={drawW - 8}
                 height={drawH - 18}
                 fill={wood.darkHex}
-                fillOpacity="0.18"
-                stroke={ink}
-                strokeWidth="1.1"
+                fillOpacity="0.34"
+                stroke={brass}
+                strokeWidth="1"
               />
               {/* Outer frame */}
               <rect
@@ -820,8 +927,9 @@ function FurnitureBlueprint({
                 width="6"
                 height={drawH - 16}
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
-                strokeWidth="1.05"
+                stroke={ivory}
+                strokeOpacity="0.85"
+                strokeWidth="0.95"
               />
               <rect
                 x={right - 6}
@@ -829,8 +937,9 @@ function FurnitureBlueprint({
                 width="6"
                 height={drawH - 16}
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
-                strokeWidth="1.05"
+                stroke={ivory}
+                strokeOpacity="0.85"
+                strokeWidth="0.95"
               />
               {/* Vertical bay dividers */}
               {Array.from({ length: bays - 1 }, (_, i) => {
@@ -843,8 +952,8 @@ function FurnitureBlueprint({
                     width="5"
                     height={drawH - 18}
                     fill={`url(#${woodFillId})`}
-                    stroke={ink}
-                    strokeWidth="0.9"
+                    stroke={brass}
+                    strokeWidth="0.85"
                   />
                 );
               })}
@@ -859,18 +968,18 @@ function FurnitureBlueprint({
                     width={drawW - 8}
                     height="4.5"
                     fill={`url(#${woodFillId})`}
-                    stroke={ink}
-                    strokeWidth="0.8"
+                    stroke={brass}
+                    strokeWidth="0.75"
                   />
                 );
               })}
-              {/* Subtle book silhouettes on two shelves */}
+              {/* Subtle book silhouettes on shelf */}
               {Array.from({ length: bays }, (_, b) => {
                 const bx = left + (b * drawW) / bays + 10;
                 const slotH = 18;
                 const baseY = topY + 10 + 0.4 * (drawH - 22);
                 return (
-                  <g key={b} fill={b % 2 === 0 ? '#2F3E34' : '#9C6B3B'} fillOpacity="0.28">
+                  <g key={b} fill={b % 2 === 0 ? '#5C7B6B' : brass} fillOpacity="0.34">
                     <rect x={bx} y={baseY - slotH} width="5" height={slotH} />
                     <rect x={bx + 6} y={baseY - 14} width="4" height="14" />
                     <rect x={bx + 11} y={baseY - 21} width="5" height="21" />
@@ -884,8 +993,8 @@ function FurnitureBlueprint({
                 width={drawW + 10}
                 height="7"
                 fill={`url(#${woodFillId})`}
-                stroke={ink}
-                strokeWidth="1.2"
+                stroke={ivory}
+                strokeWidth="1.15"
               />
               {/* Plinth base */}
               <rect
@@ -894,26 +1003,26 @@ function FurnitureBlueprint({
                 width={drawW - 4}
                 height="11"
                 fill={wood.darkHex}
-                stroke={ink}
-                strokeWidth="1.15"
+                stroke={brass}
+                strokeWidth="1.1"
               />
             </g>
           )}
 
           {/* Horizontal width dimension line */}
-          <g stroke={ink} strokeWidth="0.9">
-            <line x1={left} y1={floorY + 12} x2={left} y2={dimLineY + 7} strokeOpacity="0.45" />
-            <line x1={right} y1={floorY + 12} x2={right} y2={dimLineY + 7} strokeOpacity="0.45" />
+          <g stroke={brass} strokeWidth="0.9">
+            <line x1={left} y1={floorY + 12} x2={left} y2={dimLineY + 7} strokeOpacity="0.52" />
+            <line x1={right} y1={floorY + 12} x2={right} y2={dimLineY + 7} strokeOpacity="0.52" />
             <line x1={left} y1={dimLineY} x2={right} y2={dimLineY} />
             <path d={`M${left + 6} ${dimLineY - 3} L${left} ${dimLineY} L${left + 6} ${dimLineY + 3}`} fill="none" />
             <path d={`M${right - 6} ${dimLineY - 3} L${right} ${dimLineY} L${right - 6} ${dimLineY + 3}`} fill="none" />
           </g>
-          <rect x={centerX - 42} y={dimLineY - 10} width="84" height="20" fill="#EFEADE" />
+          <rect x={centerX - 42} y={dimLineY - 10} width="84" height="20" fill={plateBg} />
           <text
             x={centerX}
             y={dimLineY + 4}
             textAnchor="middle"
-            fill={ink}
+            fill={ivory}
             fontSize="11.5"
             fontFamily="var(--font-mono), monospace"
             letterSpacing="0.06em"
@@ -922,9 +1031,9 @@ function FurnitureBlueprint({
           </text>
 
           {/* Vertical height dimension line */}
-          <g stroke={ink} strokeWidth="0.9">
-            <line x1={right + 14} y1={topY} x2={right + 38} y2={topY} strokeOpacity="0.45" />
-            <line x1={right + 14} y1={floorY} x2={right + 38} y2={floorY} strokeOpacity="0.45" />
+          <g stroke={brass} strokeWidth="0.9">
+            <line x1={right + 14} y1={topY} x2={right + 38} y2={topY} strokeOpacity="0.52" />
+            <line x1={right + 14} y1={floorY} x2={right + 38} y2={floorY} strokeOpacity="0.52" />
             <line x1={right + 31} y1={topY} x2={right + 31} y2={floorY} />
             <path d={`M${right + 28} ${topY + 6} L${right + 31} ${topY} L${right + 34} ${topY + 6}`} fill="none" />
             <path d={`M${right + 28} ${floorY - 6} L${right + 31} ${floorY} L${right + 34} ${floorY - 6}`} fill="none" />
@@ -934,12 +1043,12 @@ function FurnitureBlueprint({
             y={topY + drawH / 2 - 10}
             width="52"
             height="20"
-            fill="#EFEADE"
+            fill={plateBg}
           />
           <text
             x={right + 39}
             y={topY + drawH / 2 + 4}
-            fill={ink}
+            fill={ivory}
             fontSize="10.5"
             fontFamily="var(--font-mono), monospace"
           >
@@ -955,8 +1064,8 @@ function FurnitureBlueprint({
             width={drawW}
             height={depthDraw}
             fill={`url(#${woodFillId})`}
-            stroke={ink}
-            strokeWidth="1.35"
+            stroke={ivory}
+            strokeWidth="1.2"
           />
           <rect x={left} y={planTop} width={drawW} height={depthDraw} fill={`url(#${sheenId})`} />
 
@@ -968,9 +1077,9 @@ function FurnitureBlueprint({
               y1={planTop + depthDraw * r}
               x2={right - 4}
               y2={planTop + depthDraw * r}
-              stroke={i === 1 ? wood.darkHex : wood.highlightHex}
-              strokeOpacity={i === 1 ? 0.45 : 0.25}
-              strokeWidth={i === 1 ? 1.1 : 0.75}
+              stroke={i === 1 ? brass : wood.highlightHex}
+              strokeOpacity={i === 1 ? 0.52 : 0.34}
+              strokeWidth={i === 1 ? 1 : 0.75}
             />
           ))}
 
@@ -981,8 +1090,8 @@ function FurnitureBlueprint({
             width={drawW - 36}
             height={depthDraw - 24}
             fill="none"
-            stroke="#F3EFE6"
-            strokeOpacity="0.48"
+            stroke={ivory}
+            strokeOpacity="0.62"
             strokeWidth="0.9"
             strokeDasharray="4 4"
           />
@@ -996,8 +1105,8 @@ function FurnitureBlueprint({
                 y1={planTop + 6}
                 x2={dx}
                 y2={planBottom - 6}
-                stroke="#F3EFE6"
-                strokeOpacity="0.42"
+                stroke={ivory}
+                strokeOpacity="0.5"
                 strokeWidth="0.85"
                 strokeDasharray="3 3"
               />
@@ -1009,7 +1118,7 @@ function FurnitureBlueprint({
             x={centerX}
             y={planTop - 14}
             textAnchor="middle"
-            fill="#5C4334"
+            fill={brass}
             fontSize="10"
             fontFamily="var(--font-mono), monospace"
             letterSpacing="0.14em"
@@ -1018,17 +1127,17 @@ function FurnitureBlueprint({
           </text>
 
           {/* Width dimension */}
-          <g stroke={ink} strokeWidth="0.9">
-            <line x1={left} y1={planBottom + 12} x2={left} y2={planDimY + 8} strokeOpacity="0.45" />
-            <line x1={right} y1={planBottom + 12} x2={right} y2={planDimY + 8} strokeOpacity="0.45" />
+          <g stroke={brass} strokeWidth="0.9">
+            <line x1={left} y1={planBottom + 12} x2={left} y2={planDimY + 8} strokeOpacity="0.52" />
+            <line x1={right} y1={planBottom + 12} x2={right} y2={planDimY + 8} strokeOpacity="0.52" />
             <line x1={left} y1={planDimY} x2={right} y2={planDimY} />
           </g>
-          <rect x={centerX - 42} y={planDimY - 10} width="84" height="20" fill="#EFEADE" />
+          <rect x={centerX - 42} y={planDimY - 10} width="84" height="20" fill={plateBg} />
           <text
             x={centerX}
             y={planDimY + 4}
             textAnchor="middle"
-            fill={ink}
+            fill={ivory}
             fontSize="11.5"
             fontFamily="var(--font-mono), monospace"
           >
@@ -1036,9 +1145,9 @@ function FurnitureBlueprint({
           </text>
 
           {/* Depth dimension */}
-          <g stroke={ink} strokeWidth="0.9">
-            <line x1={right + 12} y1={planTop} x2={right + 36} y2={planTop} strokeOpacity="0.45" />
-            <line x1={right + 12} y1={planBottom} x2={right + 36} y2={planBottom} strokeOpacity="0.45" />
+          <g stroke={brass} strokeWidth="0.9">
+            <line x1={right + 12} y1={planTop} x2={right + 36} y2={planTop} strokeOpacity="0.52" />
+            <line x1={right + 12} y1={planBottom} x2={right + 36} y2={planBottom} strokeOpacity="0.52" />
             <line x1={right + 28} y1={planTop} x2={right + 28} y2={planBottom} />
             <path d={`M${right + 25} ${planTop + 6} L${right + 28} ${planTop} L${right + 31} ${planTop + 6}`} fill="none" />
             <path d={`M${right + 25} ${planBottom - 6} L${right + 28} ${planBottom} L${right + 31} ${planBottom - 6}`} fill="none" />
@@ -1046,7 +1155,7 @@ function FurnitureBlueprint({
           <text
             x={right + 38}
             y={156}
-            fill={ink}
+            fill={ivory}
             fontSize="10.5"
             fontFamily="var(--font-mono), monospace"
           >
@@ -1062,21 +1171,21 @@ function CedarArmchairPanel({ mode }: { mode: 'before' | 'after' }) {
   const isBefore = mode === 'before';
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#E5DAC6]" aria-hidden="true">
+    <div className="relative h-full w-full overflow-hidden bg-[#1D130D]" aria-hidden="true">
       {/* Real museum-catalog restored Peruvian colonial cedar armchair */}
       <img
         src="/images/projects/ebanisteria-armchair.webp"
         alt={
           isBefore
-            ? 'Sillón colonial de cedro antes de restauración: barniz oxidado y patina envejecida'
+            ? 'Sillón colonial de cedro antes de restauración: barniz oxidado y pátina envejecida'
             : 'Sillón colonial de cedro restaurado: aceite de linaza satinado y esterilla tensada'
         }
-        className="h-full w-full object-cover object-center select-none pointer-events-none"
+        className="pointer-events-none h-full w-full object-cover object-center select-none"
         draggable={false}
         style={
           isBefore
             ? { filter: 'grayscale(0.62) sepia(0.36) contrast(0.84) brightness(0.9) saturate(0.55)' }
-            : { filter: 'contrast(1.05) saturate(1.1) brightness(1.01)' }
+            : { filter: 'contrast(1.06) saturate(1.12) brightness(1.02)' }
         }
       />
 
@@ -1086,7 +1195,7 @@ function CedarArmchairPanel({ mode }: { mode: 'before' | 'after' }) {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(circle at 50% 45%, rgba(92,73,58,0.06) 30%, rgba(46,35,26,0.34) 100%)',
+              'radial-gradient(circle at 50% 45%, rgba(92,73,58,0.06) 30%, rgba(22,38,31,0.38) 100%)',
           }}
         />
       ) : (
@@ -1094,30 +1203,31 @@ function CedarArmchairPanel({ mode }: { mode: 'before' | 'after' }) {
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(120deg, rgba(232,201,150,0.14) 0%, rgba(255,255,255,0) 48%, rgba(59,36,24,0.08) 100%)',
+              'linear-gradient(120deg, rgba(212,176,122,0.16) 0%, rgba(255,255,255,0) 48%, rgba(22,38,31,0.14) 100%)',
           }}
         />
       )}
 
-      {/* Subtle architectural hairline inner frame */}
-      <div className="pointer-events-none absolute inset-3 border border-[#3B2418]/18 sm:inset-4" />
+      {/* Museum brass double hairline inner frame */}
+      <div className="pointer-events-none absolute inset-2.5 border border-[#D4B07A]/35 sm:inset-4" />
+      <div className="pointer-events-none absolute inset-3.5 border border-[#F3EFE6]/16 sm:inset-5" />
 
-      {/* Crisp HTML archival callout footer */}
+      {/* Crisp archival museum plaque callout footer */}
       {isBefore ? (
-        <div className="pointer-events-none absolute bottom-5 left-5 max-w-[260px] border border-[#3B2418]/30 bg-[#F3EFE6]/92 px-3 py-2 sm:bottom-6 sm:left-6">
-          <p className="text-[9.5px] tracking-[0.16em] text-[#3B2418] uppercase [font-family:var(--font-mono),monospace]">
+        <div className="pointer-events-none absolute bottom-4 left-4 max-w-[44%] border border-[#D4B07A]/40 bg-[#261810]/90 px-2.5 py-1.5 backdrop-blur-sm sm:bottom-7 sm:left-7 sm:max-w-[260px] sm:px-3.5 sm:py-2.5">
+          <p className="text-[8.5px] tracking-[0.16em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace] sm:text-[9.5px]">
             Estado de ingreso
           </p>
-          <p className="mt-0.5 text-[11.5px] leading-snug text-[#5C493A]">
+          <p className="mt-0.5 text-[10px] leading-snug text-[#F3EFE6] sm:text-[11.5px]">
             Barniz oxidado, espiga suelta y rejilla vencida
           </p>
         </div>
       ) : (
-        <div className="pointer-events-none absolute right-5 bottom-5 max-w-[260px] border border-[#2F3E34]/40 bg-[#2F3E34]/92 px-3 py-2 text-right sm:right-6 sm:bottom-6">
-          <p className="text-[9.5px] tracking-[0.16em] text-[#E8D7BC] uppercase [font-family:var(--font-mono),monospace]">
+        <div className="pointer-events-none absolute right-4 bottom-4 max-w-[44%] border border-[#D4B07A]/50 bg-[#16261F]/92 px-2.5 py-1.5 text-right backdrop-blur-sm sm:right-7 sm:bottom-7 sm:max-w-[260px] sm:px-3.5 sm:py-2.5">
+          <p className="text-[8.5px] tracking-[0.16em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace] sm:text-[9.5px]">
             Intervención de taller
           </p>
-          <p className="mt-0.5 text-[11.5px] leading-snug text-[#F3EFE6]">
+          <p className="mt-0.5 text-[10px] leading-snug text-[#F3EFE6] sm:text-[11.5px]">
             Aceite de linaza satinado y cola de milano
           </p>
         </div>
@@ -1129,7 +1239,7 @@ function CedarArmchairPanel({ mode }: { mode: 'before' | 'after' }) {
 export function EbanisteriaElArteSite() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // Specurator state
+  // Specifier state
   const [furnitureId, setFurnitureId] = useState<FurnitureId>('mesa');
   const [woodId, setWoodId] = useState<WoodId>('nogal');
   const [finishId, setFinishId] = useState<FinishId>('barniz');
@@ -1150,7 +1260,7 @@ export function EbanisteriaElArteSite() {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
 
-  // Direct visit form (Section 5)
+  // Direct visit form (Section IV)
   const [visitName, setVisitName] = useState('');
   const [visitContact, setVisitContact] = useState('');
   const [visitService, setVisitService] = useState('Mueble a medida');
@@ -1210,7 +1320,7 @@ export function EbanisteriaElArteSite() {
     setSpecConfirmed(null);
   };
 
-  const handleSpecSubmit = (e: React.FormEvent) => {
+  const handleSpecSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!specName.trim() || !specContact.trim()) {
       setSpecError('Indica tu nombre y un teléfono o correo para coordinar la visita.');
@@ -1229,7 +1339,7 @@ export function EbanisteriaElArteSite() {
     });
   };
 
-  const handleVisitSubmit = (e: React.FormEvent) => {
+  const handleVisitSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!visitName.trim() || !visitContact.trim()) {
       setVisitError('Completa tu nombre y contacto para registrar la visita técnica.');
@@ -1243,7 +1353,8 @@ export function EbanisteriaElArteSite() {
           ? 'TLL'
           : 'MED';
     const districtCode = visitDistrict.slice(0, 3).toUpperCase();
-    const checksum = (visitName.trim().length * 17 + visitContact.trim().length * 13) % 900 + 100;
+    const checksum =
+      ((visitName.trim().length * 17 + visitContact.trim().length * 13) % 900) + 100;
     setVisitConfirmed({
       folio: `EA-${serviceTag}-${districtCode}-${checksum}`,
       name: visitName.trim(),
@@ -1283,1212 +1394,1375 @@ export function EbanisteriaElArteSite() {
   };
 
   return (
-    <div
-      className="min-h-screen w-full overflow-x-clip bg-[#F3EFE6] text-[#3B2418] [font-family:var(--font-dm-sans),sans-serif] selection:bg-[#2F3E34] selection:text-[#F3EFE6]"
-      id="inicio"
-    >
-      {/* Precision custom range slider styles matching monograph brass/walnut aesthetic */}
-      <style>{`
-        .el-arte-range {
-          -webkit-appearance: none;
-          appearance: none;
-          width: 100%;
-          height: 2px;
-          background: rgba(59, 36, 24, 0.25);
-          outline: none;
-          cursor: pointer;
-        }
-        .el-arte-range::-webkit-slider-thumb {
-          -webkit-appearance: none;
-          appearance: none;
-          width: 18px;
-          height: 18px;
-          background: #2F3E34;
-          border: 2px solid #F3EFE6;
-          outline: 1px solid #3B2418;
-          border-radius: 0px;
-          cursor: ew-resize;
-        }
-        .el-arte-range::-moz-range-thumb {
-          width: 18px;
-          height: 18px;
-          background: #2F3E34;
-          border: 2px solid #F3EFE6;
-          outline: 1px solid #3B2418;
-          border-radius: 0px;
-          cursor: ew-resize;
-        }
-        .el-arte-range:focus-visible::-webkit-slider-thumb {
-          outline: 2px solid #9C6B3B;
-          outline-offset: 2px;
-        }
-      `}</style>
+    <MotionConfig reducedMotion="user">
+      <div
+        id="inicio"
+        className="min-h-screen w-full overflow-x-clip bg-[#16261F] text-[#F3EFE6] [font-family:var(--font-dm-sans),sans-serif] selection:bg-[#D4B07A] selection:text-[#16261F]"
+      >
+        {/* Champagne brass precision range slider styling */}
+        <style>{`
+          .el-arte-brass-range {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 2px;
+            background: rgba(212, 176, 122, 0.3);
+            outline: none;
+            cursor: pointer;
+          }
+          .el-arte-brass-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #D4B07A;
+            border: 2px solid #261810;
+            outline: 1px solid #F3EFE6;
+            border-radius: 0px;
+            cursor: ew-resize;
+            transition: transform 0.16s ease, background-color 0.16s ease;
+          }
+          .el-arte-brass-range::-webkit-slider-thumb:hover {
+            background: #E4C89B;
+            transform: scale(1.06);
+          }
+          .el-arte-brass-range::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: #D4B07A;
+            border: 2px solid #261810;
+            outline: 1px solid #F3EFE6;
+            border-radius: 0px;
+            cursor: ew-resize;
+          }
+          .el-arte-brass-range:focus-visible::-webkit-slider-thumb {
+            outline: 2px solid #F3EFE6;
+            outline-offset: 2px;
+          }
+        `}</style>
 
-      {/* 1. HERITAGE CRAFT HEADER */}
-      <header className="sticky top-0 z-40 border-b border-[#3B2418]/20 bg-[#F3EFE6]/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8 lg:px-10">
-          <a
-            href="#inicio"
-            className="flex min-w-0 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9C6B3B]"
-          >
-            <JoineryEmblem />
-            <span className="flex min-w-0 flex-col leading-none">
-              <span className="truncate text-xl font-semibold tracking-[0.2em] text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif] sm:text-2xl">
-                EL ARTE
-              </span>
-              <span className="mt-0.5 truncate text-[10px] tracking-[0.22em] text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                EBANISTERÍA · BARRANCO
-              </span>
-            </span>
-          </a>
-
-          <nav aria-label="Navegación principal" className="hidden items-center gap-8 md:flex">
-            {[
-              { href: '#oficio', label: 'Oficio' },
-              { href: '#configurador', label: 'Configurador' },
-              { href: '#restauracion', label: 'Restauración' },
-              { href: '#proceso', label: 'Proceso' },
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-xs font-medium tracking-[0.16em] text-[#5C4334] uppercase transition-colors hover:text-[#2F3E34]"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-3">
+        {/* 1. REFINED DARK EMERALD STICKY NAVBAR */}
+        <header className="sticky top-0 z-40 border-b border-[#D4B07A]/20 bg-[#16261F]/92 backdrop-blur-md">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:gap-4 sm:px-8 lg:px-10">
             <a
-              href="#configurador"
-              className="hidden border border-[#2F3E34] bg-[#2F3E34] px-4 py-2.5 text-[11px] font-medium tracking-[0.16em] text-[#F3EFE6] uppercase transition-colors hover:border-[#3B2418] hover:bg-[#3B2418] sm:inline-flex"
+              href="#inicio"
+              className="flex min-w-0 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D4B07A]"
             >
-              COTIZAR MUEBLE
+              <JoineryEmblem />
+              <span className="flex min-w-0 flex-col leading-none">
+                <span className="truncate text-lg font-medium tracking-[0.22em] text-[#F3EFE6] [font-family:var(--font-cormorant),Georgia,serif] sm:text-2xl">
+                  EL ARTE
+                </span>
+                <span className="mt-1 truncate text-[9.5px] tracking-[0.24em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace] sm:text-[10px]">
+                  EBANISTERÍA · BARRANCO
+                </span>
+              </span>
             </a>
 
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
-              className="inline-flex h-10 w-10 items-center justify-center border border-[#3B2418]/25 text-[#3B2418] transition-colors hover:bg-[#EAE4D6] md:hidden"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile menu panel */}
-        {mobileMenuOpen && (
-          <div className="border-t border-[#3B2418]/18 bg-[#F3EFE6] px-5 py-6 md:hidden">
-            <nav className="flex flex-col divide-y divide-[#3B2418]/12" aria-label="Menú móvil">
-              {[
-                { href: '#oficio', label: 'Oficio & Lámina I' },
-                { href: '#configurador', label: 'Configurador de muebles' },
-                { href: '#restauracion', label: 'Restauración patrimonial' },
-                { href: '#proceso', label: 'Proceso & garantía' },
-              ].map((item) => (
+            <nav aria-label="Navegación principal" className="hidden items-center gap-7 lg:flex">
+              {CHAPTER_INDEX.map((item) => (
                 <a
                   key={item.href}
                   href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-3.5 text-sm font-medium tracking-[0.12em] text-[#3B2418] uppercase"
+                  className="group flex items-baseline gap-1.5 text-[11px] font-medium tracking-[0.18em] text-[#C9BEAA] uppercase transition-colors hover:text-[#F3EFE6]"
                 >
-                  {item.label}
+                  <span className="text-[10px] text-[#D4B07A]/80 [font-family:var(--font-cormorant),Georgia,serif]">
+                    {item.numeral}.
+                  </span>
+                  <span>{item.title}</span>
                 </a>
               ))}
             </nav>
-            <div className="mt-5 flex flex-col gap-3">
+
+            <div className="flex shrink-0 items-center gap-3">
               <a
                 href="#configurador"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-2 bg-[#2F3E34] px-4 py-3 text-xs font-medium tracking-[0.16em] text-[#F3EFE6] uppercase"
+                className="hidden items-center gap-2 border border-[#D4B07A] bg-[#D4B07A] px-4 py-2.5 text-[11px] font-semibold tracking-[0.18em] text-[#16261F] uppercase transition-colors hover:border-[#E4C89B] hover:bg-[#E4C89B] sm:inline-flex"
               >
-                Cotizar mueble
-                <ArrowRight className="h-3.5 w-3.5" />
+                <span>COTIZAR PIEZA</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
-              <p className="text-[11px] tracking-[0.06em] text-[#6E5A4C] [font-family:var(--font-mono),monospace]">
-                Jr. Santa Rosa, Barranco · Lima
-              </p>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-expanded={mobileMenuOpen}
+                aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+                className="inline-flex h-10 w-10 items-center justify-center border border-[#D4B07A]/35 text-[#F3EFE6] transition-colors hover:border-[#D4B07A] hover:bg-[#261810] lg:hidden"
+              >
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
             </div>
           </div>
-        )}
-      </header>
 
-      <main>
-        {/* 2. WARM CRAFTSMANSHIP HERO */}
-        <section
-          id="oficio"
-          className="border-b border-[#3B2418]/18 px-5 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
-        >
-          <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            {/* Editorial frontispiece copy */}
-            <div className="min-w-0 lg:col-span-5">
-              <p className="mb-5 flex items-center gap-3 text-[11px] tracking-[0.2em] text-[#9C6B3B] uppercase [font-family:var(--font-mono),monospace]">
-                <span className="inline-block h-px w-8 bg-[#9C6B3B]" />
-                Monografía · Jr. Santa Rosa, Barranco
-              </p>
-
-              <h1 className="text-[2.65rem] leading-[1.03] font-medium tracking-[-0.015em] text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif] sm:text-5xl lg:text-[3.75rem]">
-                Madera peruana maciza hecha para{' '}
-                <em className="font-normal text-[#2F3E34] italic">durar generaciones</em>
-              </h1>
-
-              <p className="mt-6 max-w-lg text-[15px] leading-relaxed text-[#5C4334]">
-                Diseñamos y labramos mobiliario a medida, tallado fino y restauración de piezas
-                patrimoniales en maderas selectas del Perú. Cada encargo nace en nuestro estudio de
-                Barranco y cobra forma en nuestra planta de Villa El Salvador.
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <a
-                  href="#configurador"
-                  className="inline-flex items-center gap-2.5 bg-[#2F3E34] px-6 py-3.5 text-xs font-medium tracking-[0.16em] text-[#F3EFE6] uppercase transition-colors hover:bg-[#3B2418]"
-                >
-                  Configurar una pieza
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </a>
-                <a
-                  href="#restauracion"
-                  className="inline-flex items-center border-b border-[#3B2418]/45 pb-1 text-xs font-medium tracking-[0.14em] text-[#3B2418] uppercase transition-colors hover:border-[#9C6B3B] hover:text-[#9C6B3B]"
-                >
-                  Ver restauración
-                </a>
-              </div>
-
-              {/* Monograph colophon strip */}
-              <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[#3B2418]/18 pt-6 sm:grid-cols-3">
-                <div className="min-w-0">
-                  <dt className="text-[10px] tracking-[0.16em] text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                    Especies
-                  </dt>
-                  <dd className="mt-1 text-sm font-medium text-[#3B2418]">
-                    Nogal · Cedro · Shihuahuaco
-                  </dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="text-[10px] tracking-[0.16em] text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                    Uniones
-                  </dt>
-                  <dd className="mt-1 text-sm font-medium text-[#3B2418]">
-                    Espiga y cola de milano
-                  </dd>
-                </div>
-                <div className="col-span-2 min-w-0 sm:col-span-1">
-                  <dt className="text-[10px] tracking-[0.16em] text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                    Respaldo
-                  </dt>
-                  <dd className="mt-1 text-sm font-medium text-[#3B2418]">
-                    15 años en estructura
-                  </dd>
-                </div>
-              </dl>
-            </div>
-
-            {/* Framed photographic monograph plate */}
-            <figure className="min-w-0 lg:col-span-7">
-              <div className="border border-[#3B2418]/22 bg-[#EAE4D6]/75 p-2.5 sm:p-3.5">
-                <div className="relative aspect-[16/10] w-full overflow-hidden border border-[#3B2418]/18 bg-[#3B2418]">
-                  <img
-                    src="/images/projects/ebanisteria-el-arte.webp"
-                    alt="Cepillo de ebanista de bronce y virutas finas sobre banco de nogal peruano macizo en el taller de Barranco"
-                    className="h-full w-full object-cover object-center"
-                  />
-                </div>
-                <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-[#3B2418]/12 pt-2.5">
-                  <span className="text-[11px] tracking-[0.12em] text-[#3B2418] uppercase [font-family:var(--font-mono),monospace]">
-                    Lámina I · Banco de trabajo en Barranco
-                  </span>
-                  <span className="text-xs text-[#6E5A4C] italic [font-family:var(--font-cormorant),Georgia,serif]">
-                    Cepillo manual de bronce sobre tablón de nogal peruano macizo
-                  </span>
-                </figcaption>
-              </div>
-            </figure>
-          </div>
-        </section>
-
-        {/* 3. INTERACTIVE CUSTOM FURNITURE SPECURATOR & QUOTE ESTIMATOR */}
-        <section
-          id="configurador"
-          className="border-b border-[#3B2418]/18 bg-[#F3EFE6] px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
-        >
-          <div className="mx-auto max-w-7xl">
-            <div className="mb-10 flex flex-col justify-between gap-4 border-b border-[#3B2418]/20 pb-6 md:flex-row md:items-end">
-              <div className="max-w-2xl">
-                <p className="text-[11px] tracking-[0.2em] text-[#9C6B3B] uppercase [font-family:var(--font-mono),monospace]">
-                  Sección II · Especificación a medida
-                </p>
-                <h2 className="mt-2 text-3xl leading-[1.08] font-medium text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif] sm:text-4xl lg:text-5xl">
-                  Configurador de mobiliario &amp; estimado de taller
-                </h2>
-              </div>
-              <p className="max-w-md text-sm leading-relaxed text-[#5C4334]">
-                Define la tipología, especie peruana, acabado y largo para consultar las
-                proporciones a escala, el rango de inversión en soles y el plazo estimado.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 xl:gap-10">
-              {/* Left Column: Blueprint + Controls */}
-              <div className="min-w-0 space-y-8 lg:col-span-7">
-                {/* Scaled SVG Blueprint Plate */}
-                <div className="border border-[#3B2418]/24 bg-[#EFEADE]">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#3B2418]/16 px-4 py-2.5">
-                    <div className="flex items-center gap-2 text-[11px] tracking-[0.14em] text-[#3B2418] uppercase [font-family:var(--font-mono),monospace]">
-                      <Compass className="h-3.5 w-3.5 text-[#9C6B3B]" />
-                      <span>
-                        Lámina II · Plano {calculation.refCode}
-                      </span>
-                    </div>
-                    <div
-                      className="inline-flex border border-[#3B2418]/22 bg-[#F3EFE6]"
-                      role="group"
-                      aria-label="Vista del plano"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setBlueprintView('alzado')}
-                        className={`px-3 py-1 text-[10px] tracking-[0.14em] uppercase transition-colors [font-family:var(--font-mono),monospace] ${
-                          blueprintView === 'alzado'
-                            ? 'bg-[#2F3E34] text-[#F3EFE6]'
-                            : 'text-[#5C4334] hover:bg-[#EAE4D6]'
-                        }`}
+          {/* Animated mobile drawer */}
+          <AnimatePresence>
+            {mobileMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.28, ease: EASE_MUSEUM }}
+                className="overflow-hidden border-t border-[#D4B07A]/20 bg-[#111D17] lg:hidden"
+              >
+                <div className="px-5 py-6">
+                  <nav className="flex flex-col divide-y divide-[#D4B07A]/15" aria-label="Menú móvil">
+                    {CHAPTER_INDEX.map((item) => (
+                      <a
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-baseline justify-between gap-4 py-3.5 text-[#F3EFE6]"
                       >
-                        Alzado
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setBlueprintView('planta')}
-                        className={`border-l border-[#3B2418]/22 px-3 py-1 text-[10px] tracking-[0.14em] uppercase transition-colors [font-family:var(--font-mono),monospace] ${
-                          blueprintView === 'planta'
-                            ? 'bg-[#2F3E34] text-[#F3EFE6]'
-                            : 'text-[#5C4334] hover:bg-[#EAE4D6]'
-                        }`}
-                      >
-                        Planta
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="p-2 sm:p-3">
-                    <FurnitureBlueprint
-                      furniture={furniture}
-                      wood={wood}
-                      finish={finish}
-                      lengthCm={lengthCm}
-                      depthCm={calculation.depthCm}
-                      view={blueprintView}
-                    />
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#3B2418]/14 px-4 py-2 text-[11px] text-[#5C4334]">
-                    <span className="[font-family:var(--font-mono),monospace]">
-                      Largo {lengthCm} · Prof. {calculation.depthCm} · Alto {furniture.heightCm} cm
-                    </span>
-                    <span className="text-[#2F3E34] font-medium">{calculation.capacity}</span>
-                  </div>
-                </div>
-
-                {/* Step 01: Furniture Type */}
-                <fieldset>
-                  <legend className="mb-3 flex items-center gap-2 text-[11px] tracking-[0.18em] text-[#3B2418] uppercase [font-family:var(--font-mono),monospace]">
-                    <span className="text-[#9C6B3B]">01</span>
-                    Tipología de mueble
-                  </legend>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    {FURNITURE_TYPES.map((item) => {
-                      const active = item.id === furnitureId;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => handleSelectFurniture(item)}
-                          aria-pressed={active}
-                          className={`group flex flex-col items-start border px-4 py-3.5 text-left transition-colors ${
-                            active
-                              ? 'border-[#2F3E34] bg-[#2F3E34] text-[#F3EFE6]'
-                              : 'border-[#3B2418]/20 bg-[#F3EFE6] text-[#3B2418] hover:border-[#3B2418]/45 hover:bg-[#EAE4D6]/60'
-                          }`}
-                        >
-                          <div className="flex w-full items-center justify-between gap-2">
-                            <span className="text-lg font-medium leading-tight [font-family:var(--font-cormorant),Georgia,serif]">
-                              {item.label}
-                            </span>
-                            <span
-                              className={`text-[10px] tracking-[0.16em] uppercase [font-family:var(--font-mono),monospace] ${
-                                active ? 'text-[#DFC49C]' : 'text-[#6E5A4C]'
-                              }`}
-                            >
-                              {item.code}
-                            </span>
-                          </div>
-                          <span
-                            className={`mt-1 text-xs leading-snug ${
-                              active ? 'text-[#E5DFD2]' : 'text-[#5C4334]'
-                            }`}
-                          >
-                            {item.subtitle}
+                        <span className="flex items-baseline gap-3">
+                          <span className="w-6 text-sm text-[#D4B07A] [font-family:var(--font-cormorant),Georgia,serif]">
+                            {item.numeral}.
                           </span>
-                        </button>
-                      );
-                    })}
+                          <span className="text-sm font-medium tracking-[0.14em] uppercase">
+                            {item.title}
+                          </span>
+                        </span>
+                        <span className="text-[10px] tracking-[0.1em] text-[#C9BEAA] [font-family:var(--font-mono),monospace]">
+                          {item.subtitle}
+                        </span>
+                      </a>
+                    ))}
+                  </nav>
+                  <div className="mt-6 flex flex-col gap-3">
+                    <a
+                      href="#configurador"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-center gap-2 bg-[#D4B07A] px-4 py-3 text-xs font-semibold tracking-[0.18em] text-[#16261F] uppercase"
+                    >
+                      <span>COTIZAR PIEZA</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </a>
+                    <p className="text-[10.5px] tracking-[0.12em] text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]">
+                      Jr. Santa Rosa, Barranco · Lima
+                    </p>
                   </div>
-                </fieldset>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </header>
 
-                {/* Step 02: Peruvian Hardwood Species */}
-                <fieldset>
-                  <legend className="mb-3 flex items-center gap-2 text-[11px] tracking-[0.18em] text-[#3B2418] uppercase [font-family:var(--font-mono),monospace]">
-                    <span className="text-[#9C6B3B]">02</span>
-                    Especie peruana maciza
-                  </legend>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {WOOD_SPECIES.map((item) => {
-                      const active = item.id === woodId;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            setWoodId(item.id);
-                            setSpecConfirmed(null);
-                          }}
-                          aria-pressed={active}
-                          className={`relative flex flex-col border p-3.5 text-left transition-colors ${
-                            active
-                              ? 'border-[#2F3E34] bg-[#EAE4D6]'
-                              : 'border-[#3B2418]/20 bg-[#F3EFE6] hover:border-[#3B2418]/45 hover:bg-[#EAE4D6]/45'
-                          }`}
-                        >
-                          {active && (
-                            <span
-                              aria-hidden="true"
-                              className="absolute inset-x-0 top-0 h-[3px] bg-[#2F3E34]"
-                            />
-                          )}
-                          <WoodGrainSwatch wood={item} />
-                          <div className="mt-2.5 flex items-baseline justify-between gap-2">
-                            <span className="text-lg font-medium text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif]">
-                              {item.label}
-                            </span>
-                            <span className="text-[10px] tracking-[0.1em] text-[#6E5A4C] italic">
-                              {item.latinName}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-xs leading-snug text-[#5C4334]">
-                            {item.grainNote}
-                          </p>
-                          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-[#3B2418]/12 pt-2 text-[10px] tracking-[0.08em] text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                            <span>{item.hardness}</span>
-                            <span className="text-[#9C6B3B]">{item.code}</span>
-                          </div>
-                        </button>
-                      );
-                    })}
+        <main>
+          {/* 2. MUSEUM ATELIER DARK EMERALD HERO */}
+          <section
+            id="oficio"
+            className="relative overflow-hidden border-b border-[#D4B07A]/25 bg-[#16261F]"
+          >
+            {/* Subtle warm walnut & emerald ambient museum lighting */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(ellipse 75% 50% at 50% 0%, rgba(212,176,122,0.11) 0%, rgba(38,24,16,0.22) 48%, rgba(22,38,31,0) 76%), linear-gradient(180deg, #16261F 0%, #122019 64%, #1A130E 100%)',
+              }}
+            />
+
+            <div className="relative mx-auto max-w-7xl px-4 pt-12 pb-12 sm:px-8 sm:pt-16 sm:pb-16 lg:px-10 lg:pt-20 lg:pb-18">
+              {/* Museum exhibition header copy */}
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.65, ease: EASE_MUSEUM }}
+                className="mx-auto max-w-5xl text-center"
+              >
+                <div className="mb-6 flex items-center justify-center gap-3 text-[10.5px] tracking-[0.26em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace] sm:text-[11px]">
+                  <span className="h-px w-8 bg-[#D4B07A]/55 sm:w-12" />
+                  <span>Atelier &amp; Salón · Barranco, Lima</span>
+                  <span className="h-px w-8 bg-[#D4B07A]/55 sm:w-12" />
+                </div>
+
+                <h1 className="mx-auto max-w-4xl text-[2.45rem] leading-[1.03] font-normal tracking-[-0.015em] text-[#F3EFE6] [font-family:var(--font-cormorant),Georgia,serif] sm:text-6xl lg:text-[4.65rem]">
+                  Madera peruana maciza hecha para{' '}
+                  <em className="font-normal text-[#D4B07A] italic">durar generaciones</em>
+                </h1>
+
+                <p className="mx-auto mt-6 max-w-2xl text-[14.5px] leading-relaxed text-[#C9BEAA] sm:text-base">
+                  Diseñamos y labramos mobiliario a medida, tallado fino y restauración de piezas
+                  patrimoniales en maderas selectas del Perú. Cada encargo nace en nuestro estudio
+                  de Barranco y cobra forma en nuestra planta de Villa El Salvador.
+                </p>
+
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+                  <a
+                    href="#configurador"
+                    className="inline-flex items-center gap-2.5 bg-[#D4B07A] px-6 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#16261F] uppercase transition-colors hover:bg-[#E4C89B]"
+                  >
+                    <span>Configurar una pieza</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </a>
+                  <a
+                    href="#restauracion"
+                    className="inline-flex items-center gap-1.5 border-b border-[#D4B07A]/55 pb-1 text-[11px] font-medium tracking-[0.18em] text-[#F3EFE6] uppercase transition-colors hover:border-[#D4B07A] hover:text-[#D4B07A]"
+                  >
+                    <span>Ver restauración</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#D4B07A]" />
+                  </a>
+                </div>
+              </motion.div>
+
+              {/* Double-hairline brass framed hero photograph on dark walnut pedestal */}
+              <motion.figure
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.78, delay: 0.12, ease: EASE_MUSEUM }}
+                className="relative mt-12 sm:mt-14"
+              >
+                <div className="relative border border-[#D4B07A]/30 bg-[#261810] p-3 shadow-[0_28px_80px_rgba(0,0,0,0.45)] sm:p-5">
+                  <CornerBrackets />
+                  {/* Brass double-hairline frame around photograph */}
+                  <div className="border border-[#D4B07A]/55 p-1.5 sm:p-2">
+                    <div className="relative aspect-[16/10] w-full overflow-hidden border border-[#D4B07A]/25 bg-[#120C08] sm:aspect-[21/10]">
+                      <img
+                        src="/images/projects/ebanisteria-el-arte.webp"
+                        alt="Cepillo de ebanista de bronce y virutas finas sobre banco de nogal peruano macizo en el taller de Barranco"
+                        className="h-full w-full object-cover object-center"
+                      />
+                      {/* Subtle dark emerald museum vignette */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, rgba(22,38,31,0.08) 0%, rgba(22,38,31,0) 40%, rgba(22,38,31,0.34) 100%)',
+                        }}
+                      />
+                    </div>
                   </div>
-                </fieldset>
 
-                {/* Step 03: Finish */}
-                <fieldset>
-                  <legend className="mb-3 flex items-center gap-2 text-[11px] tracking-[0.18em] text-[#3B2418] uppercase [font-family:var(--font-mono),monospace]">
-                    <span className="text-[#9C6B3B]">03</span>
-                    Acabado artesanal
-                  </legend>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                    {FINISH_OPTIONS.map((item) => {
-                      const active = item.id === finishId;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => {
-                            setFinishId(item.id);
-                            setSpecConfirmed(null);
-                          }}
-                          aria-pressed={active}
-                          className={`flex flex-col border px-4 py-3 text-left transition-colors ${
-                            active
-                              ? 'border-[#2F3E34] bg-[#EAE4D6]'
-                              : 'border-[#3B2418]/20 bg-[#F3EFE6] hover:border-[#3B2418]/45'
-                          }`}
-                        >
-                          <div className="flex w-full items-center justify-between gap-2">
-                            <span className="flex items-center gap-2">
-                              <span
-                                aria-hidden="true"
-                                className="inline-block h-3 w-3 shrink-0 border border-[#3B2418]/30"
-                                style={{
-                                  backgroundColor: item.tintHex,
-                                  boxShadow:
-                                    item.sheenOpacity > 0.18
-                                      ? 'inset 0 2px 3px rgba(255,248,232,0.55)'
-                                      : 'none',
-                                }}
-                              />
-                              <span className="text-sm font-medium text-[#3B2418]">
-                                {item.label}
-                              </span>
-                            </span>
-                            {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#2F3E34]" />}
-                          </div>
-                          <span className="mt-1 pl-5 text-xs text-[#5C4334]">{item.note}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-
-                {/* Step 04: Length Slider */}
-                <div className="border-t border-[#3B2418]/18 pt-6">
-                  <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                      <label
-                        htmlFor="el-arte-length-slider"
-                        className="flex items-center gap-2 text-[11px] tracking-[0.18em] text-[#3B2418] uppercase [font-family:var(--font-mono),monospace]"
-                      >
-                        <Ruler className="h-3.5 w-3.5 text-[#9C6B3B]" />
-                        <span>04 · Largo de la pieza</span>
-                      </label>
-                      <p className="mt-1 text-xs text-[#5C4334]">
-                        Desliza entre 120 cm y 300 cm en incrementos de 10 cm.
+                  {/* Exhibition plaque & specification rail */}
+                  <figcaption className="mt-4 flex flex-col gap-3 border-t border-[#D4B07A]/20 pt-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="text-[10.5px] tracking-[0.18em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                        Lámina I · Banco de trabajo en Barranco
+                      </p>
+                      <p className="mt-0.5 text-sm text-[#C9BEAA] italic [font-family:var(--font-cormorant),Georgia,serif] sm:text-[15px]">
+                        Cepillo manual de bronce sobre tablón de nogal peruano macizo
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLengthCm((v) => Math.max(120, v - 10));
-                          setSpecConfirmed(null);
-                        }}
-                        aria-label="Reducir largo 10 cm"
-                        className="h-8 w-8 border border-[#3B2418]/25 bg-[#F3EFE6] text-sm font-medium text-[#3B2418] transition-colors hover:bg-[#EAE4D6]"
-                      >
-                        −
-                      </button>
-                      <span className="min-w-[5.2rem] text-center text-3xl leading-none font-medium text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif]">
-                        {lengthCm} <span className="text-base text-[#6E5A4C]">cm</span>
+                    <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[#D4B07A]/15 pt-2.5 text-[10px] tracking-[0.14em] uppercase [font-family:var(--font-mono),monospace] sm:border-t-0 sm:pt-0">
+                      <div>
+                        <dt className="text-[#C9BEAA]/75">Especies</dt>
+                        <dd className="mt-0.5 text-[#F3EFE6]">Nogal · Cedro · Shihuahuaco</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[#C9BEAA]/75">Respaldo</dt>
+                        <dd className="mt-0.5 text-[#D4B07A]">15 años estructura</dd>
+                      </div>
+                    </dl>
+                  </figcaption>
+                </div>
+              </motion.figure>
+            </div>
+
+            {/* Chapter index strip right beneath the fold */}
+            <nav
+              aria-label="Índice de capítulos"
+              className="relative border-t border-[#D4B07A]/25 bg-[#111D17]"
+            >
+              <div className="mx-auto grid max-w-7xl grid-cols-2 lg:grid-cols-4">
+                {CHAPTER_INDEX.map((chapter, idx) => (
+                  <a
+                    key={chapter.href}
+                    href={chapter.href}
+                    className={`group flex items-center justify-between gap-3 px-4 py-4 transition-colors hover:bg-[#261810] sm:px-6 sm:py-5 ${
+                      idx % 2 === 1 ? 'border-l border-[#D4B07A]/20' : ''
+                    } ${idx >= 2 ? 'border-t border-[#D4B07A]/20 lg:border-t-0' : ''} ${
+                      idx > 0 ? 'lg:border-l lg:border-[#D4B07A]/20' : ''
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <span className="block text-[10px] tracking-[0.2em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                        {chapter.numeral}. {chapter.title}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLengthCm((v) => Math.min(300, v + 10));
-                          setSpecConfirmed(null);
-                        }}
-                        aria-label="Aumentar largo 10 cm"
-                        className="h-8 w-8 border border-[#3B2418]/25 bg-[#F3EFE6] text-sm font-medium text-[#3B2418] transition-colors hover:bg-[#EAE4D6]"
+                      <span className="mt-0.5 block truncate text-xs text-[#C9BEAA] transition-colors group-hover:text-[#F3EFE6]">
+                        {chapter.subtitle}
+                      </span>
+                    </div>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#D4B07A]/65 transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[#D4B07A]" />
+                  </a>
+                ))}
+              </div>
+            </nav>
+          </section>
+
+          {/* 3. INTERACTIVE CUSTOM FURNITURE SPECIFIER (DARK WALNUT & EMERALD CAD) */}
+          <section
+            id="configurador"
+            className="border-b border-[#D4B07A]/25 bg-[#16261F] px-4 py-16 sm:px-8 sm:py-22 lg:px-10 lg:py-24"
+          >
+            <div className="mx-auto max-w-7xl">
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.6, ease: EASE_MUSEUM }}
+                className="mb-10 flex flex-col justify-between gap-4 border-b border-[#D4B07A]/25 pb-6 md:flex-row md:items-end"
+              >
+                <div className="max-w-2xl">
+                  <p className="text-[10.5px] tracking-[0.24em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                    II · Especificación a medida
+                  </p>
+                  <h2 className="mt-2.5 text-3xl leading-[1.06] font-normal text-[#F3EFE6] [font-family:var(--font-cormorant),Georgia,serif] sm:text-4xl lg:text-5xl">
+                    Configurador de mobiliario &amp; estimado de taller
+                  </h2>
+                </div>
+                <p className="max-w-md text-sm leading-relaxed text-[#C9BEAA]">
+                  Define la tipología, especie peruana, acabado y largo para consultar las
+                  proporciones a escala en plano CAD, el rango en soles y el plazo estimado.
+                </p>
+              </motion.div>
+
+              <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 xl:gap-10">
+                {/* Left Column: Blueprint CAD + Dark Walnut Controls */}
+                <div className="min-w-0 space-y-6 lg:col-span-7">
+                  {/* Scaled SVG Blueprint Plate on #111D17 */}
+                  <div className="relative border border-[#D4B07A]/35 bg-[#111D17] shadow-[0_20px_60px_rgba(0,0,0,0.32)]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D4B07A]/20 bg-[#261810]/75 px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-2 text-[10.5px] tracking-[0.16em] text-[#F3EFE6] uppercase [font-family:var(--font-mono),monospace]">
+                        <Compass className="h-3.5 w-3.5 shrink-0 text-[#D4B07A]" />
+                        <span className="truncate">Lámina II · Plano {calculation.refCode}</span>
+                      </div>
+                      <div
+                        className="inline-flex border border-[#D4B07A]/30 bg-[#111D17]"
+                        role="group"
+                        aria-label="Vista del plano"
                       >
-                        +
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setBlueprintView('alzado')}
+                          aria-pressed={blueprintView === 'alzado'}
+                          className={`px-3 py-1.5 text-[10px] tracking-[0.16em] uppercase transition-colors [font-family:var(--font-mono),monospace] ${
+                            blueprintView === 'alzado'
+                              ? 'bg-[#D4B07A] font-semibold text-[#16261F]'
+                              : 'text-[#C9BEAA] hover:text-[#F3EFE6]'
+                          }`}
+                        >
+                          Alzado
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBlueprintView('planta')}
+                          aria-pressed={blueprintView === 'planta'}
+                          className={`border-l border-[#D4B07A]/30 px-3 py-1.5 text-[10px] tracking-[0.16em] uppercase transition-colors [font-family:var(--font-mono),monospace] ${
+                            blueprintView === 'planta'
+                              ? 'bg-[#D4B07A] font-semibold text-[#16261F]'
+                              : 'text-[#C9BEAA] hover:text-[#F3EFE6]'
+                          }`}
+                        >
+                          Planta
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-2 sm:p-3">
+                      <AnimatePresence mode="wait">
+                        <motion.div
+                          key={blueprintView}
+                          initial={{ opacity: 0.35 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0.35 }}
+                          transition={{ duration: 0.18, ease: EASE_MUSEUM }}
+                        >
+                          <FurnitureBlueprint
+                            furniture={furniture}
+                            wood={wood}
+                            finish={finish}
+                            lengthCm={lengthCm}
+                            depthCm={calculation.depthCm}
+                            view={blueprintView}
+                          />
+                        </motion.div>
+                      </AnimatePresence>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#D4B07A]/20 bg-[#261810]/65 px-4 py-2.5 text-[10.5px] [font-family:var(--font-mono),monospace]">
+                      <span className="text-[#C9BEAA]">
+                        Largo {lengthCm} · Prof. {calculation.depthCm} · Alto {furniture.heightCm} cm
+                      </span>
+                      <span className="font-medium text-[#D4B07A]">{calculation.capacity}</span>
                     </div>
                   </div>
 
-                  <input
-                    id="el-arte-length-slider"
-                    type="range"
-                    min={120}
-                    max={300}
-                    step={10}
-                    value={lengthCm}
-                    onChange={(e) => {
-                      setLengthCm(Number(e.target.value));
-                      setSpecConfirmed(null);
-                    }}
-                    className="el-arte-range"
-                  />
+                  {/* Dark Walnut Specifier Control Cabinet */}
+                  <div className="space-y-7 border border-[#D4B07A]/25 bg-[#261810] p-4 sm:p-6">
+                    {/* Step 01: Furniture Type */}
+                    <fieldset>
+                      <legend className="mb-3 flex items-center gap-2 text-[10.5px] tracking-[0.2em] text-[#F3EFE6] uppercase [font-family:var(--font-mono),monospace]">
+                        <span className="text-[#D4B07A]">01</span>
+                        <span>Tipología de mueble</span>
+                      </legend>
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {FURNITURE_TYPES.map((item) => {
+                          const active = item.id === furnitureId;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => handleSelectFurniture(item)}
+                              aria-pressed={active}
+                              className={`relative flex flex-col items-start border px-4 py-3.5 text-left transition-colors ${
+                                active
+                                  ? 'border-[#D4B07A] bg-[#16261F] text-[#F3EFE6]'
+                                  : 'border-[#D4B07A]/20 bg-[#1B110B] text-[#F3EFE6] hover:border-[#D4B07A]/45 hover:bg-[#2F1E14]'
+                              }`}
+                            >
+                              {active && (
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute inset-y-0 left-0 w-[3px] bg-[#D4B07A]"
+                                />
+                              )}
+                              <div className="flex w-full items-center justify-between gap-2">
+                                <span className="text-lg leading-tight font-medium [font-family:var(--font-cormorant),Georgia,serif]">
+                                  {item.label}
+                                </span>
+                                <span
+                                  className={`text-[10px] tracking-[0.16em] uppercase [font-family:var(--font-mono),monospace] ${
+                                    active ? 'text-[#D4B07A]' : 'text-[#C9BEAA]/75'
+                                  }`}
+                                >
+                                  {item.code}
+                                </span>
+                              </div>
+                              <span className="mt-1 text-xs leading-snug text-[#C9BEAA]">
+                                {item.subtitle}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
 
-                  <div className="mt-2.5 flex justify-between text-[10px] tracking-[0.1em] text-[#6E5A4C] [font-family:var(--font-mono),monospace]">
-                    {LENGTH_TICKS.map((tick) => (
-                      <button
-                        key={tick}
-                        type="button"
-                        onClick={() => {
-                          setLengthCm(tick);
+                    {/* Step 02: Peruvian Hardwood Species */}
+                    <fieldset className="border-t border-[#D4B07A]/18 pt-6">
+                      <legend className="mb-3 flex items-center gap-2 text-[10.5px] tracking-[0.2em] text-[#F3EFE6] uppercase [font-family:var(--font-mono),monospace]">
+                        <span className="text-[#D4B07A]">02</span>
+                        <span>Especie peruana maciza</span>
+                      </legend>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {WOOD_SPECIES.map((item) => {
+                          const active = item.id === woodId;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setWoodId(item.id);
+                                setSpecConfirmed(null);
+                              }}
+                              aria-pressed={active}
+                              className={`relative flex flex-col border p-3.5 text-left transition-colors ${
+                                active
+                                  ? 'border-[#D4B07A] bg-[#16261F]'
+                                  : 'border-[#D4B07A]/20 bg-[#1B110B] hover:border-[#D4B07A]/45 hover:bg-[#2F1E14]'
+                              }`}
+                            >
+                              {active && (
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute inset-x-0 top-0 h-[2px] bg-[#D4B07A]"
+                                />
+                              )}
+                              <WoodGrainSwatch wood={item} />
+                              <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                                <span className="text-lg font-medium text-[#F3EFE6] [font-family:var(--font-cormorant),Georgia,serif]">
+                                  {item.label}
+                                </span>
+                                <span className="text-[10.5px] text-[#C9BEAA] italic">
+                                  {item.latinName}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-xs leading-snug text-[#C9BEAA]">
+                                {item.grainNote}
+                              </p>
+                              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-[#D4B07A]/16 pt-2 text-[10px] tracking-[0.08em] text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]">
+                                <span>{item.hardness}</span>
+                                <span className="text-[#D4B07A]">{item.code}</span>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+
+                    {/* Step 03: Finish */}
+                    <fieldset className="border-t border-[#D4B07A]/18 pt-6">
+                      <legend className="mb-3 flex items-center gap-2 text-[10.5px] tracking-[0.2em] text-[#F3EFE6] uppercase [font-family:var(--font-mono),monospace]">
+                        <span className="text-[#D4B07A]">03</span>
+                        <span>Acabado artesanal</span>
+                      </legend>
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {FINISH_OPTIONS.map((item) => {
+                          const active = item.id === finishId;
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => {
+                                setFinishId(item.id);
+                                setSpecConfirmed(null);
+                              }}
+                              aria-pressed={active}
+                              className={`flex flex-col border px-4 py-3 text-left transition-colors ${
+                                active
+                                  ? 'border-[#D4B07A] bg-[#16261F]'
+                                  : 'border-[#D4B07A]/20 bg-[#1B110B] hover:border-[#D4B07A]/45'
+                              }`}
+                            >
+                              <div className="flex w-full items-center justify-between gap-2">
+                                <span className="flex items-center gap-2.5">
+                                  <span
+                                    aria-hidden="true"
+                                    className="inline-block h-3 w-3 shrink-0 border border-[#D4B07A]/55"
+                                    style={{
+                                      backgroundColor: item.tintHex,
+                                      boxShadow:
+                                        item.sheenOpacity > 0.18
+                                          ? 'inset 0 2px 3px rgba(243,239,230,0.5)'
+                                          : 'none',
+                                    }}
+                                  />
+                                  <span className="text-sm font-medium text-[#F3EFE6]">
+                                    {item.label}
+                                  </span>
+                                </span>
+                                {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#D4B07A]" />}
+                              </div>
+                              <span className="mt-1 pl-[22px] text-xs text-[#C9BEAA]">{item.note}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+
+                    {/* Step 04: Length Slider */}
+                    <div className="border-t border-[#D4B07A]/18 pt-6">
+                      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                          <label
+                            htmlFor="el-arte-length-slider"
+                            className="flex items-center gap-2 text-[10.5px] tracking-[0.2em] text-[#F3EFE6] uppercase [font-family:var(--font-mono),monospace]"
+                          >
+                            <Ruler className="h-3.5 w-3.5 text-[#D4B07A]" />
+                            <span>04 · Largo de la pieza</span>
+                          </label>
+                          <p className="mt-1 text-xs text-[#C9BEAA]">
+                            Desliza entre 120 cm y 300 cm en incrementos de 10 cm.
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLengthCm((v) => Math.max(120, v - 10));
+                              setSpecConfirmed(null);
+                            }}
+                            aria-label="Reducir largo 10 cm"
+                            className="h-8 w-8 border border-[#D4B07A]/40 bg-[#1B110B] text-sm font-medium text-[#F3EFE6] transition-colors hover:border-[#D4B07A] hover:bg-[#16261F]"
+                          >
+                            −
+                          </button>
+                          <span className="min-w-[5.5rem] text-center text-2xl leading-none font-medium tabular-nums text-[#F3EFE6] [font-family:var(--font-mono),monospace]">
+                            {lengthCm}
+                            <span className="ml-1 text-xs text-[#D4B07A]">cm</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLengthCm((v) => Math.min(300, v + 10));
+                              setSpecConfirmed(null);
+                            }}
+                            aria-label="Aumentar largo 10 cm"
+                            className="h-8 w-8 border border-[#D4B07A]/40 bg-[#1B110B] text-sm font-medium text-[#F3EFE6] transition-colors hover:border-[#D4B07A] hover:bg-[#16261F]"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+
+                      <input
+                        id="el-arte-length-slider"
+                        type="range"
+                        min={120}
+                        max={300}
+                        step={10}
+                        value={lengthCm}
+                        onChange={(e) => {
+                          setLengthCm(Number(e.target.value));
                           setSpecConfirmed(null);
                         }}
-                        className={`transition-colors hover:text-[#3B2418] ${
-                          lengthCm === tick ? 'font-semibold text-[#2F3E34]' : ''
+                        className="el-arte-brass-range"
+                      />
+
+                      <div className="mt-3 flex justify-between text-[10.5px] tracking-[0.1em] text-[#C9BEAA] [font-family:var(--font-mono),monospace]">
+                        {LENGTH_TICKS.map((tick) => (
+                          <button
+                            key={tick}
+                            type="button"
+                            onClick={() => {
+                              setLengthCm(tick);
+                              setSpecConfirmed(null);
+                            }}
+                            className={`transition-colors hover:text-[#F3EFE6] ${
+                              lengthCm === tick ? 'font-semibold text-[#D4B07A]' : ''
+                            }`}
+                          >
+                            {tick} cm
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Column: Live Dark Walnut Museum Dossier */}
+                <aside className="min-w-0 lg:sticky lg:top-24 lg:col-span-5">
+                  <div className="relative border border-[#D4B07A]/40 bg-[#261810] shadow-[0_24px_70px_rgba(0,0,0,0.38)]">
+                    <CornerBrackets />
+                    {/* Dossier header band */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D4B07A]/28 bg-[#111D17] px-5 py-3.5">
+                      <span className="text-[10.5px] tracking-[0.2em] text-[#F3EFE6] uppercase [font-family:var(--font-mono),monospace]">
+                        Ficha técnica estimada
+                      </span>
+                      <span className="text-[10.5px] tracking-[0.14em] text-[#D4B07A] [font-family:var(--font-mono),monospace]">
+                        {calculation.refCode}
+                      </span>
+                    </div>
+
+                    <div className="p-5 sm:p-6">
+                      {/* Price readout */}
+                      <p className="text-[10px] tracking-[0.2em] text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]">
+                        Inversión estimada · Lima Metropolitana
+                      </p>
+                      <p className="mt-2 text-2xl leading-[1.15] font-medium tabular-nums tracking-[-0.01em] text-[#D4B07A] [font-family:var(--font-mono),monospace] sm:text-[1.75rem]">
+                        {formatPEN(calculation.minPrice)} – {formatPEN(calculation.maxPrice)}
+                      </p>
+                      <p className="mt-2 text-xs text-[#C9BEAA]">
+                        Plazo estimado de taller:{' '}
+                        <strong className="font-semibold text-[#F3EFE6] [font-family:var(--font-mono),monospace]">
+                          {calculation.minWeeks} – {calculation.maxWeeks} semanas
+                        </strong>
+                      </p>
+
+                      {/* Structured ledger */}
+                      <dl className="mt-6 divide-y divide-[#D4B07A]/15 border-t border-b border-[#D4B07A]/22 text-sm">
+                        {[
+                          { k: 'Tipología', v: furniture.label },
+                          { k: 'Madera', v: `${wood.label} (${wood.latinName})` },
+                          { k: 'Origen', v: wood.origin },
+                          { k: 'Dureza Janka', v: wood.jankaLbf },
+                          { k: 'Acabado', v: `${finish.label} · ${finish.sheenLabel}` },
+                          {
+                            k: 'Dimensiones',
+                            v: `${lengthCm} × ${calculation.depthCm} × ${furniture.heightCm} cm`,
+                          },
+                          { k: 'Capacidad / módulos', v: calculation.capacity },
+                          { k: 'Construcción', v: furniture.structureNote },
+                        ].map((row) => (
+                          <div
+                            key={row.k}
+                            className="flex items-baseline justify-between gap-4 py-2.5"
+                          >
+                            <dt className="shrink-0 text-[10px] tracking-[0.12em] text-[#C9BEAA]/85 uppercase [font-family:var(--font-mono),monospace]">
+                              {row.k}
+                            </dt>
+                            <dd
+                              className={`text-right text-xs font-medium text-[#F3EFE6] sm:text-[12.5px] ${
+                                row.k === 'Dimensiones' || row.k === 'Dureza Janka'
+                                  ? '[font-family:var(--font-mono),monospace]'
+                                  : ''
+                              }`}
+                            >
+                              {row.v}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+
+                      {/* Wood origin note */}
+                      <div className="mt-5 border-l-2 border-[#D4B07A] bg-[#16261F]/80 px-4 py-3 text-xs leading-relaxed text-[#C9BEAA]">
+                        <span className="font-semibold text-[#F3EFE6]">Nota de madera: </span>
+                        {wood.dryingNote}. Cotización final sujeta a selección física del lote y
+                        medición en el espacio.
+                      </div>
+
+                      {/* Interactive Visit Inquiry Panel */}
+                      <AnimatePresence mode="wait">
+                        {specConfirmed ? (
+                          <motion.div
+                            key="spec-confirmed"
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8 }}
+                            transition={{ duration: 0.24, ease: EASE_MUSEUM }}
+                            className="mt-6 border border-[#D4B07A]/55 bg-[#16261F] p-4 text-[#F3EFE6]"
+                          >
+                            <div className="flex items-center gap-2 text-[10.5px] tracking-[0.18em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                              <Check className="h-4 w-4 shrink-0" />
+                              <span>Solicitud registrada</span>
+                            </div>
+                            <p className="mt-2 text-lg font-medium [font-family:var(--font-cormorant),Georgia,serif]">
+                              Gracias, {specConfirmed.name}. Folio{' '}
+                              <span className="[font-family:var(--font-mono),monospace] text-sm text-[#D4B07A]">
+                                {specConfirmed.folio}
+                              </span>
+                            </p>
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#C9BEAA]">
+                              {specConfirmed.summary}
+                            </p>
+                            <p className="mt-2 text-xs text-[#D4B07A]">
+                              Coordinación prevista para {specConfirmed.district} vía{' '}
+                              {specConfirmed.contact}.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSpecConfirmed(null);
+                                setSpecFormOpen(false);
+                              }}
+                              className="mt-4 border-b border-[#D4B07A] pb-0.5 text-[10.5px] tracking-[0.16em] text-[#F3EFE6] uppercase transition-colors hover:text-[#D4B07A]"
+                            >
+                              Ajustar configuración
+                            </button>
+                          </motion.div>
+                        ) : specFormOpen ? (
+                          <motion.form
+                            key="spec-form"
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -8 }}
+                            transition={{ duration: 0.24, ease: EASE_MUSEUM }}
+                            onSubmit={handleSpecSubmit}
+                            className="mt-6 space-y-3 border-t border-[#D4B07A]/20 pt-5"
+                          >
+                            <p className="text-[10.5px] font-medium tracking-[0.18em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                              Coordinar visita técnica · {calculation.refCode}
+                            </p>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              <div>
+                                <label
+                                  htmlFor="spec-name"
+                                  className="mb-1 block text-[11px] text-[#C9BEAA]"
+                                >
+                                  Nombre completo *
+                                </label>
+                                <input
+                                  id="spec-name"
+                                  type="text"
+                                  value={specName}
+                                  onChange={(e) => setSpecName(e.target.value)}
+                                  placeholder="Ej. Claudia Mendoza"
+                                  className="w-full border border-[#D4B07A]/30 bg-[#111D17] px-3 py-2 text-sm text-[#F3EFE6] placeholder:text-[#C9BEAA]/45 focus:border-[#D4B07A] focus:outline-none"
+                                />
+                              </div>
+                              <div>
+                                <label
+                                  htmlFor="spec-contact"
+                                  className="mb-1 block text-[11px] text-[#C9BEAA]"
+                                >
+                                  Teléfono o correo *
+                                </label>
+                                <input
+                                  id="spec-contact"
+                                  type="text"
+                                  value={specContact}
+                                  onChange={(e) => setSpecContact(e.target.value)}
+                                  placeholder="999 000 000 / correo"
+                                  className="w-full border border-[#D4B07A]/30 bg-[#111D17] px-3 py-2 text-sm text-[#F3EFE6] placeholder:text-[#C9BEAA]/45 focus:border-[#D4B07A] focus:outline-none"
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label
+                                htmlFor="spec-district"
+                                className="mb-1 block text-[11px] text-[#C9BEAA]"
+                              >
+                                Distrito
+                              </label>
+                              <select
+                                id="spec-district"
+                                value={specDistrict}
+                                onChange={(e) => setSpecDistrict(e.target.value)}
+                                className="w-full border border-[#D4B07A]/30 bg-[#111D17] px-3 py-2 text-sm text-[#F3EFE6] focus:border-[#D4B07A] focus:outline-none"
+                              >
+                                {LIMA_DISTRICTS.map((dist) => (
+                                  <option key={dist} value={dist} className="bg-[#111D17]">
+                                    {dist}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div>
+                              <label
+                                htmlFor="spec-note"
+                                className="mb-1 block text-[11px] text-[#C9BEAA]"
+                              >
+                                Detalles del espacio (opcional)
+                              </label>
+                              <textarea
+                                id="spec-note"
+                                rows={2}
+                                value={specNote}
+                                onChange={(e) => setSpecNote(e.target.value)}
+                                placeholder="Acceso por ascensor, piso, tono de madera existente…"
+                                className="w-full border border-[#D4B07A]/30 bg-[#111D17] px-3 py-2 text-sm text-[#F3EFE6] placeholder:text-[#C9BEAA]/45 focus:border-[#D4B07A] focus:outline-none"
+                              />
+                            </div>
+                            {specError && (
+                              <p role="alert" className="text-xs font-medium text-[#EAB69C]">
+                                {specError}
+                              </p>
+                            )}
+                            <div className="flex flex-wrap items-center gap-3 pt-1">
+                              <button
+                                type="submit"
+                                className="inline-flex flex-1 items-center justify-center gap-2 bg-[#D4B07A] px-4 py-3 text-[11px] font-semibold tracking-[0.16em] text-[#16261F] uppercase transition-colors hover:bg-[#E4C89B]"
+                              >
+                                <span>Confirmar solicitud</span>
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSpecFormOpen(false);
+                                  setSpecError('');
+                                }}
+                                className="border border-[#D4B07A]/35 px-4 py-3 text-[11px] tracking-[0.14em] text-[#C9BEAA] uppercase transition-colors hover:border-[#D4B07A] hover:text-[#F3EFE6]"
+                              >
+                                Cerrar
+                              </button>
+                            </div>
+                          </motion.form>
+                        ) : (
+                          <motion.button
+                            key="spec-cta"
+                            type="button"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            onClick={() => setSpecFormOpen(true)}
+                            className="mt-6 flex w-full items-center justify-center gap-2.5 bg-[#D4B07A] px-5 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#16261F] uppercase transition-colors hover:bg-[#E4C89B]"
+                          >
+                            <span>Solicitar visita técnica</span>
+                            <ArrowRight className="h-4 w-4" />
+                          </motion.button>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </section>
+
+          {/* 4. INTERACTIVE RESTORATION BEFORE / AFTER SLIDER (DARK WALNUT GALLERY) */}
+          <section
+            id="restauracion"
+            className="border-b border-[#D4B07A]/25 bg-[#1B110B] px-4 py-16 sm:px-8 sm:py-22 lg:px-10 lg:py-24"
+          >
+            <div className="mx-auto max-w-6xl">
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.6, ease: EASE_MUSEUM }}
+                className="mb-10 flex flex-col justify-between gap-4 border-b border-[#D4B07A]/25 pb-6 md:flex-row md:items-end"
+              >
+                <div className="max-w-xl">
+                  <p className="text-[10.5px] tracking-[0.24em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                    III · Restauración patrimonial
+                  </p>
+                  <h2 className="mt-2.5 text-3xl leading-[1.06] font-normal text-[#F3EFE6] [font-family:var(--font-cormorant),Georgia,serif] sm:text-4xl lg:text-5xl">
+                    Recuperamos la integridad de cada ensamble
+                  </h2>
+                </div>
+                <p className="max-w-md text-sm leading-relaxed text-[#C9BEAA]">
+                  Desliza el divisor vertical sobre este estudio de sillón de estilo colonial en
+                  cedro peruano (c. 1938) para comparar el estado de ingreso frente al acabado final
+                  de taller.
+                </p>
+              </motion.div>
+
+              {/* Museum comparison frame in dark walnut & brass */}
+              <div className="relative border border-[#D4B07A]/35 bg-[#261810] p-2.5 shadow-[0_26px_75px_rgba(0,0,0,0.45)] sm:p-5">
+                <CornerBrackets />
+                <div
+                  ref={stageRef}
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  className="relative aspect-[16/10] w-full cursor-ew-resize touch-pan-y overflow-hidden border border-[#D4B07A]/35 select-none sm:aspect-[16/9]"
+                >
+                  {/* BEFORE base layer */}
+                  <div className="absolute inset-0">
+                    <CedarArmchairPanel mode="before" />
+                  </div>
+
+                  {/* AFTER clipped overlay */}
+                  <div
+                    className="absolute inset-0"
+                    style={{ clipPath: `inset(0 0 0 ${restorePercent}%)` }}
+                  >
+                    <CedarArmchairPanel mode="after" />
+                  </div>
+
+                  {/* Corner archival labels */}
+                  <div
+                    className={`pointer-events-none absolute top-3 left-3 border border-[#D4B07A]/45 bg-[#261810]/92 px-2.5 py-1 text-[9.5px] tracking-[0.14em] text-[#F3EFE6] uppercase backdrop-blur-sm transition-opacity [font-family:var(--font-mono),monospace] sm:top-5 sm:left-5 sm:text-[10px] ${
+                      restorePercent < 14 ? 'opacity-0' : 'opacity-100'
+                    }`}
+                  >
+                    ANTES · Ingreso
+                  </div>
+                  <div
+                    className={`pointer-events-none absolute top-3 right-3 border border-[#D4B07A]/55 bg-[#16261F]/92 px-2.5 py-1 text-[9.5px] tracking-[0.14em] text-[#D4B07A] uppercase backdrop-blur-sm transition-opacity [font-family:var(--font-mono),monospace] sm:top-5 sm:right-5 sm:text-[10px] ${
+                      restorePercent > 86 ? 'opacity-0' : 'opacity-100'
+                    }`}
+                  >
+                    DESPUÉS · Restaurado
+                  </div>
+
+                  {/* Vertical brass divider & medallion handle */}
+                  <div
+                    className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-[#D4B07A] shadow-[0_0_14px_rgba(0,0,0,0.65)]"
+                    style={{ left: `${restorePercent}%` }}
+                  >
+                    <div className="absolute top-1/2 left-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-[#D4B07A] bg-[#16261F] text-[#D4B07A] shadow-[0_8px_24px_rgba(0,0,0,0.55)]">
+                      <MoveHorizontal className="h-4 w-4" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Accessible range bar & quick jumps */}
+                <div className="mt-4 flex flex-col gap-3 border-t border-[#D4B07A]/20 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-1 items-center gap-3">
+                    <label
+                      htmlFor="el-arte-restore-range"
+                      className="shrink-0 text-[10px] tracking-[0.16em] text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]"
+                    >
+                      Divisor
+                    </label>
+                    <input
+                      id="el-arte-restore-range"
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={restorePercent}
+                      onChange={(e) => setRestorePercent(Number(e.target.value))}
+                      aria-label="Porcentaje de comparación entre estado antes y después de la restauración"
+                      className="el-arte-brass-range max-w-sm"
+                    />
+                    <span className="w-11 shrink-0 text-right text-[11px] font-medium tabular-nums text-[#D4B07A] [font-family:var(--font-mono),monospace]">
+                      {restorePercent}%
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { label: 'Ver antes', val: 100 },
+                      { label: '50 / 50', val: 50 },
+                      { label: 'Ver después', val: 0 },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setRestorePercent(preset.val)}
+                        aria-pressed={restorePercent === preset.val}
+                        className={`border px-3 py-1.5 text-[10px] tracking-[0.14em] uppercase transition-colors [font-family:var(--font-mono),monospace] ${
+                          restorePercent === preset.val
+                            ? 'border-[#D4B07A] bg-[#D4B07A] font-semibold text-[#16261F]'
+                            : 'border-[#D4B07A]/28 bg-[#16261F]/60 text-[#C9BEAA] hover:border-[#D4B07A] hover:text-[#F3EFE6]'
                         }`}
                       >
-                        {tick} cm
+                        {preset.label}
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
 
-              {/* Right Column: Live Specification Dossier Card */}
-              <aside className="min-w-0 lg:sticky lg:top-24 lg:col-span-5">
-                <div className="border border-[#3B2418]/28 bg-[#F3EFE6]">
-                  {/* Dossier header band */}
-                  <div className="flex items-center justify-between gap-3 bg-[#2F3E34] px-5 py-3.5 text-[#F3EFE6]">
-                    <span className="text-[11px] tracking-[0.2em] uppercase [font-family:var(--font-mono),monospace]">
-                      Ficha técnica estimada
-                    </span>
-                    <span className="text-[11px] tracking-[0.12em] text-[#DFC49C] [font-family:var(--font-mono),monospace]">
-                      {calculation.refCode}
-                    </span>
-                  </div>
+              {/* Museum Before / After comparison ledger */}
+              <div className="mt-6 grid grid-cols-1 gap-px border border-[#D4B07A]/25 bg-[#D4B07A]/25 md:grid-cols-2">
+                <div className="bg-[#261810] p-5 sm:p-6">
+                  <p className="text-[10.5px] tracking-[0.18em] text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]">
+                    ANTES · Diagnóstico de ingreso
+                  </p>
+                  <p className="mt-2 text-xl font-normal text-[#F3EFE6] [font-family:var(--font-cormorant),Georgia,serif]">
+                    Barniz envejecido, junta suelta, pátina opaca
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#C9BEAA]">
+                    Goma laca oxidada y quebradiza, fisura longitudinal en el copete tallado,
+                    espiga delantera izquierda fatigada y rejilla de asiento vencida por humedad.
+                  </p>
+                </div>
+                <div className="bg-[#16261F] p-5 sm:p-6">
+                  <p className="text-[10.5px] tracking-[0.18em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                    DESPUÉS · Intervención reversible
+                  </p>
+                  <p className="mt-2 text-xl font-normal text-[#F3EFE6] [font-family:var(--font-cormorant),Georgia,serif]">
+                    Decapado manual, ensamble de cola de milano, aceite de linaza
+                  </p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#C9BEAA]">
+                    Limpieza sin lijadoras abrasivas, llave de nogal en la fisura del respaldo,
+                    clavijas nuevas ajustadas, esterilla tejida tensada y aceite de linaza frotado.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
 
-                  <div className="p-5 sm:p-6">
-                    {/* Price readout */}
-                    <p className="text-[10px] tracking-[0.18em] text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                      Inversión estimada (Lima Metropolitana)
-                    </p>
-                    <p className="mt-1.5 text-[2.15rem] leading-[1.08] font-semibold tracking-[-0.01em] text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif] sm:text-[2.45rem]">
-                      {formatPEN(calculation.minPrice)} – {formatPEN(calculation.maxPrice)}
-                    </p>
-                    <p className="mt-2 text-xs text-[#5C4334]">
-                      Plazo estimado de taller:{' '}
-                      <strong className="font-semibold text-[#2F3E34]">
-                        {calculation.minWeeks} – {calculation.maxWeeks} semanas
-                      </strong>
-                    </p>
+          {/* 5. WORKSHOP PROCESS, GUARANTEE & DIRECT VISIT INQUIRY */}
+          <section
+            id="proceso"
+            className="border-b border-[#D4B07A]/25 bg-[#16261F] px-4 py-16 sm:px-8 sm:py-22 lg:px-10 lg:py-24"
+          >
+            <div className="mx-auto max-w-7xl">
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.6, ease: EASE_MUSEUM }}
+                className="mb-10 max-w-2xl"
+              >
+                <p className="text-[10.5px] tracking-[0.24em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                  IV · Oficio &amp; garantía
+                </p>
+                <h2 className="mt-2.5 text-3xl leading-[1.06] font-normal text-[#F3EFE6] [font-family:var(--font-cormorant),Georgia,serif] sm:text-4xl lg:text-5xl">
+                  Cuatro etapas en nuestro taller
+                </h2>
+              </motion.div>
 
-                    {/* Structured ledger */}
-                    <dl className="mt-6 divide-y divide-[#3B2418]/14 border-t border-b border-[#3B2418]/18 text-sm">
-                      {[
-                        { k: 'Tipología', v: furniture.label },
-                        { k: 'Madera', v: `${wood.label} (${wood.latinName})` },
-                        { k: 'Origen', v: wood.origin },
-                        { k: 'Dureza Janka', v: wood.jankaLbf },
-                        { k: 'Acabado', v: `${finish.label} · ${finish.sheenLabel}` },
-                        {
-                          k: 'Dimensiones',
-                          v: `${lengthCm} × ${calculation.depthCm} × ${furniture.heightCm} cm`,
-                        },
-                        { k: 'Capacidad / módulos', v: calculation.capacity },
-                        { k: 'Construcción', v: furniture.structureNote },
-                      ].map((row) => (
-                        <div key={row.k} className="flex items-baseline justify-between gap-4 py-2.5">
-                          <dt className="shrink-0 text-[11px] tracking-[0.1em] text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                            {row.k}
-                          </dt>
-                          <dd className="text-right text-xs font-medium text-[#3B2418] sm:text-[13px]">
-                            {row.v}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-
-                    {/* Wood origin note */}
-                    <div className="mt-5 border-l-2 border-[#9C6B3B] bg-[#EAE4D6]/85 px-4 py-3 text-xs leading-relaxed text-[#5C4334]">
-                      <span className="font-semibold text-[#3B2418]">Nota de madera: </span>
-                      {wood.dryingNote}. Cotización final sujeta a selección física del lote y
-                      medición en el espacio.
+              {/* Four gallery process stages */}
+              <ol className="grid grid-cols-1 border-t border-b border-[#D4B07A]/28 bg-[#111D17]/55 md:grid-cols-2 lg:grid-cols-4">
+                {WORKSHOP_STEPS.map((step, idx) => (
+                  <motion.li
+                    key={step.num}
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.5, delay: idx * 0.06, ease: EASE_MUSEUM }}
+                    className={`flex flex-col justify-between p-6 ${
+                      idx > 0 ? 'border-t border-[#D4B07A]/18 md:border-t-0' : ''
+                    } ${idx % 2 === 1 ? 'md:border-l md:border-[#D4B07A]/18' : ''} ${
+                      idx >= 2 ? 'md:border-t md:border-[#D4B07A]/18 lg:border-t-0' : ''
+                    } ${idx > 0 ? 'lg:border-l lg:border-[#D4B07A]/18' : ''}`}
+                  >
+                    <div>
+                      <div className="flex items-baseline justify-between">
+                        <span className="text-4xl leading-none font-normal text-[#D4B07A] [font-family:var(--font-cormorant),Georgia,serif]">
+                          {step.roman}
+                        </span>
+                        <span className="text-[10px] tracking-[0.18em] text-[#C9BEAA]/75 [font-family:var(--font-mono),monospace]">
+                          {step.num}
+                        </span>
+                      </div>
+                      <h3 className="mt-4 text-2xl font-normal text-[#F3EFE6] [font-family:var(--font-cormorant),Georgia,serif]">
+                        {step.title}
+                      </h3>
+                      <p className="mt-2.5 text-sm leading-relaxed text-[#C9BEAA]">{step.detail}</p>
                     </div>
+                    <p className="mt-6 border-t border-[#D4B07A]/16 pt-3 text-[10px] tracking-[0.14em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                      {step.meta}
+                    </p>
+                  </motion.li>
+                ))}
+              </ol>
 
-                    {/* Interactive Visit Inquiry Panel */}
-                    {specConfirmed ? (
-                      <div className="mt-6 border border-[#2F3E34] bg-[#2F3E34] p-4 text-[#F3EFE6]">
-                        <div className="flex items-center gap-2 text-[11px] tracking-[0.16em] text-[#DFC49C] uppercase [font-family:var(--font-mono),monospace]">
+              {/* Guarantee & Direct Visit Inquiry Chamber */}
+              <div className="relative mt-14 grid grid-cols-1 gap-8 border border-[#D4B07A]/32 bg-[#261810] p-5 shadow-[0_24px_70px_rgba(0,0,0,0.34)] sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10">
+                <CornerBrackets />
+                <div className="min-w-0 lg:col-span-5">
+                  <div className="flex items-center gap-2 text-[10.5px] tracking-[0.2em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                    <ShieldCheck className="h-4 w-4 shrink-0" />
+                    <span>Garantía estructural de 15 años</span>
+                  </div>
+                  <h3 className="mt-3 text-3xl leading-[1.08] font-normal text-[#F3EFE6] [font-family:var(--font-cormorant),Georgia,serif] sm:text-[2.25rem]">
+                    Agenda una visita al taller o revisión técnica
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-[#C9BEAA]">
+                    Atendemos proyectos residenciales, estudios de arquitectura y restauración de
+                    piezas heredadas. Revisamos muestras reales de madera en Jr. Santa Rosa,
+                    Barranco, y coordinamos la toma de medidas en obra o a domicilio.
+                  </p>
+
+                  <dl className="mt-6 space-y-3 border-t border-[#D4B07A]/20 pt-5 text-xs">
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <dt className="text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]">
+                        Estudio &amp; salón
+                      </dt>
+                      <dd className="font-medium text-[#F3EFE6]">Jr. Santa Rosa, Barranco</dd>
+                    </div>
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <dt className="text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]">
+                        Planta de obra
+                      </dt>
+                      <dd className="font-medium text-[#F3EFE6]">Villa El Salvador, Lima</dd>
+                    </div>
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <dt className="text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]">
+                        Atención
+                      </dt>
+                      <dd className="font-medium text-[#D4B07A] [font-family:var(--font-mono),monospace]">
+                        Mar – Sáb · 09:30 – 18:30
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="min-w-0 lg:col-span-7">
+                  <AnimatePresence mode="wait">
+                    {visitConfirmed ? (
+                      <motion.div
+                        key="visit-confirmed"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        transition={{ duration: 0.26, ease: EASE_MUSEUM }}
+                        className="flex h-full flex-col justify-center border border-[#D4B07A]/50 bg-[#16261F] p-6 text-[#F3EFE6] sm:p-8"
+                      >
+                        <div className="flex items-center gap-2 text-[10.5px] tracking-[0.2em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
                           <Check className="h-4 w-4 shrink-0" />
-                          <span>Solicitud registrada</span>
+                          <span>Visita registrada en agenda</span>
                         </div>
-                        <p className="mt-2 text-lg font-medium [font-family:var(--font-cormorant),Georgia,serif]">
-                          Gracias, {specConfirmed.name}. Folio {specConfirmed.folio}
+                        <h4 className="mt-3 text-3xl font-normal [font-family:var(--font-cormorant),Georgia,serif]">
+                          Gracias, {visitConfirmed.name}
+                        </h4>
+                        <p className="mt-2 text-sm leading-relaxed text-[#C9BEAA]">
+                          Tu solicitud de{' '}
+                          <strong className="text-[#F3EFE6]">{visitConfirmed.service}</strong> en{' '}
+                          <strong className="text-[#F3EFE6]">{visitConfirmed.district}</strong> quedó
+                          registrada con el folio{' '}
+                          <span className="[font-family:var(--font-mono),monospace] text-[#D4B07A]">
+                            {visitConfirmed.folio}
+                          </span>
+                          . Nos comunicaremos vía {visitConfirmed.contact} para confirmar día y hora.
                         </p>
-                        <p className="mt-1.5 text-xs leading-relaxed text-[#E5DFD2]">
-                          {specConfirmed.summary}
-                        </p>
-                        <p className="mt-2 text-xs text-[#DFC49C]">
-                          Coordinación prevista para {specConfirmed.district} vía{' '}
-                          {specConfirmed.contact}.
-                        </p>
+                        {visitConfirmed.note && (
+                          <p className="mt-3 border-l border-[#D4B07A]/55 pl-3 text-xs text-[#D4B07A] italic">
+                            “{visitConfirmed.note}”
+                          </p>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
-                            setSpecConfirmed(null);
-                            setSpecFormOpen(false);
+                            setVisitConfirmed(null);
+                            setVisitNote('');
                           }}
-                          className="mt-4 border-b border-[#DFC49C] pb-0.5 text-[11px] tracking-[0.14em] text-[#F3EFE6] uppercase"
+                          className="mt-6 self-start border-b border-[#D4B07A] pb-0.5 text-[10.5px] tracking-[0.16em] text-[#F3EFE6] uppercase transition-colors hover:text-[#D4B07A]"
                         >
-                          Ajustar configuración
+                          Enviar otra consulta
                         </button>
-                      </div>
-                    ) : specFormOpen ? (
-                      <form onSubmit={handleSpecSubmit} className="mt-6 space-y-3 border-t border-[#3B2418]/18 pt-5">
-                        <p className="text-[11px] font-medium tracking-[0.16em] text-[#2F3E34] uppercase [font-family:var(--font-mono),monospace]">
-                          Coordinar visita técnica · {calculation.refCode}
-                        </p>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      </motion.div>
+                    ) : (
+                      <motion.form
+                        key="visit-form"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.22 }}
+                        onSubmit={handleVisitSubmit}
+                        className="space-y-4 border border-[#D4B07A]/22 bg-[#16261F]/80 p-4 sm:p-6"
+                      >
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                           <div>
                             <label
-                              htmlFor="spec-name"
-                              className="mb-1 block text-[11px] text-[#5C4334]"
+                              htmlFor="visit-name"
+                              className="mb-1.5 block text-[10px] tracking-[0.16em] text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]"
                             >
                               Nombre completo *
                             </label>
                             <input
-                              id="spec-name"
+                              id="visit-name"
                               type="text"
-                              value={specName}
-                              onChange={(e) => setSpecName(e.target.value)}
-                              placeholder="Ej. Claudia Mendoza"
-                              className="w-full border border-[#3B2418]/28 bg-[#FAF7F1] px-3 py-2 text-sm text-[#3B2418] placeholder:text-[#8E7B6D] focus:border-[#2F3E34] focus:outline-none"
+                              value={visitName}
+                              onChange={(e) => setVisitName(e.target.value)}
+                              placeholder="Tu nombre"
+                              className="w-full border border-[#D4B07A]/30 bg-[#111D17] px-3.5 py-2.5 text-sm text-[#F3EFE6] placeholder:text-[#C9BEAA]/45 focus:border-[#D4B07A] focus:outline-none"
                             />
                           </div>
                           <div>
                             <label
-                              htmlFor="spec-contact"
-                              className="mb-1 block text-[11px] text-[#5C4334]"
+                              htmlFor="visit-contact"
+                              className="mb-1.5 block text-[10px] tracking-[0.16em] text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]"
                             >
-                              Teléfono o correo *
+                              WhatsApp o correo *
                             </label>
                             <input
-                              id="spec-contact"
+                              id="visit-contact"
                               type="text"
-                              value={specContact}
-                              onChange={(e) => setSpecContact(e.target.value)}
-                              placeholder="999 000 000 / correo"
-                              className="w-full border border-[#3B2418]/28 bg-[#FAF7F1] px-3 py-2 text-sm text-[#3B2418] placeholder:text-[#8E7B6D] focus:border-[#2F3E34] focus:outline-none"
+                              value={visitContact}
+                              onChange={(e) => setVisitContact(e.target.value)}
+                              placeholder="+51 999 000 000"
+                              className="w-full border border-[#D4B07A]/30 bg-[#111D17] px-3.5 py-2.5 text-sm text-[#F3EFE6] placeholder:text-[#C9BEAA]/45 focus:border-[#D4B07A] focus:outline-none"
                             />
                           </div>
                         </div>
-                        <div>
-                          <label
-                            htmlFor="spec-district"
-                            className="mb-1 block text-[11px] text-[#5C4334]"
-                          >
-                            Distrito
-                          </label>
-                          <select
-                            id="spec-district"
-                            value={specDistrict}
-                            onChange={(e) => setSpecDistrict(e.target.value)}
-                            className="w-full border border-[#3B2418]/28 bg-[#FAF7F1] px-3 py-2 text-sm text-[#3B2418] focus:border-[#2F3E34] focus:outline-none"
-                          >
-                            {LIMA_DISTRICTS.map((dist) => (
-                              <option key={dist} value={dist}>
-                                {dist}
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div>
+                            <label
+                              htmlFor="visit-service"
+                              className="mb-1.5 block text-[10px] tracking-[0.16em] text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]"
+                            >
+                              Tipo de consulta
+                            </label>
+                            <select
+                              id="visit-service"
+                              value={visitService}
+                              onChange={(e) => setVisitService(e.target.value)}
+                              className="w-full border border-[#D4B07A]/30 bg-[#111D17] px-3.5 py-2.5 text-sm text-[#F3EFE6] focus:border-[#D4B07A] focus:outline-none"
+                            >
+                              <option value="Mueble a medida" className="bg-[#111D17]">
+                                Mueble a medida
                               </option>
-                            ))}
-                          </select>
+                              <option value="Restauración patrimonial" className="bg-[#111D17]">
+                                Restauración patrimonial
+                              </option>
+                              <option value="Visita al taller" className="bg-[#111D17]">
+                                Visita al taller en Barranco
+                              </option>
+                            </select>
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="visit-district"
+                              className="mb-1.5 block text-[10px] tracking-[0.16em] text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]"
+                            >
+                              Distrito
+                            </label>
+                            <select
+                              id="visit-district"
+                              value={visitDistrict}
+                              onChange={(e) => setVisitDistrict(e.target.value)}
+                              className="w-full border border-[#D4B07A]/30 bg-[#111D17] px-3.5 py-2.5 text-sm text-[#F3EFE6] focus:border-[#D4B07A] focus:outline-none"
+                            >
+                              {LIMA_DISTRICTS.map((dist) => (
+                                <option key={dist} value={dist} className="bg-[#111D17]">
+                                  {dist}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
                         </div>
+
                         <div>
                           <label
-                            htmlFor="spec-note"
-                            className="mb-1 block text-[11px] text-[#5C4334]"
+                            htmlFor="visit-note"
+                            className="mb-1.5 block text-[10px] tracking-[0.16em] text-[#C9BEAA] uppercase [font-family:var(--font-mono),monospace]"
                           >
-                            Detalles del espacio (opcional)
+                            Breve nota sobre la pieza o espacio
                           </label>
                           <textarea
-                            id="spec-note"
-                            rows={2}
-                            value={specNote}
-                            onChange={(e) => setSpecNote(e.target.value)}
-                            placeholder="Acceso por ascensor, piso, tono de madera existente…"
-                            className="w-full border border-[#3B2418]/28 bg-[#FAF7F1] px-3 py-2 text-sm text-[#3B2418] placeholder:text-[#8E7B6D] focus:border-[#2F3E34] focus:outline-none"
+                            id="visit-note"
+                            rows={3}
+                            value={visitNote}
+                            onChange={(e) => setVisitNote(e.target.value)}
+                            placeholder="Ej. Comedor en nogal para 8 personas, o restauración de credenza heredada de los años 50…"
+                            className="w-full border border-[#D4B07A]/30 bg-[#111D17] px-3.5 py-2.5 text-sm text-[#F3EFE6] placeholder:text-[#C9BEAA]/45 focus:border-[#D4B07A] focus:outline-none"
                           />
                         </div>
-                        {specError && (
-                          <p role="alert" className="text-xs font-medium text-[#7B2E1E]">
-                            {specError}
+
+                        {visitError && (
+                          <p role="alert" className="text-xs font-medium text-[#EAB69C]">
+                            {visitError}
                           </p>
                         )}
-                        <div className="flex flex-wrap items-center gap-3 pt-1">
-                          <button
-                            type="submit"
-                            className="inline-flex flex-1 items-center justify-center gap-2 bg-[#2F3E34] px-4 py-3 text-xs font-medium tracking-[0.15em] text-[#F3EFE6] uppercase transition-colors hover:bg-[#3B2418]"
-                          >
-                            Confirmar solicitud
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSpecFormOpen(false);
-                              setSpecError('');
-                            }}
-                            className="border border-[#3B2418]/25 px-4 py-3 text-xs tracking-[0.12em] text-[#5C4334] uppercase hover:bg-[#EAE4D6]"
-                          >
-                            Cerrar
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setSpecFormOpen(true)}
-                        className="mt-6 flex w-full items-center justify-center gap-2.5 bg-[#2F3E34] px-5 py-3.5 text-xs font-medium tracking-[0.16em] text-[#F3EFE6] uppercase transition-colors hover:bg-[#3B2418]"
-                      >
-                        Solicitar visita técnica
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
+
+                        <button
+                          type="submit"
+                          className="inline-flex w-full items-center justify-center gap-2.5 bg-[#D4B07A] px-6 py-3.5 text-[11px] font-semibold tracking-[0.18em] text-[#16261F] uppercase transition-colors hover:bg-[#E4C89B] sm:w-auto sm:px-8"
+                        >
+                          <span>Solicitar visita al taller</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </motion.form>
                     )}
-                  </div>
-                </div>
-              </aside>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. INTERACTIVE RESTORATION BEFORE / AFTER SLIDER */}
-        <section
-          id="restauracion"
-          className="border-b border-[#3B2418]/18 bg-[#EAE4D6]/55 px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
-        >
-          <div className="mx-auto max-w-6xl">
-            <div className="mb-10 flex flex-col justify-between gap-4 border-b border-[#3B2418]/20 pb-6 md:flex-row md:items-end">
-              <div className="max-w-xl">
-                <p className="text-[11px] tracking-[0.2em] text-[#9C6B3B] uppercase [font-family:var(--font-mono),monospace]">
-                  Sección III · Restauración patrimonial
-                </p>
-                <h2 className="mt-2 text-3xl leading-[1.08] font-medium text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif] sm:text-4xl lg:text-5xl">
-                  Recuperamos la integridad de cada ensamble
-                </h2>
-              </div>
-              <p className="max-w-md text-sm leading-relaxed text-[#5C4334]">
-                Desliza el divisor vertical sobre este estudio de sillón de estilo colonial en cedro peruano
-                (c. 1938) para comparar el estado de ingreso frente al acabado final de taller.
-              </p>
-            </div>
-
-            {/* Interactive comparison frame */}
-            <div className="border border-[#3B2418]/25 bg-[#F3EFE6] p-2.5 sm:p-4">
-              <div
-                ref={stageRef}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={handlePointerUp}
-                className="relative aspect-[16/10] w-full cursor-ew-resize overflow-hidden border border-[#3B2418]/20 select-none touch-pan-y sm:aspect-[16/9]"
-              >
-                {/* BEFORE base layer */}
-                <div className="absolute inset-0">
-                  <CedarArmchairPanel mode="before" />
-                </div>
-
-                {/* AFTER clipped overlay */}
-                <div
-                  className="absolute inset-0"
-                  style={{ clipPath: `inset(0 0 0 ${restorePercent}%)` }}
-                >
-                  <CedarArmchairPanel mode="after" />
-                </div>
-
-                {/* Corner archival labels */}
-                <div
-                  className={`pointer-events-none absolute top-3 left-3 border border-[#3B2418]/30 bg-[#F3EFE6]/92 px-2.5 py-1 text-[10px] tracking-[0.14em] text-[#3B2418] uppercase transition-opacity [font-family:var(--font-mono),monospace] sm:top-4 sm:left-4 ${
-                    restorePercent < 12 ? 'opacity-0' : 'opacity-100'
-                  }`}
-                >
-                  ANTES · Ingreso
-                </div>
-                <div
-                  className={`pointer-events-none absolute top-3 right-3 border border-[#2F3E34]/40 bg-[#2F3E34]/92 px-2.5 py-1 text-[10px] tracking-[0.14em] text-[#F3EFE6] uppercase transition-opacity [font-family:var(--font-mono),monospace] sm:top-4 sm:right-4 ${
-                    restorePercent > 88 ? 'opacity-0' : 'opacity-100'
-                  }`}
-                >
-                  DESPUÉS · Restaurado
-                </div>
-
-                {/* Vertical divider & handle */}
-                <div
-                  className="pointer-events-none absolute inset-y-0 w-[2px] -translate-x-1/2 bg-[#F3EFE6] shadow-[0_0_0_1px_rgba(59,36,24,0.45)]"
-                  style={{ left: `${restorePercent}%` }}
-                >
-                  <div className="absolute top-1/2 left-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center border border-[#9C6B3B] bg-[#3B2418] text-[#F3EFE6]">
-                    <MoveHorizontal className="h-4 w-4" />
-                  </div>
-                </div>
-              </div>
-
-              {/* Accessible range bar & quick jumps */}
-              <div className="mt-4 flex flex-col gap-3 border-t border-[#3B2418]/14 pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex flex-1 items-center gap-3">
-                  <label
-                    htmlFor="el-arte-restore-range"
-                    className="shrink-0 text-[10px] tracking-[0.14em] text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]"
-                  >
-                    Divisor
-                  </label>
-                  <input
-                    id="el-arte-restore-range"
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={restorePercent}
-                    onChange={(e) => setRestorePercent(Number(e.target.value))}
-                    aria-label="Porcentaje de comparación entre estado antes y después de la restauración"
-                    className="el-arte-range max-w-sm"
-                  />
-                  <span className="w-10 shrink-0 text-right text-[11px] font-medium text-[#3B2418] [font-family:var(--font-mono),monospace]">
-                    {restorePercent}%
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {[
-                    { label: 'Ver antes', val: 100 },
-                    { label: '50 / 50', val: 50 },
-                    { label: 'Ver después', val: 0 },
-                  ].map((preset) => (
-                    <button
-                      key={preset.label}
-                      type="button"
-                      onClick={() => setRestorePercent(preset.val)}
-                      className={`border px-2.5 py-1 text-[10px] tracking-[0.12em] uppercase transition-colors [font-family:var(--font-mono),monospace] ${
-                        restorePercent === preset.val
-                          ? 'border-[#2F3E34] bg-[#2F3E34] text-[#F3EFE6]'
-                          : 'border-[#3B2418]/22 text-[#5C4334] hover:bg-[#EAE4D6]'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
+                  </AnimatePresence>
                 </div>
               </div>
             </div>
+          </section>
+        </main>
 
-            {/* Monograph Before / After comparison ledger */}
-            <div className="mt-6 grid grid-cols-1 gap-px border border-[#3B2418]/20 bg-[#3B2418]/20 md:grid-cols-2">
-              <div className="bg-[#F3EFE6] p-5 sm:p-6">
-                <p className="text-[11px] tracking-[0.18em] text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                  ANTES · Diagnóstico de ingreso
-                </p>
-                <p className="mt-2 text-lg font-medium text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif]">
-                  Barniz envejecido, junta suelta, pátina opaca
-                </p>
-                <p className="mt-2 text-xs leading-relaxed text-[#5C4334]">
-                  Goma laca oxidada y quebradiza, fisura longitudinal en el copete tallado,
-                  espiga delantera izquierda fatigada y rejilla de asiento vencida por humedad.
-                </p>
-              </div>
-              <div className="bg-[#F3EFE6] p-5 sm:p-6">
-                <p className="text-[11px] tracking-[0.18em] text-[#2F3E34] uppercase [font-family:var(--font-mono),monospace]">
-                  DESPUÉS · Intervención reversible
-                </p>
-                <p className="mt-2 text-lg font-medium text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif]">
-                  Decapado manual, ensamble de cola de milano, aceite de linaza
-                </p>
-                <p className="mt-2 text-xs leading-relaxed text-[#5C4334]">
-                  Limpieza sin lijadoras abrasivas, llave de nogal en la fisura del respaldo,
-                  clavijas nuevas ajustadas, esterilla tejida tensada y aceite de linaza frotado.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. WORKSHOP PROCESS & GUARANTEE + DIRECT VISIT INQUIRY */}
-        <section
-          id="proceso"
-          className="border-b border-[#3B2418]/18 bg-[#F3EFE6] px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24"
-        >
+        {/* 6. MUSEUM ATELIER FOOTER (pb-24 clearance for ShowcaseFloatingBar) */}
+        <footer className="bg-[#0E1914] px-4 pt-14 pb-24 text-[#F3EFE6] sm:px-8 lg:px-10">
           <div className="mx-auto max-w-7xl">
-            <div className="mb-10 max-w-2xl">
-              <p className="text-[11px] tracking-[0.2em] text-[#9C6B3B] uppercase [font-family:var(--font-mono),monospace]">
-                Sección IV · Oficio &amp; garantía
-              </p>
-              <h2 className="mt-2 text-3xl leading-[1.08] font-medium text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif] sm:text-4xl lg:text-5xl">
-                Cuatro etapas en nuestro taller
-              </h2>
-            </div>
-
-            {/* 4 understated horizontal steps */}
-            <ol className="grid grid-cols-1 border-t border-b border-[#3B2418]/22 md:grid-cols-2 lg:grid-cols-4">
-              {WORKSHOP_STEPS.map((step, idx) => (
-                <li
-                  key={step.num}
-                  className={`flex flex-col justify-between p-6 ${
-                    idx > 0 ? 'border-t border-[#3B2418]/16 md:border-t-0' : ''
-                  } ${
-                    idx % 2 === 1 ? 'md:border-l md:border-[#3B2418]/16' : ''
-                  } ${
-                    idx >= 2 ? 'md:border-t md:border-[#3B2418]/16 lg:border-t-0' : ''
-                  } ${idx > 0 ? 'lg:border-l lg:border-[#3B2418]/16' : ''}`}
-                >
+            <div className="grid grid-cols-1 gap-10 pb-12 md:grid-cols-12">
+              <div className="min-w-0 md:col-span-5">
+                <div className="flex items-center gap-3">
+                  <JoineryEmblem />
                   <div>
-                    <span className="text-3xl leading-none font-normal text-[#9C6B3B] [font-family:var(--font-cormorant),Georgia,serif]">
-                      {step.num}
-                    </span>
-                    <h3 className="mt-3 text-xl font-medium text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif]">
-                      {step.title}
-                    </h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#5C4334]">{step.detail}</p>
-                  </div>
-                  <p className="mt-6 border-t border-[#3B2418]/12 pt-3 text-[10px] tracking-[0.14em] text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                    {step.meta}
-                  </p>
-                </li>
-              ))}
-            </ol>
-
-            {/* Guarantee & Direct Visit Inquiry Band */}
-            <div className="mt-14 grid grid-cols-1 gap-8 border border-[#3B2418]/22 bg-[#EAE4D6]/60 p-6 sm:p-8 lg:grid-cols-12 lg:gap-10 lg:p-10">
-              <div className="min-w-0 lg:col-span-5">
-                <div className="flex items-center gap-2 text-[11px] tracking-[0.18em] text-[#2F3E34] uppercase [font-family:var(--font-mono),monospace]">
-                  <ShieldCheck className="h-4 w-4 shrink-0" />
-                  <span>Garantía estructural de 15 años</span>
-                </div>
-                <h3 className="mt-3 text-3xl leading-[1.1] font-medium text-[#3B2418] [font-family:var(--font-cormorant),Georgia,serif]">
-                  Agenda una visita al taller o revisión técnica
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#5C4334]">
-                  Atendemos proyectos residenciales, estudios de arquitectura y restauración de
-                  piezas heredadas. Revisamos muestras reales de madera en Jr. Santa Rosa,
-                  Barranco, y coordinamos la toma de medidas en obra o a domicilio.
-                </p>
-
-                <dl className="mt-6 space-y-2.5 border-t border-[#3B2418]/16 pt-5 text-xs">
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <dt className="text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                      Estudio &amp; salón
-                    </dt>
-                    <dd className="font-medium text-[#3B2418]">Jr. Santa Rosa, Barranco</dd>
-                  </div>
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <dt className="text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                      Planta de obra
-                    </dt>
-                    <dd className="font-medium text-[#3B2418]">Villa El Salvador, Lima</dd>
-                  </div>
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <dt className="text-[#6E5A4C] uppercase [font-family:var(--font-mono),monospace]">
-                      Atención
-                    </dt>
-                    <dd className="font-medium text-[#3B2418]">Mar – Sáb · 09:30 – 18:30</dd>
-                  </div>
-                </dl>
-              </div>
-
-              <div className="min-w-0 lg:col-span-7">
-                {visitConfirmed ? (
-                  <div className="flex h-full flex-col justify-center border border-[#2F3E34] bg-[#2F3E34] p-6 text-[#F3EFE6] sm:p-8">
-                    <div className="flex items-center gap-2 text-[11px] tracking-[0.18em] text-[#DFC49C] uppercase [font-family:var(--font-mono),monospace]">
-                      <Check className="h-4 w-4 shrink-0" />
-                      <span>Visita registrada en agenda</span>
-                    </div>
-                    <h4 className="mt-3 text-3xl font-medium [font-family:var(--font-cormorant),Georgia,serif]">
-                      Gracias, {visitConfirmed.name}
-                    </h4>
-                    <p className="mt-2 text-sm leading-relaxed text-[#E5DFD2]">
-                      Tu solicitud de <strong>{visitConfirmed.service}</strong> en{' '}
-                      <strong>{visitConfirmed.district}</strong> quedó registrada con el folio{' '}
-                      <span className="[font-family:var(--font-mono),monospace] text-[#DFC49C]">
-                        {visitConfirmed.folio}
-                      </span>
-                      . Nos comunicaremos vía {visitConfirmed.contact} para confirmar día y hora.
+                    <p className="text-2xl font-medium tracking-[0.22em] text-[#F3EFE6] [font-family:var(--font-cormorant),Georgia,serif]">
+                      EL ARTE
                     </p>
-                    {visitConfirmed.note && (
-                      <p className="mt-3 border-l border-[#DFC49C]/50 pl-3 text-xs text-[#DFC49C] italic">
-                        “{visitConfirmed.note}”
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setVisitConfirmed(null);
-                        setVisitNote('');
-                      }}
-                      className="mt-6 self-start border-b border-[#DFC49C] pb-0.5 text-[11px] tracking-[0.14em] text-[#F3EFE6] uppercase"
-                    >
-                      Enviar otra consulta
-                    </button>
+                    <p className="text-[10px] tracking-[0.22em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                      Ebanistería &amp; Restauración
+                    </p>
                   </div>
-                ) : (
-                  <form
-                    onSubmit={handleVisitSubmit}
-                    className="space-y-4 border border-[#3B2418]/18 bg-[#F3EFE6] p-5 sm:p-6"
-                  >
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="visit-name"
-                          className="mb-1.5 block text-[10px] tracking-[0.14em] text-[#5C4334] uppercase [font-family:var(--font-mono),monospace]"
-                        >
-                          Nombre completo *
-                        </label>
-                        <input
-                          id="visit-name"
-                          type="text"
-                          value={visitName}
-                          onChange={(e) => setVisitName(e.target.value)}
-                          placeholder="Tu nombre"
-                          className="w-full border border-[#3B2418]/25 bg-[#FAF7F1] px-3.5 py-2.5 text-sm text-[#3B2418] placeholder:text-[#8E7B6D] focus:border-[#2F3E34] focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="visit-contact"
-                          className="mb-1.5 block text-[10px] tracking-[0.14em] text-[#5C4334] uppercase [font-family:var(--font-mono),monospace]"
-                        >
-                          WhatsApp o correo *
-                        </label>
-                        <input
-                          id="visit-contact"
-                          type="text"
-                          value={visitContact}
-                          onChange={(e) => setVisitContact(e.target.value)}
-                          placeholder="+51 999 000 000"
-                          className="w-full border border-[#3B2418]/25 bg-[#FAF7F1] px-3.5 py-2.5 text-sm text-[#3B2418] placeholder:text-[#8E7B6D] focus:border-[#2F3E34] focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="visit-service"
-                          className="mb-1.5 block text-[10px] tracking-[0.14em] text-[#5C4334] uppercase [font-family:var(--font-mono),monospace]"
-                        >
-                          Tipo de consulta
-                        </label>
-                        <select
-                          id="visit-service"
-                          value={visitService}
-                          onChange={(e) => setVisitService(e.target.value)}
-                          className="w-full border border-[#3B2418]/25 bg-[#FAF7F1] px-3.5 py-2.5 text-sm text-[#3B2418] focus:border-[#2F3E34] focus:outline-none"
-                        >
-                          <option value="Mueble a medida">Mueble a medida</option>
-                          <option value="Restauración patrimonial">Restauración patrimonial</option>
-                          <option value="Visita al taller">Visita al taller en Barranco</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="visit-district"
-                          className="mb-1.5 block text-[10px] tracking-[0.14em] text-[#5C4334] uppercase [font-family:var(--font-mono),monospace]"
-                        >
-                          Distrito
-                        </label>
-                        <select
-                          id="visit-district"
-                          value={visitDistrict}
-                          onChange={(e) => setVisitDistrict(e.target.value)}
-                          className="w-full border border-[#3B2418]/25 bg-[#FAF7F1] px-3.5 py-2.5 text-sm text-[#3B2418] focus:border-[#2F3E34] focus:outline-none"
-                        >
-                          {LIMA_DISTRICTS.map((dist) => (
-                            <option key={dist} value={dist}>
-                              {dist}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="visit-note"
-                        className="mb-1.5 block text-[10px] tracking-[0.14em] text-[#5C4334] uppercase [font-family:var(--font-mono),monospace]"
-                      >
-                        Breve nota sobre la pieza o espacio
-                      </label>
-                      <textarea
-                        id="visit-note"
-                        rows={3}
-                        value={visitNote}
-                        onChange={(e) => setVisitNote(e.target.value)}
-                        placeholder="Ej. Comedor en nogal para 8 personas, o restauración de credenza heredada de los años 50…"
-                        className="w-full border border-[#3B2418]/25 bg-[#FAF7F1] px-3.5 py-2.5 text-sm text-[#3B2418] placeholder:text-[#8E7B6D] focus:border-[#2F3E34] focus:outline-none"
-                      />
-                    </div>
-
-                    {visitError && (
-                      <p role="alert" className="text-xs font-medium text-[#7B2E1E]">
-                        {visitError}
-                      </p>
-                    )}
-
-                    <button
-                      type="submit"
-                      className="inline-flex w-full items-center justify-center gap-2.5 bg-[#3B2418] px-5 py-3.5 text-xs font-medium tracking-[0.16em] text-[#F3EFE6] uppercase transition-colors hover:bg-[#2F3E34] sm:w-auto sm:px-8"
-                    >
-                      Solicitar visita al taller
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </form>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      {/* 6. HERITAGE FOOTER */}
-      <footer className="bg-[#3B2418] px-5 pt-14 pb-24 text-[#F3EFE6] sm:px-8 lg:px-10">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid grid-cols-1 gap-10 pb-12 md:grid-cols-12">
-            <div className="md:col-span-5">
-              <div className="flex items-center gap-3">
-                <JoineryEmblem light />
-                <div>
-                  <p className="text-2xl font-medium tracking-[0.2em] [font-family:var(--font-cormorant),Georgia,serif]">
-                    EL ARTE
-                  </p>
-                  <p className="text-[10px] tracking-[0.22em] text-[#DFC49C] uppercase [font-family:var(--font-mono),monospace]">
-                    Ebanistería &amp; Restauración
-                  </p>
                 </div>
+                <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#C9BEAA]">
+                  Muebles a medida en madera maciza peruana, tallado fino y conservación de
+                  mobiliario patrimonial en Lima.
+                </p>
               </div>
-              <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#E3D9C9]">
-                Muebles a medida en madera maciza peruana, tallado fino y conservación de
-                mobiliario patrimonial en Lima.
-              </p>
+
+              <div className="min-w-0 md:col-span-4">
+                <p className="text-[10px] tracking-[0.2em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                  Taller &amp; Planta
+                </p>
+                <p className="mt-3 text-sm leading-relaxed text-[#F3EFE6]">
+                  Jr. Santa Rosa, Barranco · Planta Villa El Salvador
+                </p>
+                <p className="mt-1.5 text-xs text-[#C9BEAA]">
+                  Lima, Perú · Martes a sábado, 09:30 – 18:30 (con cita previa)
+                </p>
+                <p className="mt-2.5 text-xs text-[#C9BEAA] [font-family:var(--font-mono),monospace]">
+                  taller@ebanisteriaelarte.pe · (01) 247-0000
+                </p>
+              </div>
+
+              <div className="min-w-0 md:col-span-3">
+                <p className="text-[10px] tracking-[0.2em] text-[#D4B07A] uppercase [font-family:var(--font-mono),monospace]">
+                  Índice
+                </p>
+                <ul className="mt-3 space-y-2.5 text-[11px] tracking-[0.14em] uppercase">
+                  {CHAPTER_INDEX.map((chapter) => (
+                    <li key={chapter.href}>
+                      <a
+                        href={chapter.href}
+                        className="inline-flex items-baseline gap-2 text-[#C9BEAA] transition-colors hover:text-[#D4B07A]"
+                      >
+                        <span className="text-[#D4B07A]/80 [font-family:var(--font-cormorant),Georgia,serif]">
+                          {chapter.numeral}.
+                        </span>
+                        <span>{chapter.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
-            <div className="md:col-span-4">
-              <p className="text-[10px] tracking-[0.18em] text-[#DFC49C] uppercase [font-family:var(--font-mono),monospace]">
-                Taller &amp; Planta
+            <div className="flex flex-col items-start justify-between gap-2 border-t border-[#D4B07A]/20 pt-6 text-[11px] text-[#C9BEAA] sm:flex-row sm:items-center">
+              <p className="[font-family:var(--font-mono),monospace]">
+                Ebanistería El Arte · Barranco, Lima
               </p>
-              <p className="mt-3 text-sm leading-relaxed text-[#F3EFE6]">
-                Jr. Santa Rosa, Barranco · Planta Villa El Salvador
+              <p className="text-[13px] text-[#D4B07A] italic [font-family:var(--font-cormorant),Georgia,serif]">
+                Concepto de rediseño funcional — Caso de estudio de portafolio
               </p>
-              <p className="mt-1.5 text-xs text-[#D5C9B6]">
-                Lima, Perú · Martes a sábado, 09:30 – 18:30 (con cita previa)
-              </p>
-              <p className="mt-2.5 text-xs text-[#D5C9B6] [font-family:var(--font-mono),monospace]">
-                taller@ebanisteriaelarte.pe · (01) 247-0000
-              </p>
-            </div>
-
-            <div className="md:col-span-3">
-              <p className="text-[10px] tracking-[0.18em] text-[#DFC49C] uppercase [font-family:var(--font-mono),monospace]">
-                Índice
-              </p>
-              <ul className="mt-3 space-y-2 text-xs tracking-[0.12em] uppercase">
-                <li>
-                  <a href="#oficio" className="text-[#E3D9C9] transition-colors hover:text-[#DFC49C]">
-                    Oficio &amp; Lámina I
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#configurador"
-                    className="text-[#E3D9C9] transition-colors hover:text-[#DFC49C]"
-                  >
-                    Configurador a medida
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#restauracion"
-                    className="text-[#E3D9C9] transition-colors hover:text-[#DFC49C]"
-                  >
-                    Restauración patrimonial
-                  </a>
-                </li>
-                <li>
-                  <a href="#proceso" className="text-[#E3D9C9] transition-colors hover:text-[#DFC49C]">
-                    Proceso &amp; garantía
-                  </a>
-                </li>
-              </ul>
             </div>
           </div>
-
-          <div className="flex flex-col items-start justify-between gap-2 border-t border-[#F3EFE6]/16 pt-6 text-[11px] text-[#CFC1AC] sm:flex-row sm:items-center">
-            <p className="[font-family:var(--font-mono),monospace]">
-              Ebanistería El Arte · Barranco, Lima
-            </p>
-            <p className="italic [font-family:var(--font-cormorant),Georgia,serif] text-[13px] text-[#DFC49C]">
-              Concepto de rediseño funcional — Caso de estudio de portafolio
-            </p>
-          </div>
-        </div>
-      </footer>
-    </div>
+        </footer>
+      </div>
+    </MotionConfig>
   );
 }
 

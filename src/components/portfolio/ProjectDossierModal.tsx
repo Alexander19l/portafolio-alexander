@@ -58,7 +58,7 @@ export function ProjectDossierModal({
             <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-black/15 bg-[#F7F6F2] px-6 py-4">
               <div className="min-w-0">
                 <p className="font-mono text-[10px] tracking-[0.18em] uppercase text-black/55">
-                  Ficha técnica {project.index} / 15 · {project.category}
+                  Ficha técnica {project.index} / 17 · {project.category}
                 </p>
                 <h2
                   className="mt-0.5 truncate text-2xl sm:text-3xl font-normal"

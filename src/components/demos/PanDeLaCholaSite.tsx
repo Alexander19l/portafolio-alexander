@@ -1,17 +1,22 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
+  ArrowRight,
+  ArrowUpRight,
   Check,
   Clock,
   Coffee,
   Copy,
   Flame,
+  Leaf,
   MapPin,
   Menu,
   Minus,
   Plus,
   ShoppingBag,
+  Sparkles,
   Trash2,
   Wheat,
   X,
@@ -21,7 +26,6 @@ type FilterCategory = 'Todo' | 'Masa Madre' | 'Bollería' | 'Integral' | 'Vegano
 type BakeSlotTime = '07:00' | '09:30' | '11:30' | '14:00' | '16:30';
 type BranchName = 'Miraflores' | 'San Isidro' | 'Surco' | 'La Molina';
 type PickupTimeSlot = '07:30' | '10:00' | '12:00' | '14:30' | '17:00';
-
 type AllergenTag = 'Gluten' | 'Lácteos' | 'Huevo' | 'Sésamo' | 'Frutos secos';
 
 interface BakeryItem {
@@ -87,12 +91,12 @@ const MONO_STYLE: React.CSSProperties = {
   fontFamily: 'var(--font-mono), monospace',
 };
 
-const FILTER_OPTIONS: FilterCategory[] = [
-  'Todo',
-  'Masa Madre',
-  'Bollería',
-  'Integral',
-  'Vegano',
+const FILTER_OPTIONS: { value: FilterCategory; label: string }[] = [
+  { value: 'Todo', label: 'Todos' },
+  { value: 'Masa Madre', label: 'Masa madre' },
+  { value: 'Vegano', label: 'Vegano' },
+  { value: 'Integral', label: 'Integral' },
+  { value: 'Bollería', label: 'Bollería' },
 ];
 
 const PICKUP_TIME_SLOTS: PickupTimeSlot[] = [
@@ -410,7 +414,7 @@ const BAKE_SCHEDULE: BakeBatch[] = [
     time: '14:00',
     batchNumber: '04 / 05',
     label: 'Hogazas de sobremesa',
-    shortLabel: 'Mediodía',
+    shortLabel: 'Sobremesa',
     ovenTempC: 235,
     fermentationRange: '24h – 48h',
     statusNote: 'Piezas de larga maduración',
@@ -446,7 +450,7 @@ const BAKE_SCHEDULE: BakeBatch[] = [
     shortLabel: 'Tarde',
     ovenTempC: 242,
     fermentationRange: '24h – 48h',
-    statusNote: 'Cierre de mostrador',
+    statusNote: 'Cierre hasta las 17:00',
     description:
       'La horneada que perfuma la cuadra al atardecer: última oportunidad para asegurar pan campesino, baguette tibia y dulces del cierre.',
     items: [
@@ -471,6 +475,27 @@ const BAKE_SCHEDULE: BakeBatch[] = [
         tastingNote: 'Tanda final de bollería tibia para el lonche limeño.',
       },
     ],
+  },
+];
+
+const CRAFT_PILLARS = [
+  {
+    number: '01',
+    title: 'Molienda en piedra',
+    body: 'Trabajamos con trigos orgánicos y centeno de altura molidos a baja temperatura para conservar el germen, el color crema y el aroma del cereal.',
+    icon: Wheat,
+  },
+  {
+    number: '02',
+    title: 'Fermentación lenta',
+    body: 'Cada hogaza descansa entre 24 y 48 horas en cámaras frías con nuestro fermento natural de centeno, logrando corteza profunda y mejor digestibilidad.',
+    icon: Clock,
+  },
+  {
+    number: '03',
+    title: 'Café de especialidad',
+    body: 'En las cuatro sedes servimos espresso, flat white y filtrados V60 de origen peruano pensados para acompañar bollería laminada recién horneada.',
+    icon: Coffee,
   },
 ];
 
@@ -501,6 +526,7 @@ export function PanDeLaCholaSite() {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [isBagOpen, setIsBagOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState<BranchName>('Miraflores');
   const [pickupTime, setPickupTime] = useState<PickupTimeSlot>('10:00');
   const [customerName, setCustomerName] = useState('');
@@ -519,6 +545,13 @@ export function PanDeLaCholaSite() {
 
   const currentBatch = useMemo(() => {
     return BAKE_SCHEDULE.find((batch) => batch.time === activeSlot) ?? BAKE_SCHEDULE[0];
+  }, [activeSlot]);
+
+  const activeSlotIndex = useMemo(() => {
+    return Math.max(
+      0,
+      BAKE_SCHEDULE.findIndex((batch) => batch.time === activeSlot)
+    );
   }, [activeSlot]);
 
   const filteredItems = useMemo(() => {
@@ -570,17 +603,27 @@ export function PanDeLaCholaSite() {
   }, [selectedBranch]);
 
   useEffect(() => {
-    if (!isBagOpen) {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 36);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!isBagOpen && !isMobileMenuOpen) {
       return;
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsBagOpen(false);
+        setIsMobileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isBagOpen]);
+  }, [isBagOpen, isMobileMenuOpen]);
 
   const addItem = (id: string) => {
     setConfirmation(null);
@@ -622,7 +665,7 @@ export function PanDeLaCholaSite() {
       return;
     }
     if (cleanedName.length < 2) {
-      setFormError('Escribe el nombre para etiquetar tu bolsa de recojo.');
+      setFormError('Escribe tu nombre para etiquetar tu bolsa de recojo.');
       return;
     }
 
@@ -674,1272 +717,1516 @@ export function PanDeLaCholaSite() {
     }
   };
 
-  const closeMenuAndScroll = () => {
+  const chooseBranchAndOpenBag = (branchName: BranchName) => {
+    setSelectedBranch(branchName);
+    setIsBagOpen(true);
+  };
+
+  const closeMenu = () => {
     setIsMobileMenuOpen(false);
   };
 
   return (
-    <div
-      className="min-h-screen w-full overflow-x-clip bg-[#FBF7EE] text-[#2E2620]"
-      style={SANS_STYLE}
-    >
-      {/* 1. HEADER ALMANAQUE */}
-      <header className="sticky top-0 z-40 w-full border-b border-[#2E2620]/20 bg-[#FBF7EE]/95 backdrop-blur-sm">
-        <div className="hidden border-b border-[#2E2620]/12 sm:block">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-1.5 lg:px-10">
-            <span
-              className="text-[10px] uppercase tracking-[0.18em] text-[#2E2620]/70"
-              style={MONO_STYLE}
-            >
-              Lima · Panadería de masa madre · Harinas molidas en piedra
-            </span>
-            <span
-              className="text-[10px] uppercase tracking-[0.18em] text-[#2E2620]/70"
-              style={MONO_STYLE}
-            >
-              4 sedes · Horno continuo 07:00 – 16:30
-            </span>
-          </div>
-        </div>
-
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:h-18 sm:gap-3 sm:px-6 lg:px-10">
-          <a
-            href="#inicio"
-            className="min-w-0 truncate text-lg italic leading-none tracking-[-0.01em] text-[#2E2620] sm:text-2xl"
-            style={SERIF_STYLE}
-          >
-            El Pan de la Chola
-          </a>
-
-          <nav
-            aria-label="Navegación principal"
-            className="hidden items-center gap-7 md:flex"
-          >
+    <MotionConfig reducedMotion="user">
+      <div
+        className="min-h-screen w-full overflow-x-clip bg-[#1D1511] text-[#FFF9F0]"
+        style={SANS_STYLE}
+      >
+        {/* 1. NAVBAR OVERLAY — TRANSPARENTE / GLASS -> SOLIDO #1D1511 AL HACER SCROLL */}
+        <header
+          className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
+            isScrolled || isMobileMenuOpen
+              ? 'border-b border-[#F6D88C]/25 bg-[#1D1511] shadow-[0_12px_36px_rgba(0,0,0,0.34)]'
+              : 'border-b border-[#FFF9F0]/15 bg-[#1D1511]/35 backdrop-blur-md'
+          }`}
+        >
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:px-6 lg:px-10">
             <a
-              href="#horneado"
-              className="text-sm text-[#2E2620]/80 transition-colors hover:text-[#8C531E]"
+              href="#inicio"
+              className="group flex min-w-0 items-center gap-2.5 text-[#FFF9F0]"
             >
-              Horneado
-            </a>
-            <a
-              href="#carta"
-              className="text-sm text-[#2E2620]/80 transition-colors hover:text-[#8C531E]"
-            >
-              Carta
-            </a>
-            <a
-              href="#oficio"
-              className="text-sm text-[#2E2620]/80 transition-colors hover:text-[#8C531E]"
-            >
-              El Oficio
-            </a>
-            <a
-              href="#sedes"
-              className="text-sm text-[#2E2620]/80 transition-colors hover:text-[#8C531E]"
-            >
-              Sedes
-            </a>
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsBagOpen(true)}
-              className={`inline-flex cursor-pointer items-center gap-1.5 border px-2.5 py-2 text-[11px] font-medium tracking-[0.04em] transition-colors sm:gap-2 sm:px-4 sm:text-xs ${
-                totalItems > 0
-                  ? 'border-[#2E2620] bg-[#2E2620] text-[#FBF7EE] hover:bg-[#8C531E] hover:border-[#8C531E]'
-                  : 'border-[#2E2620] bg-transparent text-[#2E2620] hover:bg-[#EDE4D3]'
-              }`}
-              aria-label={`Abrir canasta con ${totalItems} ${totalItems === 1 ? 'producto' : 'productos'}`}
-            >
-              <ShoppingBag className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              <span className="tabular-nums" style={MONO_STYLE}>
-                Canasta ({totalItems})
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F6D88C] text-[#1D1511] transition-transform duration-300 group-hover:rotate-12">
+                <Wheat className="h-4 w-4" strokeWidth={1.9} />
               </span>
-            </button>
+              <span
+                className="truncate text-lg italic leading-none tracking-[-0.01em] sm:text-2xl"
+                style={SERIF_STYLE}
+              >
+                El Pan de la Chola
+              </span>
+            </a>
 
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-[#2E2620]/30 text-[#2E2620] transition-colors hover:bg-[#EDE4D3] md:hidden"
-              aria-expanded={isMobileMenuOpen}
-              aria-label={isMobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
-            >
-              {isMobileMenuOpen ? (
-                <X className="h-4 w-4" strokeWidth={1.75} />
-              ) : (
-                <Menu className="h-4 w-4" strokeWidth={1.75} />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Menú móvil */}
-        {isMobileMenuOpen && (
-          <div className="border-t border-[#2E2620]/20 bg-[#FBF7EE] md:hidden">
             <nav
-              aria-label="Navegación móvil"
-              className="mx-auto flex max-w-6xl flex-col divide-y divide-[#2E2620]/12 px-4"
+              aria-label="Navegación principal"
+              className="hidden items-center gap-8 md:flex"
             >
               <a
                 href="#horneado"
-                onClick={closeMenuAndScroll}
-                className="flex items-center justify-between py-3.5 text-sm text-[#2E2620]"
+                className="text-xs font-medium uppercase tracking-[0.16em] text-[#FFF9F0]/85 transition-colors hover:text-[#F6D88C]"
+                style={MONO_STYLE}
               >
-                <span>Horneado del día</span>
-                <span className="text-[11px] text-[#8C531E]" style={MONO_STYLE}>
-                  01
-                </span>
+                Horneado
               </a>
               <a
                 href="#carta"
-                onClick={closeMenuAndScroll}
-                className="flex items-center justify-between py-3.5 text-sm text-[#2E2620]"
+                className="text-xs font-medium uppercase tracking-[0.16em] text-[#FFF9F0]/85 transition-colors hover:text-[#F6D88C]"
+                style={MONO_STYLE}
               >
-                <span>Carta del obrador</span>
-                <span className="text-[11px] text-[#8C531E]" style={MONO_STYLE}>
-                  02
-                </span>
-              </a>
-              <a
-                href="#oficio"
-                onClick={closeMenuAndScroll}
-                className="flex items-center justify-between py-3.5 text-sm text-[#2E2620]"
-              >
-                <span>El oficio y los granos</span>
-                <span className="text-[11px] text-[#8C531E]" style={MONO_STYLE}>
-                  03
-                </span>
+                Carta
               </a>
               <a
                 href="#sedes"
-                onClick={closeMenuAndScroll}
-                className="flex items-center justify-between py-3.5 text-sm text-[#2E2620]"
+                className="text-xs font-medium uppercase tracking-[0.16em] text-[#FFF9F0]/85 transition-colors hover:text-[#F6D88C]"
+                style={MONO_STYLE}
               >
-                <span>Cuatro sedes en Lima</span>
-                <span className="text-[11px] text-[#8C531E]" style={MONO_STYLE}>
-                  04
-                </span>
+                Sedes
               </a>
             </nav>
-          </div>
-        )}
-      </header>
 
-      <main>
-        {/* 2. HERO EDITORIAL CALMADO */}
-        <section id="inicio" className="mx-auto max-w-6xl px-4 pt-8 pb-14 sm:px-6 sm:pt-12 sm:pb-20 lg:px-10">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-b border-[#2E2620] py-2.5">
-            <span
-              className="text-[10px] uppercase tracking-[0.18em] text-[#8C531E] sm:text-[11px]"
-              style={MONO_STYLE}
-            >
-              Almanaque del Horno · Edición Lima
-            </span>
-            <span
-              className="text-[10px] uppercase tracking-[0.18em] text-[#2E2620]/70 sm:text-[11px]"
-              style={MONO_STYLE}
-            >
-              Miraflores · San Isidro · Surco · La Molina
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 py-6 sm:py-8 lg:grid-cols-12 lg:items-end lg:gap-12">
-            <div className="min-w-0 lg:col-span-7">
-              <h1
-                className="text-[2.65rem] italic leading-[0.98] tracking-[-0.02em] text-[#2E2620] sm:text-6xl lg:text-[4.5rem]"
-                style={SERIF_STYLE}
-              >
-                Harina, agua, sal y tiempo
-              </h1>
-            </div>
-
-            <div className="min-w-0 lg:col-span-5">
-              <p className="text-[15px] leading-[1.68] text-[#2E2620]/85 sm:text-base">
-                Desde nuestro primer obrador en Lima trabajamos con masa madre
-                viva, granos peruanos molidos en piedra y fermentaciones lentas
-                de 24 a 48 horas. Sin mejorantes ni apuros: solo corteza
-                tostada, bollería laminada a mano y café de especialidad.
-              </p>
-
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <a
-                  href="#horneado"
-                  className="inline-flex items-center gap-2 border border-[#2E2620] bg-[#2E2620] px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-[#FBF7EE] transition-colors hover:border-[#8C531E] hover:bg-[#8C531E]"
-                  style={MONO_STYLE}
-                >
-                  <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                  Horneado de hoy
-                </a>
-                <a
-                  href="#carta"
-                  className="inline-flex items-center border border-[#2E2620] bg-transparent px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-[#2E2620] transition-colors hover:bg-[#EDE4D3]"
-                  style={MONO_STYLE}
-                >
-                  Ver carta completa
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <figure className="border-t border-b border-[#2E2620]/25 bg-[#EDE4D3]/40">
-            <div className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[16/9] lg:aspect-[21/9]">
-              <img
-                src="/images/projects/el-pan-de-la-chola.webp"
-                alt="Hogazas de pan de masa madre de El Pan de la Chola recién salidas del horno sobre mesa de madera"
-                className="h-full w-full object-cover object-[50%_62%]"
-              />
-            </div>
-            <figcaption className="flex flex-col justify-between gap-2 border-t border-[#2E2620]/15 px-3 py-2.5 sm:flex-row sm:items-center sm:px-4">
-              <span className="text-xs italic text-[#2E2620]/80" style={SERIF_STYLE}>
-                Fig. 01 — Hogazas de piso de 36 horas, salidas de solera con corteza de trigo dorado.
-              </span>
-              <span
-                className="shrink-0 text-[10px] uppercase tracking-[0.15em] text-[#2E2620]/65"
-                style={MONO_STYLE}
-              >
-                245 °C · Vapor natural · Sal de Maras
-              </span>
-            </figcaption>
-          </figure>
-        </section>
-
-        {/* 3. CRONOGRAMA INTERACTIVO 'HORNEADO DEL DÍA' */}
-        <section
-          id="horneado"
-          className="scroll-mt-20 border-t border-[#2E2620]/20 bg-[#EDE4D3]/35 py-16 sm:py-20"
-        >
-          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
-            <div className="flex flex-col justify-between gap-4 border-b border-[#2E2620]/20 pb-6 md:flex-row md:items-end">
-              <div className="min-w-0">
-                <p
-                  className="text-[11px] uppercase tracking-[0.2em] text-[#8C531E]"
-                  style={MONO_STYLE}
-                >
-                  01 · Cronograma del horno de piso
-                </p>
-                <h2
-                  className="mt-2 text-3xl italic leading-[1.05] text-[#2E2620] sm:text-5xl"
-                  style={SERIF_STYLE}
-                >
-                  Horneado del día
-                </h2>
-              </div>
-              <p className="max-w-md text-sm leading-relaxed text-[#2E2620]/80">
-                Elige una franja horaria para saber exactamente qué hogazas y
-                laminados salen calientes, a qué temperatura se hornean y cuántas
-                horas descansaron en frío.
-              </p>
-            </div>
-
-            {/* Selector de franjas horarias */}
-            <div
-              role="tablist"
-              aria-label="Franjas horarias de horneado"
-              className="mt-8 grid grid-cols-5 border-t-2 border-b border-[#2E2620]"
-            >
-              {BAKE_SCHEDULE.map((batch) => {
-                const isActive = batch.time === activeSlot;
-                return (
-                  <button
-                    key={batch.time}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveSlot(batch.time)}
-                    className={`min-w-0 cursor-pointer border-r border-[#2E2620]/20 px-1.5 py-3 text-left transition-colors last:border-r-0 sm:px-4 sm:py-4 ${
-                      isActive
-                        ? 'bg-[#2E2620] text-[#FBF7EE]'
-                        : 'bg-transparent text-[#2E2620] hover:bg-[#EDE4D3]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span
-                        className="text-xs font-semibold tabular-nums sm:text-base"
-                        style={MONO_STYLE}
-                      >
-                        {batch.time}
-                      </span>
-                      <span
-                        className={`hidden h-2 w-2 shrink-0 sm:inline-block ${
-                          isActive ? 'bg-[#B67332]' : 'border border-[#2E2620]/35'
-                        }`}
-                      />
-                    </div>
-                    <p
-                      className={`mt-1 hidden truncate text-[11px] uppercase tracking-[0.12em] sm:block ${
-                        isActive ? 'text-[#EDE4D3]/85' : 'text-[#2E2620]/65'
-                      }`}
-                      style={MONO_STYLE}
-                    >
-                      {batch.shortLabel}
-                    </p>
-                    <p
-                      className={`mt-1 hidden text-xs italic lg:block ${
-                        isActive ? 'text-[#FBF7EE]/90' : 'text-[#2E2620]/70'
-                      }`}
-                      style={SERIF_STYLE}
-                    >
-                      {batch.ovenTempC} °C · {batch.items.length} piezas
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Panel editorial de la tanda seleccionada */}
-            <div className="border-b-2 border-[#2E2620] bg-[#FBF7EE]">
-              <div className="grid grid-cols-2 border-b border-[#2E2620]/15 sm:grid-cols-4">
-                <div className="border-r border-b border-[#2E2620]/15 p-3.5 sm:border-b-0 sm:p-5">
-                  <p
-                    className="text-[10px] uppercase tracking-[0.16em] text-[#2E2620]/60"
-                    style={MONO_STYLE}
-                  >
-                    Tanda
-                  </p>
-                  <p
-                    className="mt-1 text-base font-medium tabular-nums text-[#2E2620] sm:text-lg"
-                    style={MONO_STYLE}
-                  >
-                    {currentBatch.batchNumber}
-                  </p>
-                </div>
-
-                <div className="border-b border-[#2E2620]/15 p-3.5 sm:border-r sm:border-b-0 sm:p-5">
-                  <p
-                    className="text-[10px] uppercase tracking-[0.16em] text-[#2E2620]/60"
-                    style={MONO_STYLE}
-                  >
-                    Horno de piedra
-                  </p>
-                  <p
-                    className="mt-1 inline-flex items-center gap-1.5 text-base font-medium tabular-nums text-[#8C531E] sm:text-lg"
-                    style={MONO_STYLE}
-                  >
-                    <Flame className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                    {currentBatch.ovenTempC} °C
-                  </p>
-                </div>
-
-                <div className="border-r border-[#2E2620]/15 p-3.5 sm:p-5">
-                  <p
-                    className="text-[10px] uppercase tracking-[0.16em] text-[#2E2620]/60"
-                    style={MONO_STYLE}
-                  >
-                    Fermentación
-                  </p>
-                  <p
-                    className="mt-1 text-base font-medium tabular-nums text-[#2E2620] sm:text-lg"
-                    style={MONO_STYLE}
-                  >
-                    {currentBatch.fermentationRange}
-                  </p>
-                </div>
-
-                <div className="p-3.5 sm:p-5">
-                  <p
-                    className="text-[10px] uppercase tracking-[0.16em] text-[#2E2620]/60"
-                    style={MONO_STYLE}
-                  >
-                    Punto de vitrina
-                  </p>
-                  <p
-                    className="mt-1 text-sm italic text-[#2E2620] sm:text-base"
-                    style={SERIF_STYLE}
-                  >
-                    {currentBatch.statusNote}
-                  </p>
-                </div>
-              </div>
-
-              <div className="border-b border-[#2E2620]/15 px-4 py-5 sm:px-6">
-                <h3
-                  className="text-2xl italic text-[#2E2620] sm:text-3xl"
-                  style={SERIF_STYLE}
-                >
-                  {currentBatch.time} — {currentBatch.label}
-                </h3>
-                <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#2E2620]/80">
-                  {currentBatch.description}
-                </p>
-              </div>
-
-              <ul className="divide-y divide-[#2E2620]/15">
-                {currentBatch.items.map((slotEntry) => {
-                  const item = itemsById.get(slotEntry.itemId);
-                  if (!item) {
-                    return null;
-                  }
-                  const qty = cart[item.id] ?? 0;
-
-                  return (
-                    <li
-                      key={`${currentBatch.time}-${item.id}`}
-                      className="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-[#EDE4D3]/35 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-5"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                          <h4
-                            className="text-xl text-[#2E2620]"
-                            style={SERIF_STYLE}
-                          >
-                            {item.name}
-                          </h4>
-                          <span
-                            className="text-[11px] tabular-nums text-[#2E2620]/60"
-                            style={MONO_STYLE}
-                          >
-                            {item.weightLabel}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-sm leading-relaxed text-[#2E2620]/75">
-                          {slotEntry.tastingNote}
-                        </p>
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <span
-                            className="inline-flex items-center border border-[#B67332]/60 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-[#8C531E]"
-                            style={MONO_STYLE}
-                          >
-                            {item.fermentation} ferm.
-                          </span>
-                          <span
-                            className="inline-flex items-center border border-[#2E2620]/20 px-2 py-0.5 text-[10px] tabular-nums text-[#2E2620]/80"
-                            style={MONO_STYLE}
-                          >
-                            {slotEntry.ovenTempC} °C
-                          </span>
-                          {item.categories.includes('Vegano') && (
-                            <span
-                              className="inline-flex items-center border border-[#2E2620]/20 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-[#2E2620]/75"
-                              style={MONO_STYLE}
-                            >
-                              Vegano
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[#2E2620]/10 pt-3 sm:justify-end sm:border-t-0 sm:pt-0">
-                        <span
-                          className="text-base font-medium tabular-nums text-[#2E2620]"
-                          style={MONO_STYLE}
-                        >
-                          {formatSoles(item.price)}
-                        </span>
-
-                        <button
-                          type="button"
-                          onClick={() => addItem(item.id)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 border border-[#2E2620] px-3.5 py-2 text-xs uppercase tracking-[0.12em] text-[#2E2620] transition-colors hover:bg-[#2E2620] hover:text-[#FBF7EE]"
-                          style={MONO_STYLE}
-                        >
-                          <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                          <span>{qty > 0 ? `Añadir (${qty})` : 'Añadir'}</span>
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-
-            {/* Nota de oficio */}
-            <div
-              id="oficio"
-              className="mt-12 scroll-mt-24 grid grid-cols-1 divide-y divide-[#2E2620]/15 border-t border-b border-[#2E2620]/25 bg-[#FBF7EE]/80 md:grid-cols-3 md:divide-x md:divide-y-0"
-            >
-              <div className="p-5 sm:p-6">
-                <div className="flex items-center gap-2 text-[#8C531E]">
-                  <Wheat className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                  <span
-                    className="text-[10px] uppercase tracking-[0.18em]"
-                    style={MONO_STYLE}
-                  >
-                    Molienda en piedra
-                  </span>
-                </div>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#2E2620]/80">
-                  Trabajamos con trigos orgánicos y centeno de altura molidos a
-                  baja temperatura para conservar el germen, el color crema y el
-                  aroma del cereal.
-                </p>
-              </div>
-              <div className="p-5 sm:p-6">
-                <div className="flex items-center gap-2 text-[#8C531E]">
-                  <Clock className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                  <span
-                    className="text-[10px] uppercase tracking-[0.18em]"
-                    style={MONO_STYLE}
-                  >
-                    Fermentación lenta
-                  </span>
-                </div>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#2E2620]/80">
-                  Cada hogaza descansa entre 24 y 48 horas en cámaras frías con
-                  nuestro fermento natural de centeno, logrando mejor miga y
-                  digestibilidad.
-                </p>
-              </div>
-              <div className="p-5 sm:p-6">
-                <div className="flex items-center gap-2 text-[#8C531E]">
-                  <Coffee className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                  <span
-                    className="text-[10px] uppercase tracking-[0.18em]"
-                    style={MONO_STYLE}
-                  >
-                    Café de especialidad
-                  </span>
-                </div>
-                <p className="mt-2.5 text-sm leading-relaxed text-[#2E2620]/80">
-                  En las cuatro sedes servimos espresso, flat white y filtrados
-                  V60 de origen peruano pensados para maridar con bollería
-                  laminada recién horneada.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. CARTA ARTESANAL FILTRABLE (ESTILO RECETARIO TABULAR) */}
-        <section id="carta" className="scroll-mt-20 mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:px-10">
-          <div className="flex flex-col justify-between gap-4 border-b border-[#2E2620]/20 pb-6 md:flex-row md:items-end">
-            <div className="min-w-0">
-              <p
-                className="text-[11px] uppercase tracking-[0.2em] text-[#8C531E]"
-                style={MONO_STYLE}
-              >
-                02 · Carta del obrador
-              </p>
-              <h2
-                className="mt-2 text-3xl italic leading-[1.05] text-[#2E2620] sm:text-5xl"
-                style={SERIF_STYLE}
-              >
-                Panes y bollería
-              </h2>
-            </div>
-            <p
-              className="text-[11px] uppercase tracking-[0.16em] text-[#2E2620]/70 tabular-nums"
-              style={MONO_STYLE}
-            >
-              Mostrando {filteredItems.length} de {BAKERY_ITEMS.length} piezas
-            </p>
-          </div>
-
-          {/* Filtros de categoría / dieta */}
-          <div
-            role="tablist"
-            aria-label="Filtrar carta de panadería"
-            className="mt-6 flex flex-wrap items-center gap-2 border-b border-[#2E2620]/15 pb-6"
-          >
-            {FILTER_OPTIONS.map((filter) => {
-              const isSelected = activeFilter === filter;
-              return (
-                <button
-                  key={filter}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setActiveFilter(filter)}
-                  className={`inline-flex cursor-pointer items-center gap-2 border px-3.5 py-2 text-xs transition-colors sm:px-4 ${
-                    isSelected
-                      ? 'border-[#2E2620] bg-[#2E2620] text-[#FBF7EE]'
-                      : 'border-[#2E2620]/25 bg-transparent text-[#2E2620] hover:border-[#B67332] hover:bg-[#EDE4D3]'
-                  }`}
-                >
-                  <span className="font-medium">{filter}</span>
-                  <span
-                    className={`text-[10px] tabular-nums ${
-                      isSelected ? 'text-[#EDE4D3]/80' : 'text-[#2E2620]/60'
-                    }`}
-                    style={MONO_STYLE}
-                  >
-                    {categoryCounts[filter]}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Encabezado tabular en escritorio */}
-          <div
-            className="hidden grid-cols-12 gap-4 border-t-2 border-b border-[#2E2620] px-2 py-3 text-[10px] uppercase tracking-[0.18em] text-[#2E2620]/65 lg:grid"
-            style={MONO_STYLE}
-          >
-            <div className="col-span-5">Pieza e ingredientes</div>
-            <div className="col-span-2">Alérgenos</div>
-            <div className="col-span-2">Fermentación</div>
-            <div className="col-span-1 text-right">Precio</div>
-            <div className="col-span-2 text-right">Canasta</div>
-          </div>
-
-          {/* Filas tipo recetario */}
-          <ul className="divide-y divide-[#2E2620]/15 border-t-2 border-b-2 border-[#2E2620] lg:border-t-0">
-            {filteredItems.map((item) => {
-              const qty = cart[item.id] ?? 0;
-
-              return (
-                <li
-                  key={item.id}
-                  className={`grid grid-cols-1 gap-4 px-1 py-5 transition-colors hover:bg-[#EDE4D3]/35 sm:px-2 lg:grid-cols-12 lg:items-center ${
-                    qty > 0 ? 'bg-[#EDE4D3]/25' : ''
-                  }`}
-                >
-                  {/* Nombre + ingredientes */}
-                  <div className="min-w-0 lg:col-span-5">
-                    <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                      <h3
-                        className="text-[1.35rem] leading-snug text-[#2E2620]"
-                        style={SERIF_STYLE}
-                      >
-                        {item.name}
-                      </h3>
-                      <span
-                        className="text-[11px] tabular-nums text-[#2E2620]/55"
-                        style={MONO_STYLE}
-                      >
-                        {item.weightLabel}
-                      </span>
-                    </div>
-                    <p
-                      className="mt-0.5 text-xs italic text-[#8C531E]"
-                      style={SERIF_STYLE}
-                    >
-                      {item.originNote}
-                    </p>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#2E2620]/78">
-                      {item.ingredients}
-                    </p>
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#2E2620]/65">
-                      <span style={MONO_STYLE}>Horneado:</span>
-                      {item.bakeSlots.map((slot) => (
-                        <button
-                          key={`${item.id}-${slot}`}
-                          type="button"
-                          onClick={() => jumpToBakeSlot(slot)}
-                          className="cursor-pointer border-b border-[#B67332]/60 tabular-nums text-[#8C531E] transition-colors hover:border-[#2E2620] hover:text-[#2E2620]"
-                          style={MONO_STYLE}
-                        >
-                          {slot}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Alérgenos */}
-                  <div className="flex flex-wrap items-center gap-1.5 lg:col-span-2">
-                    <span
-                      className="mr-1 text-[10px] uppercase tracking-[0.14em] text-[#2E2620]/55 lg:hidden"
-                      style={MONO_STYLE}
-                    >
-                      Alérgenos:
-                    </span>
-                    {item.allergens.map((allergen) => (
-                      <span
-                        key={`${item.id}-${allergen}`}
-                        className="border border-[#2E2620]/20 bg-[#FBF7EE] px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] text-[#2E2620]/75"
-                        style={MONO_STYLE}
-                      >
-                        {allergen}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Fermentación + dieta */}
-                  <div className="flex flex-wrap items-center gap-2 lg:col-span-2 lg:flex-col lg:items-start lg:gap-1.5">
-                    <span
-                      className="inline-flex items-center border border-[#B67332]/70 bg-[#EDE4D3]/45 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[#8C531E]"
-                      style={MONO_STYLE}
-                    >
-                      {item.fermentation} masa lenta
-                    </span>
-                    {item.categories.includes('Vegano') && (
-                      <span
-                        className="text-[10px] uppercase tracking-[0.14em] text-[#2E2620]/65"
-                        style={MONO_STYLE}
-                      >
-                        Vegano
-                      </span>
-                    )}
-                    {!item.categories.includes('Vegano') &&
-                      item.categories.includes('Bollería') && (
-                        <span
-                          className="text-[10px] uppercase tracking-[0.14em] text-[#2E2620]/65"
-                          style={MONO_STYLE}
-                        >
-                          Laminado a mano
-                        </span>
-                      )}
-                  </div>
-
-                  {/* Precio + Acción (responsive) */}
-                  <div className="flex items-center justify-between gap-4 border-t border-[#2E2620]/10 pt-3 lg:col-span-3 lg:grid lg:grid-cols-3 lg:border-t-0 lg:pt-0">
-                    <div className="lg:col-span-1 lg:text-right">
-                      <span
-                        className="text-base font-medium tabular-nums text-[#2E2620]"
-                        style={MONO_STYLE}
-                      >
-                        {formatSoles(item.price)}
-                      </span>
-                    </div>
-
-                    <div className="flex justify-end lg:col-span-2">
-                      {qty === 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => addItem(item.id)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 border border-[#2E2620] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#2E2620] transition-colors hover:bg-[#2E2620] hover:text-[#FBF7EE]"
-                          style={MONO_STYLE}
-                        >
-                          <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                          Añadir
-                        </button>
-                      ) : (
-                        <div className="inline-flex items-center border border-[#2E2620] bg-[#FBF7EE]">
-                          <button
-                            type="button"
-                            onClick={() => decrementItem(item.id)}
-                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center text-[#2E2620] transition-colors hover:bg-[#EDE4D3]"
-                            aria-label={`Quitar una unidad de ${item.name}`}
-                          >
-                            <Minus className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          </button>
-                          <span
-                            className="min-w-8 border-x border-[#2E2620]/20 px-2 text-center text-xs font-semibold tabular-nums text-[#2E2620]"
-                            style={MONO_STYLE}
-                          >
-                            {qty}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => addItem(item.id)}
-                            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center text-[#2E2620] transition-colors hover:bg-[#EDE4D3]"
-                            aria-label={`Añadir otra unidad de ${item.name}`}
-                          >
-                            <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-
-          {/* Nota editorial sobre café de especialidad y barra */}
-          <div className="mt-6 flex flex-col justify-between gap-2 text-xs text-[#2E2620]/70 sm:flex-row sm:items-center">
-            <p className="italic" style={SERIF_STYLE}>
-              Todos los panes pueden pedirse enteros o rebanados en mostrador una
-              vez enfriados.
-            </p>
-            <span className="tabular-nums" style={MONO_STYLE}>
-              Precios en Soles (PEN) · Incluye IGV
-            </span>
-          </div>
-        </section>
-      </main>
-
-      {/* Acceso rápido inferior a la canasta cuando hay productos */}
-      {totalItems > 0 && !isBagOpen && (
-        <div className="fixed right-4 bottom-4 left-4 z-30 flex justify-end sm:left-auto sm:right-6 sm:bottom-6">
-          <button
-            type="button"
-            onClick={() => setIsBagOpen(true)}
-            className="flex w-full cursor-pointer items-center justify-between gap-6 border-2 border-[#2E2620] bg-[#2E2620] px-4 py-3 text-[#FBF7EE] transition-colors hover:border-[#8C531E] hover:bg-[#8C531E] sm:w-auto"
-          >
-            <span className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em]" style={MONO_STYLE}>
-              <ShoppingBag className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              Canasta ({totalItems})
-            </span>
-            <span className="text-sm font-semibold tabular-nums" style={MONO_STYLE}>
-              {formatSoles(totalPrice)} →
-            </span>
-          </button>
-        </div>
-      )}
-
-      {/* 5. CANASTA DESLIZABLE DE PRE-PEDIDO Y RECOJO */}
-      {isBagOpen && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Canasta de pre-pedido para recojo en tienda"
-        >
-          <button
-            type="button"
-            onClick={() => setIsBagOpen(false)}
-            className="absolute inset-0 cursor-pointer bg-[#2E2620]/45"
-            aria-label="Cerrar canasta"
-          />
-
-          <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l-2 border-[#2E2620] bg-[#FBF7EE]">
-            {/* Header del drawer */}
-            <div className="flex items-center justify-between border-b border-[#2E2620] px-5 py-4 sm:px-6">
-              <div>
-                <p
-                  className="text-[10px] uppercase tracking-[0.18em] text-[#8C531E]"
-                  style={MONO_STYLE}
-                >
-                  Pre-pedido de mostrador
-                </p>
-                <h2
-                  className="mt-0.5 text-2xl italic text-[#2E2620]"
-                  style={SERIF_STYLE}
-                >
-                  Tu canasta ({totalItems})
-                </h2>
-              </div>
+            <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={() => setIsBagOpen(false)}
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-[#2E2620]/30 text-[#2E2620] transition-colors hover:bg-[#EDE4D3]"
-                aria-label="Cerrar panel de canasta"
+                onClick={() => setIsBagOpen(true)}
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.1em] transition-all sm:px-4 sm:py-2.5 sm:text-xs ${
+                  totalItems > 0
+                    ? 'bg-[#F6D88C] text-[#1D1511] hover:bg-[#FBE5AB]'
+                    : 'border border-[#FFF9F0]/35 bg-[#1D1511]/45 text-[#FFF9F0] hover:border-[#F6D88C] hover:text-[#F6D88C]'
+                }`}
+                aria-label={`Abrir canasta con ${totalItems} ${totalItems === 1 ? 'producto' : 'productos'}`}
+                style={MONO_STYLE}
               >
-                <X className="h-4 w-4" strokeWidth={1.75} />
+                <ShoppingBag className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
+                <span className="hidden sm:inline">Canasta</span>
+                <span
+                  className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums ${
+                    totalItems > 0
+                      ? 'bg-[#8E3B23] text-[#FFF9F0]'
+                      : 'bg-[#FFF9F0]/15 text-[#FFF9F0]'
+                  }`}
+                >
+                  {totalItems}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#FFF9F0]/30 bg-[#1D1511]/40 text-[#FFF9F0] transition-colors hover:border-[#F6D88C] hover:text-[#F6D88C] md:hidden"
+                aria-expanded={isMobileMenuOpen}
+                aria-label={isMobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+              >
+                {isMobileMenuOpen ? (
+                  <X className="h-4 w-4" strokeWidth={1.85} />
+                ) : (
+                  <Menu className="h-4 w-4" strokeWidth={1.85} />
+                )}
               </button>
             </div>
+          </div>
 
-            {/* Cuerpo deslizable */}
-            <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-              {confirmation ? (
-                <div className="border-t-2 border-b-2 border-[#2E2620] bg-[#EDE4D3]/45 p-5">
-                  <div className="flex items-center gap-2 text-[#8C531E]">
-                    <Check className="h-4 w-4 shrink-0" strokeWidth={2} />
+          <AnimatePresence>
+            {isMobileMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.22, ease: 'easeOut' }}
+                className="overflow-hidden border-t border-[#F6D88C]/20 bg-[#1D1511] md:hidden"
+              >
+                <nav
+                  aria-label="Navegación móvil"
+                  className="mx-auto flex max-w-7xl flex-col px-4 py-4"
+                >
+                  <a
+                    href="#horneado"
+                    onClick={closeMenu}
+                    className="flex items-center justify-between border-b border-[#FFF9F0]/12 py-3.5 text-[#FFF9F0] transition-colors hover:text-[#F6D88C]"
+                  >
+                    <span className="text-2xl italic" style={SERIF_STYLE}>
+                      Horneado del día
+                    </span>
                     <span
-                      className="text-[10px] uppercase tracking-[0.18em]"
+                      className="text-[11px] uppercase tracking-[0.16em] text-[#F6D88C]"
                       style={MONO_STYLE}
                     >
-                      Pre-pedido registrado
+                      01
                     </span>
-                  </div>
-
-                  <h3
-                    className="mt-2 text-2xl italic text-[#2E2620]"
-                    style={SERIF_STYLE}
+                  </a>
+                  <a
+                    href="#carta"
+                    onClick={closeMenu}
+                    className="flex items-center justify-between border-b border-[#FFF9F0]/12 py-3.5 text-[#FFF9F0] transition-colors hover:text-[#F6D88C]"
                   >
-                    Nos vemos en {confirmation.branch.name}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-[#2E2620]/80">
-                    Presenta este código en caja a nombre de{' '}
-                    <span className="font-medium text-[#2E2620]">
-                      {confirmation.customerName}
+                    <span className="text-2xl italic" style={SERIF_STYLE}>
+                      Carta y bollería
                     </span>
-                    . Guardamos tu bolsa durante 30 minutos desde la franja
-                    elegida.
+                    <span
+                      className="text-[11px] uppercase tracking-[0.16em] text-[#F6D88C]"
+                      style={MONO_STYLE}
+                    >
+                      02
+                    </span>
+                  </a>
+                  <a
+                    href="#sedes"
+                    onClick={closeMenu}
+                    className="flex items-center justify-between py-3.5 text-[#FFF9F0] transition-colors hover:text-[#F6D88C]"
+                  >
+                    <span className="text-2xl italic" style={SERIF_STYLE}>
+                      Cuatro sedes en Lima
+                    </span>
+                    <span
+                      className="text-[11px] uppercase tracking-[0.16em] text-[#F6D88C]"
+                      style={MONO_STYLE}
+                    >
+                      03
+                    </span>
+                  </a>
+
+                  <div className="mt-3 rounded-xl border border-[#F6D88C]/25 bg-[#2A1D16] px-4 py-3">
+                    <p
+                      className="text-[10px] uppercase tracking-[0.18em] text-[#F6D88C]"
+                      style={MONO_STYLE}
+                    >
+                      Horno continuo · 4 sedes
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[#FFF9F0]/75">
+                      Miraflores · San Isidro · Surco · La Molina. Tandas frescas de 07:00 a 17:00.
+                    </p>
+                  </div>
+                </nav>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </header>
+
+        <main>
+          {/* 2. HERO POSTER FULL-BLEED 92VH */}
+          <section
+            id="inicio"
+            className="relative flex min-h-[92svh] w-full flex-col justify-end overflow-hidden bg-[#1D1511]"
+          >
+            {/* Fotografía full-bleed con zoom suave de entrada */}
+            <motion.img
+              src="/images/projects/el-pan-de-la-chola.webp"
+              alt="Hogaza de masa madre y croissants laminados recién salidos del horno sobre mesa de piedra en El Pan de la Chola"
+              initial={{ scale: 1.07 }}
+              animate={{ scale: 1 }}
+              transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute inset-0 h-full w-full object-cover object-[50%_58%]"
+            />
+
+            {/* Viñeta editorial caramelo-espresso + calidez terracota */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(29,21,17,0.72) 0%, rgba(29,21,17,0.18) 36%, rgba(44,19,12,0.46) 66%, rgba(29,21,17,0.94) 100%)',
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(96deg, rgba(29,21,17,0.82) 0%, rgba(142,59,35,0.28) 46%, rgba(29,21,17,0.14) 100%)',
+              }}
+            />
+
+            {/* Contenido del póster */}
+            <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-4 pt-28 pb-6 sm:px-6 sm:pt-32 sm:pb-8 lg:px-10 lg:pb-10">
+              <div className="max-w-5xl">
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.55, delay: 0.1 }}
+                  className="inline-flex max-w-full items-center gap-2 rounded-full bg-[#F6D88C] px-3.5 py-1.5 text-[#1D1511] shadow-[0_8px_24px_rgba(29,21,17,0.32)]"
+                >
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#8E3B23] motion-safe:animate-pulse" />
+                  <span
+                    className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] sm:text-[11px]"
+                    style={MONO_STYLE}
+                  >
+                    Horno activo · Masa madre 48 h
+                  </span>
+                </motion.div>
+
+                <motion.h1
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.72, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="mt-5 font-normal leading-[0.93] tracking-[-0.03em] text-[#FFF9F0] drop-shadow-[0_4px_24px_rgba(29,21,17,0.45)]"
+                  style={{
+                    ...SERIF_STYLE,
+                    fontSize: 'clamp(3rem, 8vw, 6.8rem)',
+                  }}
+                >
+                  Harina, agua, sal{' '}
+                  <span className="italic text-[#F6D88C]">y tiempo.</span>
+                </motion.h1>
+
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.65, delay: 0.3 }}
+                  className="mt-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between"
+                >
+                  <p className="max-w-xl text-sm leading-relaxed text-[#FFF9F0]/90 sm:text-base lg:text-[17px]">
+                    Obrador artesanal de Lima con harinas orgánicas molidas en
+                    piedra, sal de Maras y fermentación natural en frío. Bollería
+                    laminada a mano y café peruano en cuatro barrios.
                   </p>
 
-                  <div className="mt-5 flex items-center justify-between gap-3 border border-[#2E2620] bg-[#FBF7EE] px-4 py-3">
-                    <div className="min-w-0">
-                      <p
-                        className="text-[10px] uppercase tracking-[0.16em] text-[#2E2620]/60"
-                        style={MONO_STYLE}
-                      >
-                        Código de recojo
-                      </p>
-                      <p
-                        className="mt-0.5 truncate text-lg font-semibold tracking-[0.06em] tabular-nums text-[#2E2620]"
-                        style={MONO_STYLE}
-                      >
-                        {confirmation.code}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyCode(confirmation.code)}
-                      className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 border border-[#2E2620] px-3 py-1.5 text-[10px] uppercase tracking-[0.12em] text-[#2E2620] transition-colors hover:bg-[#2E2620] hover:text-[#FBF7EE]"
+                  <div className="flex flex-wrap items-center gap-3">
+                    <a
+                      href="#horneado"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#8E3B23] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FFF9F0] transition-colors hover:bg-[#A6482B]"
                       style={MONO_STYLE}
                     >
-                      {copiedCode ? (
-                        <>
-                          <Check className="h-3 w-3" strokeWidth={2} />
-                          Copiado
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" strokeWidth={1.75} />
-                          Copiar
-                        </>
-                      )}
-                    </button>
+                      <Flame className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
+                      Ver tandas de hoy
+                    </a>
+                    <a
+                      href="#carta"
+                      className="inline-flex items-center gap-2 rounded-full border border-[#FFF9F0]/45 bg-[#1D1511]/45 px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FFF9F0] backdrop-blur-sm transition-colors hover:border-[#F6D88C] hover:text-[#F6D88C]"
+                      style={MONO_STYLE}
+                    >
+                      Explorar carta
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
+                    </a>
                   </div>
+                </motion.div>
+              </div>
 
-                  <dl className="mt-4 space-y-2 border-t border-[#2E2620]/15 pt-4 text-xs">
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-[#2E2620]/65">Sede</dt>
-                      <dd className="text-right font-medium text-[#2E2620]">
-                        {confirmation.branch.name} — {confirmation.branch.address}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-[#2E2620]/65">Horario de recojo</dt>
-                      <dd
-                        className="font-medium tabular-nums text-[#2E2620]"
+              {/* Dock flotante inferior dentro del póster */}
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.65, delay: 0.42 }}
+                className="mt-8 w-full overflow-hidden rounded-2xl border border-[#F6D88C]/35 bg-[#1D1511]/88 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.42)] lg:mt-10"
+              >
+                <div className="flex flex-col divide-y divide-[#FFF9F0]/12 sm:flex-row sm:items-center sm:justify-between sm:divide-x sm:divide-y-0">
+                  <div className="grid flex-1 grid-cols-2 divide-x divide-[#FFF9F0]/12 sm:flex sm:items-center">
+                    <a
+                      href="#sedes"
+                      className="flex min-w-0 items-center gap-2.5 px-4 py-3.5 transition-colors hover:bg-[#FFF9F0]/6 sm:px-5 sm:py-4"
+                    >
+                      <MapPin
+                        className="h-4 w-4 shrink-0 text-[#F6D88C]"
+                        strokeWidth={1.8}
+                      />
+                      <span
+                        className="truncate text-[11px] uppercase tracking-[0.13em] text-[#FFF9F0] sm:text-xs"
                         style={MONO_STYLE}
                       >
-                        {confirmation.pickupTime}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <ul className="mt-4 divide-y divide-[#2E2620]/15 border-t border-b border-[#2E2620]/15 py-1">
-                    {confirmation.items.map((item) => (
-                      <li
-                        key={item.id}
-                        className="flex items-center justify-between gap-3 py-2 text-sm"
+                        4 sedes
+                      </span>
+                    </a>
+                    <a
+                      href="#horneado"
+                      className="flex min-w-0 items-center gap-2.5 px-4 py-3.5 transition-colors hover:bg-[#FFF9F0]/6 sm:px-5 sm:py-4"
+                    >
+                      <Clock
+                        className="h-4 w-4 shrink-0 text-[#F6D88C]"
+                        strokeWidth={1.8}
+                      />
+                      <span
+                        className="truncate text-[11px] uppercase tracking-[0.13em] tabular-nums text-[#FFF9F0] sm:text-xs"
+                        style={MONO_STYLE}
                       >
-                        <span className="min-w-0 truncate text-[#2E2620]">
-                          {item.quantity} × {item.name}
-                        </span>
+                        Tandas 07:00–17:00
+                      </span>
+                    </a>
+                    <div className="hidden items-center gap-2.5 px-5 py-4 lg:flex">
+                      <Sparkles
+                        className="h-4 w-4 shrink-0 text-[#F6D88C]"
+                        strokeWidth={1.8}
+                      />
+                      <span
+                        className="text-xs uppercase tracking-[0.13em] text-[#FFF9F0]/80"
+                        style={MONO_STYLE}
+                      >
+                        Sin mejorantes · Sal de Maras
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsBagOpen(true)}
+                    className="flex w-full shrink-0 cursor-pointer items-center justify-between gap-4 bg-[#F6D88C] px-5 py-3.5 text-[#1D1511] transition-colors hover:bg-[#FBE5AB] sm:w-auto sm:justify-center sm:py-4"
+                  >
+                    <span
+                      className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.15em] sm:text-xs"
+                      style={MONO_STYLE}
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                      {totalItems > 0
+                        ? `Ir a canasta (${totalItems})`
+                        : 'Ir a canasta'}
+                    </span>
+                    <span
+                      className="text-xs font-bold tabular-nums"
+                      style={MONO_STYLE}
+                    >
+                      {totalItems > 0 ? formatSoles(totalPrice) : '→'}
+                    </span>
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          </section>
+
+          {/* 3. #horneado — BANDA COMPLETA MANTEQUILLA #F6D88C */}
+          <section
+            id="horneado"
+            className="scroll-mt-16 w-full bg-[#F6D88C] py-16 text-[#1D1511] sm:py-24"
+          >
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+              {/* Encabezado editorial */}
+              <div className="flex flex-col justify-between gap-6 border-b-2 border-[#1D1511] pb-8 lg:flex-row lg:items-end">
+                <div className="min-w-0">
+                  <p
+                    className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8E3B23]"
+                    style={MONO_STYLE}
+                  >
+                    <Flame className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                    01 · Cronograma del horno de piso
+                  </p>
+                  <h2
+                    className="mt-3 text-4xl italic leading-[0.98] tracking-[-0.025em] text-[#1D1511] sm:text-6xl lg:text-[4.25rem]"
+                    style={SERIF_STYLE}
+                  >
+                    Horneado del día
+                  </h2>
+                </div>
+                <div className="max-w-md space-y-2">
+                  <p className="text-sm leading-relaxed text-[#1D1511]/85 sm:text-[15px]">
+                    Selecciona una hora entre las 07:00 y las 17:00 para ver qué
+                    piezas salen tibias de piedra, su temperatura y sus horas de
+                    reposo en frío.
+                  </p>
+                  <p
+                    className="text-[11px] font-semibold uppercase tracking-[0.15em] tabular-nums text-[#8E3B23]"
+                    style={MONO_STYLE}
+                  >
+                    5 tandas diarias · Cierre de mostrador 17:00
+                  </p>
+                </div>
+              </div>
+
+              {/* Línea de tiempo interactiva 07:00 -> 17:00 */}
+              <div className="mt-10">
+                <div className="mb-3 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.16em] text-[#1D1511]/70">
+                  <span style={MONO_STYLE}>Apertura 07:00</span>
+                  <span className="tabular-nums" style={MONO_STYLE}>
+                    Tanda activa: {currentBatch.time}
+                  </span>
+                  <span style={MONO_STYLE}>Cierre 17:00</span>
+                </div>
+
+                {/* Pista visual de progreso del horno */}
+                <div className="relative mb-5 h-2 w-full overflow-hidden rounded-full bg-[#1D1511]/15">
+                  <motion.div
+                    className="h-full rounded-full bg-[#8E3B23]"
+                    initial={false}
+                    animate={{
+                      width: `${((activeSlotIndex + 1) / BAKE_SCHEDULE.length) * 100}%`,
+                    }}
+                    transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+                  />
+                </div>
+
+                {/* Botones de franjas horarias */}
+                <div
+                  role="tablist"
+                  aria-label="Franjas horarias de horneado"
+                  className="grid grid-cols-5 gap-1.5 sm:gap-3"
+                >
+                  {BAKE_SCHEDULE.map((batch) => {
+                    const isActive = batch.time === activeSlot;
+                    return (
+                      <button
+                        key={batch.time}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setActiveSlot(batch.time)}
+                        className={`relative min-w-0 cursor-pointer overflow-hidden rounded-xl border-2 px-1 py-3 text-left transition-colors sm:px-4 sm:py-4 ${
+                          isActive
+                            ? 'border-[#1D1511] text-[#F6D88C]'
+                            : 'border-[#1D1511]/25 bg-[#FFF9F0]/55 text-[#1D1511] hover:border-[#8E3B23] hover:bg-[#FFF9F0]'
+                        }`}
+                      >
+                        {isActive && (
+                          <motion.span
+                            layoutId="activeBakeSlot"
+                            transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                            className="absolute inset-0 bg-[#1D1511]"
+                          />
+                        )}
+                        <div className="relative z-10 flex flex-col">
+                          <span
+                            className="text-center text-[11px] font-bold tabular-nums sm:text-left sm:text-lg"
+                            style={MONO_STYLE}
+                          >
+                            {batch.time}
+                          </span>
+                          <span
+                            className={`mt-1 hidden truncate text-[10px] font-semibold uppercase tracking-[0.14em] sm:block ${
+                              isActive ? 'text-[#F6D88C]/85' : 'text-[#8E3B23]'
+                            }`}
+                            style={MONO_STYLE}
+                          >
+                            {batch.shortLabel}
+                          </span>
+                          <span
+                            className={`mt-1 hidden text-xs italic lg:block ${
+                              isActive ? 'text-[#FFF9F0]/85' : 'text-[#1D1511]/70'
+                            }`}
+                            style={SERIF_STYLE}
+                          >
+                            {batch.ovenTempC} °C · {batch.items.length} piezas
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Tarjeta contraste de la tanda seleccionada */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentBatch.time}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.28, ease: 'easeOut' }}
+                  className="mt-6 grid grid-cols-1 overflow-hidden rounded-2xl border-2 border-[#1D1511] shadow-[0_18px_40px_rgba(29,21,17,0.16)] lg:grid-cols-12"
+                >
+                  {/* Panel izquierdo oscuro #1D1511 */}
+                  <div className="flex flex-col justify-between bg-[#1D1511] p-6 text-[#FFF9F0] sm:p-8 lg:col-span-5">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
                         <span
-                          className="shrink-0 tabular-nums text-[#2E2620]/85"
+                          className="rounded-full bg-[#8E3B23] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#FFF9F0]"
                           style={MONO_STYLE}
                         >
-                          {formatSoles(item.price * item.quantity)}
+                          Tanda {currentBatch.batchNumber}
                         </span>
-                      </li>
-                    ))}
-                  </ul>
+                        <span
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums text-[#F6D88C]"
+                          style={MONO_STYLE}
+                        >
+                          <Flame className="h-3.5 w-3.5" strokeWidth={2} />
+                          {currentBatch.ovenTempC} °C
+                        </span>
+                      </div>
 
-                  <div className="mt-3 flex items-center justify-between text-sm font-medium text-[#2E2620]">
-                    <span>Total a pagar en tienda</span>
-                    <span className="tabular-nums" style={MONO_STYLE}>
-                      {formatSoles(confirmation.total)}
-                    </span>
+                      <p
+                        className="mt-6 text-6xl font-bold leading-none tracking-[-0.03em] tabular-nums text-[#F6D88C] sm:text-7xl"
+                        style={MONO_STYLE}
+                      >
+                        {currentBatch.time}
+                      </p>
+                      <h3
+                        className="mt-3 text-3xl italic leading-tight text-[#FFF9F0] sm:text-4xl"
+                        style={SERIF_STYLE}
+                      >
+                        {currentBatch.label}
+                      </h3>
+                      <p className="mt-4 text-sm leading-relaxed text-[#FFF9F0]/80 sm:text-[15px]">
+                        {currentBatch.description}
+                      </p>
+                    </div>
+
+                    <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[#FFF9F0]/15 pt-5">
+                      <div>
+                        <p
+                          className="text-[10px] uppercase tracking-[0.16em] text-[#F6D88C]/80"
+                          style={MONO_STYLE}
+                        >
+                          Fermentación
+                        </p>
+                        <p
+                          className="mt-1 text-base font-semibold tabular-nums text-[#FFF9F0]"
+                          style={MONO_STYLE}
+                        >
+                          {currentBatch.fermentationRange}
+                        </p>
+                      </div>
+                      <div>
+                        <p
+                          className="text-[10px] uppercase tracking-[0.16em] text-[#F6D88C]/80"
+                          style={MONO_STYLE}
+                        >
+                          Punto de vitrina
+                        </p>
+                        <p
+                          className="mt-1 text-sm italic text-[#FFF9F0]"
+                          style={SERIF_STYLE}
+                        >
+                          {currentBatch.statusNote}
+                        </p>
+                      </div>
+                    </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setConfirmation(null);
-                      setCustomerName('');
-                      setIsBagOpen(false);
-                    }}
-                    className="mt-5 w-full cursor-pointer border border-[#2E2620] bg-[#2E2620] py-2.5 text-xs uppercase tracking-[0.14em] text-[#FBF7EE] transition-colors hover:border-[#8C531E] hover:bg-[#8C531E]"
-                    style={MONO_STYLE}
-                  >
-                    Volver al almanaque
-                  </button>
-                </div>
-              ) : cartEntries.length === 0 ? (
-                <div className="border-t border-b border-[#2E2620]/20 py-10 text-center">
-                  <p
-                    className="text-xl italic text-[#2E2620]"
-                    style={SERIF_STYLE}
-                  >
-                    Tu canasta aún está vacía
-                  </p>
-                  <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#2E2620]/70">
-                    Explora el cronograma del horno o la carta filtrable para
-                    separar tus hogazas antes de que se agoten.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => addItem('pan-campesino')}
-                    className="mt-6 inline-flex cursor-pointer items-center gap-2 border border-[#2E2620] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[#2E2620] transition-colors hover:bg-[#2E2620] hover:text-[#FBF7EE]"
-                    style={MONO_STYLE}
-                  >
-                    <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    Añadir Pan Campesino (S/ 18.00)
-                  </button>
-                </div>
-              ) : (
-                <form
-                  id="pickup-preorder-form"
-                  onSubmit={handleConfirmOrder}
-                  className="space-y-6"
-                  noValidate
-                >
-                  {/* Lista de piezas */}
-                  <ul className="divide-y divide-[#2E2620]/15 border-t border-b border-[#2E2620]/25">
-                    {cartEntries.map(({ item, quantity }) => (
-                      <li
-                        key={item.id}
-                        className="flex flex-col gap-2.5 py-3.5"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <h3
-                              className="text-lg leading-snug text-[#2E2620]"
-                              style={SERIF_STYLE}
-                            >
-                              {item.name}
-                            </h3>
-                            <p
-                              className="mt-0.5 text-[11px] tabular-nums text-[#2E2620]/60"
-                              style={MONO_STYLE}
-                            >
-                              {item.fermentation} · {formatSoles(item.price)} c/u
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => removeItem(item.id)}
-                            className="shrink-0 cursor-pointer p-1 text-[#2E2620]/50 transition-colors hover:text-[#8C531E]"
-                            aria-label={`Eliminar ${item.name} de la canasta`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          </button>
-                        </div>
+                  {/* Panel derecho crema cálida de alto contraste #FFF9F0 */}
+                  <ul className="divide-y divide-[#1D1511]/12 bg-[#FFF9F0] text-[#1D1511] lg:col-span-7">
+                    {currentBatch.items.map((slotEntry) => {
+                      const item = itemsById.get(slotEntry.itemId);
+                      if (!item) {
+                        return null;
+                      }
+                      const qty = cart[item.id] ?? 0;
 
-                        <div className="flex items-center justify-between">
-                          <div className="inline-flex items-center border border-[#2E2620]/40 bg-[#FBF7EE]">
-                            <button
-                              type="button"
-                              onClick={() => decrementItem(item.id)}
-                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center text-[#2E2620] transition-colors hover:bg-[#EDE4D3]"
-                              aria-label={`Disminuir ${item.name}`}
-                            >
-                              <Minus className="h-3 w-3" strokeWidth={1.75} />
-                            </button>
+                      return (
+                        <li
+                          key={`${currentBatch.time}-${item.id}`}
+                          className="flex flex-col gap-3 p-5 transition-colors hover:bg-[#F6D88C]/20 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:p-6"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                              <h4
+                                className="text-xl leading-snug text-[#1D1511] sm:text-2xl"
+                                style={SERIF_STYLE}
+                              >
+                                {item.name}
+                              </h4>
+                              <span
+                                className="text-[11px] font-medium tabular-nums text-[#1D1511]/55"
+                                style={MONO_STYLE}
+                              >
+                                {item.weightLabel}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-sm leading-relaxed text-[#1D1511]/75">
+                              {slotEntry.tastingNote}
+                            </p>
+                            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                              <span
+                                className="rounded-full bg-[#8E3B23]/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8E3B23]"
+                                style={MONO_STYLE}
+                              >
+                                {item.fermentation} ferm.
+                              </span>
+                              <span
+                                className="rounded-full border border-[#1D1511]/20 px-2.5 py-0.5 text-[10px] font-medium tabular-nums text-[#1D1511]/80"
+                                style={MONO_STYLE}
+                              >
+                                {slotEntry.ovenTempC} °C
+                              </span>
+                              {item.categories.includes('Vegano') && (
+                                <span
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#1D1511] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-[#F6D88C]"
+                                  style={MONO_STYLE}
+                                >
+                                  <Leaf className="h-2.5 w-2.5" strokeWidth={2} />
+                                  Vegano
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[#1D1511]/10 pt-3 sm:flex-col sm:items-end sm:gap-2 sm:border-t-0 sm:pt-0">
                             <span
-                              className="min-w-7 border-x border-[#2E2620]/20 px-1.5 text-center text-xs font-medium tabular-nums"
+                              className="text-base font-bold tabular-nums text-[#1D1511]"
                               style={MONO_STYLE}
                             >
-                              {quantity}
+                              {formatSoles(item.price)}
                             </span>
                             <button
                               type="button"
                               onClick={() => addItem(item.id)}
-                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center text-[#2E2620] transition-colors hover:bg-[#EDE4D3]"
-                              aria-label={`Aumentar ${item.name}`}
+                              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                                qty > 0
+                                  ? 'bg-[#8E3B23] text-[#FFF9F0] hover:bg-[#6F2B18]'
+                                  : 'bg-[#1D1511] text-[#F6D88C] hover:bg-[#8E3B23] hover:text-[#FFF9F0]'
+                              }`}
+                              style={MONO_STYLE}
                             >
-                              <Plus className="h-3 w-3" strokeWidth={1.75} />
+                              <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                              <span>{qty > 0 ? `Añadir (${qty})` : 'Añadir'}</span>
                             </button>
                           </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </motion.div>
+              </AnimatePresence>
 
+              {/* Pilares del oficio */}
+              <div
+                id="oficio"
+                className="mt-14 scroll-mt-24 grid grid-cols-1 gap-6 border-t-2 border-[#1D1511] pt-10 md:grid-cols-3 md:gap-8"
+              >
+                {CRAFT_PILLARS.map((pillar) => {
+                  const Icon = pillar.icon;
+                  return (
+                    <div
+                      key={pillar.number}
+                      className="flex flex-col border-b border-[#1D1511]/20 pb-6 md:border-b-0 md:pb-0"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#1D1511] text-[#F6D88C]"
+                        >
+                          <Icon className="h-4 w-4" strokeWidth={1.85} />
+                        </span>
+                        <span
+                          className="text-xs font-bold tracking-[0.16em] text-[#8E3B23]"
+                          style={MONO_STYLE}
+                        >
+                          {pillar.number}
+                        </span>
+                      </div>
+                      <h3
+                        className="mt-4 text-2xl italic text-[#1D1511]"
+                        style={SERIF_STYLE}
+                      >
+                        {pillar.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-[#1D1511]/82">
+                        {pillar.body}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* 4. #carta — SECCIÓN DE CONTRASTE TERRACOTA #8E3B23 & CARBÓN #1D1511 */}
+          <section
+            id="carta"
+            className="scroll-mt-16 w-full bg-[#8E3B23] py-16 text-[#FFF9F0] sm:py-24"
+          >
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+              {/* Encabezado */}
+              <div className="flex flex-col justify-between gap-6 border-b border-[#F6D88C]/35 pb-8 lg:flex-row lg:items-end">
+                <div className="min-w-0">
+                  <p
+                    className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F6D88C]"
+                    style={MONO_STYLE}
+                  >
+                    02 · Carta del obrador
+                  </p>
+                  <h2
+                    className="mt-3 text-4xl italic leading-[0.98] tracking-[-0.025em] text-[#FFF9F0] sm:text-6xl lg:text-[4.25rem]"
+                    style={SERIF_STYLE}
+                  >
+                    Panes y bollería
+                  </h2>
+                </div>
+                <div className="flex flex-col items-start gap-2 lg:items-end">
+                  <p
+                    className="rounded-full bg-[#1D1511] px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] tabular-nums text-[#F6D88C]"
+                    style={MONO_STYLE}
+                  >
+                    Mostrando {filteredItems.length} de {BAKERY_ITEMS.length} piezas
+                  </p>
+                  <p className="max-w-sm text-sm text-[#FFF9F0]/85 lg:text-right">
+                    Filtra por masa o dieta, consulta alérgenos y pulsa cualquier
+                    hora para ubicarla en el horno.
+                  </p>
+                </div>
+              </div>
+
+              {/* Filtros interactivos */}
+              <div
+                role="tablist"
+                aria-label="Filtrar carta de panadería"
+                className="mt-8 flex flex-wrap items-center gap-2.5"
+              >
+                {FILTER_OPTIONS.map((filter) => {
+                  const isSelected = activeFilter === filter.value;
+                  return (
+                    <button
+                      key={filter.value}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => setActiveFilter(filter.value)}
+                      className={`relative inline-flex cursor-pointer items-center gap-2 overflow-hidden rounded-full border px-4 py-2.5 text-xs font-semibold transition-colors ${
+                        isSelected
+                          ? 'border-[#F6D88C] text-[#1D1511]'
+                          : 'border-[#FFF9F0]/35 bg-[#1D1511]/25 text-[#FFF9F0] hover:border-[#F6D88C] hover:text-[#F6D88C]'
+                      }`}
+                    >
+                      {isSelected && (
+                        <motion.span
+                          layoutId="activeMenuFilter"
+                          transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                          className="absolute inset-0 bg-[#F6D88C]"
+                        />
+                      )}
+                      <span className="relative z-10">{filter.label}</span>
+                      <span
+                        className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                          isSelected
+                            ? 'bg-[#8E3B23] text-[#FFF9F0]'
+                            : 'bg-[#FFF9F0]/15 text-[#FFF9F0]/90'
+                        }`}
+                        style={MONO_STYLE}
+                      >
+                        {categoryCounts[filter.value]}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Contenedor de contraste #1D1511 para las piezas filtrables */}
+              <div className="mt-8 rounded-2xl border border-[#F6D88C]/25 bg-[#1D1511] p-4 shadow-[0_24px_60px_rgba(29,21,17,0.38)] sm:p-6 lg:p-8">
+                <motion.ul
+                  layout
+                  className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5"
+                >
+                  <AnimatePresence mode="popLayout">
+                    {filteredItems.map((item) => {
+                      const qty = cart[item.id] ?? 0;
+                      const isVegan = item.categories.includes('Vegano');
+                      const isIntegral = item.categories.includes('Integral');
+                      const isPastry = item.categories.includes('Bollería');
+
+                      return (
+                        <motion.li
+                          key={item.id}
+                          layout
+                          initial={{ opacity: 0, scale: 0.98 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.97 }}
+                          transition={{ duration: 0.2 }}
+                          className={`flex flex-col justify-between rounded-xl border p-5 transition-colors sm:p-6 ${
+                            qty > 0
+                              ? 'border-[#F6D88C] bg-[#2B1F19]'
+                              : 'border-[#FFF9F0]/14 bg-[#251A15] hover:border-[#F6D88C]/50'
+                          }`}
+                        >
+                          <div>
+                            {/* Título, peso y precio */}
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="min-w-0">
+                                <h3
+                                  className="text-2xl leading-tight text-[#FFF9F0]"
+                                  style={SERIF_STYLE}
+                                >
+                                  {item.name}
+                                </h3>
+                                <p
+                                  className="mt-1 text-xs italic text-[#F6D88C]"
+                                  style={SERIF_STYLE}
+                                >
+                                  {item.originNote} · {item.weightLabel}
+                                </p>
+                              </div>
+                              <span
+                                className="shrink-0 text-lg font-bold tabular-nums text-[#F6D88C]"
+                                style={MONO_STYLE}
+                              >
+                                {formatSoles(item.price)}
+                              </span>
+                            </div>
+
+                            {/* Ingredientes */}
+                            <p className="mt-3 text-sm leading-relaxed text-[#FFF9F0]/75">
+                              {item.ingredients}
+                            </p>
+
+                            {/* Badges de dieta / fermentación */}
+                            <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                              <span
+                                className="rounded-full bg-[#8E3B23] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#FFF9F0]"
+                                style={MONO_STYLE}
+                              >
+                                {item.fermentation} ferm.
+                              </span>
+                              {isVegan && (
+                                <span
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#F6D88C] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#1D1511]"
+                                  style={MONO_STYLE}
+                                >
+                                  <Leaf className="h-2.5 w-2.5" strokeWidth={2.2} />
+                                  Vegano
+                                </span>
+                              )}
+                              {isIntegral && (
+                                <span
+                                  className="rounded-full border border-[#F6D88C]/40 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#F6D88C]"
+                                  style={MONO_STYLE}
+                                >
+                                  Integral
+                                </span>
+                              )}
+                              {!isVegan && isPastry && (
+                                <span
+                                  className="rounded-full border border-[#FFF9F0]/25 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#FFF9F0]/80"
+                                  style={MONO_STYLE}
+                                >
+                                  Laminado
+                                </span>
+                              )}
+                              {item.allergens.map((allergen) => (
+                                <span
+                                  key={`${item.id}-${allergen}`}
+                                  className="rounded-full bg-[#FFF9F0]/8 px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-[#FFF9F0]/60"
+                                  style={MONO_STYLE}
+                                >
+                                  {allergen}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Pie de tarjeta: horarios + botón + / stepper */}
+                          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#FFF9F0]/12 pt-4">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className="text-[10px] uppercase tracking-[0.12em] text-[#FFF9F0]/50"
+                                style={MONO_STYLE}
+                              >
+                                Sale:
+                              </span>
+                              {item.bakeSlots.map((slot) => (
+                                <button
+                                  key={`${item.id}-${slot}`}
+                                  type="button"
+                                  onClick={() => jumpToBakeSlot(slot)}
+                                  className="cursor-pointer rounded-md border border-[#F6D88C]/25 bg-[#1D1511] px-2 py-0.5 text-[10px] font-medium tabular-nums text-[#F6D88C] transition-colors hover:border-[#F6D88C] hover:bg-[#F6D88C] hover:text-[#1D1511]"
+                                  style={MONO_STYLE}
+                                  title={`Ver tanda de las ${slot}`}
+                                >
+                                  {slot}
+                                </button>
+                              ))}
+                            </div>
+
+                            {qty === 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => addItem(item.id)}
+                                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#F6D88C] px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-[#1D1511] transition-colors hover:bg-[#FBE5AB]"
+                                style={MONO_STYLE}
+                                aria-label={`Agregar ${item.name} a la canasta`}
+                              >
+                                <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                                <span>Agregar</span>
+                              </button>
+                            ) : (
+                              <div className="inline-flex items-center overflow-hidden rounded-full border border-[#F6D88C] bg-[#1D1511]">
+                                <button
+                                  type="button"
+                                  onClick={() => decrementItem(item.id)}
+                                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center text-[#F6D88C] transition-colors hover:bg-[#8E3B23] hover:text-[#FFF9F0]"
+                                  aria-label={`Quitar una unidad de ${item.name}`}
+                                >
+                                  <Minus className="h-3.5 w-3.5" strokeWidth={2} />
+                                </button>
+                                <span
+                                  className="min-w-8 px-1 text-center text-xs font-bold tabular-nums text-[#FFF9F0]"
+                                  style={MONO_STYLE}
+                                >
+                                  {qty}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => addItem(item.id)}
+                                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center bg-[#F6D88C] text-[#1D1511] transition-colors hover:bg-[#FBE5AB]"
+                                  aria-label={`Añadir otra unidad de ${item.name}`}
+                                >
+                                  <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </motion.li>
+                      );
+                    })}
+                  </AnimatePresence>
+                </motion.ul>
+              </div>
+
+              <div className="mt-6 flex flex-col justify-between gap-2 text-xs text-[#FFF9F0]/85 sm:flex-row sm:items-center">
+                <p className="italic" style={SERIF_STYLE}>
+                  Todos los panes pueden pedirse enteros o rebanados en mostrador
+                  una vez enfriados.
+                </p>
+                <span className="tabular-nums" style={MONO_STYLE}>
+                  Precios en Soles (PEN) · Incluye IGV
+                </span>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        {/* Acceso rápido flotante a la canasta (elevado en móvil para no cruzar ShowcaseFloatingBar) */}
+        <AnimatePresence>
+          {totalItems > 0 && !isBagOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              transition={{ duration: 0.22 }}
+              className="fixed right-4 bottom-[4.35rem] z-30 sm:right-6 sm:bottom-6"
+            >
+              <button
+                type="button"
+                onClick={() => setIsBagOpen(true)}
+                className="flex cursor-pointer items-center gap-3 rounded-full border-2 border-[#1D1511] bg-[#F6D88C] px-4 py-3 text-[#1D1511] shadow-[0_14px_34px_rgba(0,0,0,0.38)] transition-colors hover:bg-[#FBE5AB]"
+              >
+                <ShoppingBag className="h-4 w-4 shrink-0" strokeWidth={2} />
+                <span
+                  className="text-[11px] font-bold uppercase tracking-[0.12em] tabular-nums"
+                  style={MONO_STYLE}
+                >
+                  {totalItems} · {formatSoles(totalPrice)}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* 5. CANASTA DESLIZABLE (PRE-PEDIDO, SEDE, HORARIO Y TICKET) */}
+        <AnimatePresence>
+          {isBagOpen && (
+            <div
+              className="fixed inset-0 z-50 flex justify-end"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Canasta de pre-pedido para recojo en tienda"
+            >
+              <motion.button
+                type="button"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setIsBagOpen(false)}
+                className="absolute inset-0 cursor-pointer bg-[#1D1511]/65 backdrop-blur-[2px]"
+                aria-label="Cerrar canasta"
+              />
+
+              <motion.aside
+                initial={{ x: '100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '100%' }}
+                transition={{ type: 'spring', stiffness: 320, damping: 34 }}
+                className="relative z-10 flex h-full w-full max-w-md flex-col border-l-2 border-[#F6D88C]/40 bg-[#FFF9F0] text-[#1D1511] shadow-2xl"
+              >
+                {/* Header del drawer en carbón #1D1511 */}
+                <div className="flex items-center justify-between bg-[#1D1511] px-5 py-4 text-[#FFF9F0] sm:px-6 sm:py-5">
+                  <div>
+                    <p
+                      className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F6D88C]"
+                      style={MONO_STYLE}
+                    >
+                      Pre-pedido de mostrador
+                    </p>
+                    <h2
+                      className="mt-0.5 text-2xl italic text-[#FFF9F0]"
+                      style={SERIF_STYLE}
+                    >
+                      Tu canasta ({totalItems})
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsBagOpen(false)}
+                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#FFF9F0]/25 text-[#FFF9F0] transition-colors hover:border-[#F6D88C] hover:text-[#F6D88C]"
+                    aria-label="Cerrar panel de canasta"
+                  >
+                    <X className="h-4 w-4" strokeWidth={1.85} />
+                  </button>
+                </div>
+
+                {/* Cuerpo */}
+                <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+                  {confirmation ? (
+                    <div className="overflow-hidden rounded-2xl border-2 border-[#1D1511] bg-[#FFF9F0] shadow-[0_12px_28px_rgba(29,21,17,0.14)]">
+                      {/* Cabecera del ticket */}
+                      <div className="bg-[#F6D88C] px-5 py-5 text-[#1D1511]">
+                        <div className="flex items-center gap-2 text-[#8E3B23]">
+                          <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} />
                           <span
-                            className="text-sm font-medium tabular-nums text-[#2E2620]"
+                            className="text-[10px] font-bold uppercase tracking-[0.18em]"
                             style={MONO_STYLE}
                           >
-                            {formatSoles(item.price * quantity)}
+                            Ticket de recojo confirmado
                           </span>
                         </div>
-                      </li>
-                    ))}
-                  </ul>
+                        <h3
+                          className="mt-2 text-2xl italic leading-tight text-[#1D1511]"
+                          style={SERIF_STYLE}
+                        >
+                          Nos vemos en {confirmation.branch.name}
+                        </h3>
+                        <p className="mt-1.5 text-xs leading-relaxed text-[#1D1511]/80">
+                          Presenta este código en caja a nombre de{' '}
+                          <span className="font-semibold text-[#1D1511]">
+                            {confirmation.customerName}
+                          </span>
+                          . Guardamos tu bolsa 30 minutos desde tu hora elegida.
+                        </p>
+                      </div>
 
-                  {/* Sede de recojo */}
-                  <fieldset>
-                    <legend
-                      className="text-[10px] uppercase tracking-[0.18em] text-[#2E2620]/70"
-                      style={MONO_STYLE}
-                    >
-                      1. Sede de recojo
-                    </legend>
-                    <div className="mt-2.5 grid grid-cols-2 gap-2">
-                      {BRANCHES.map((branch) => {
-                        const isSelected = branch.name === selectedBranch;
-                        return (
-                          <button
-                            key={branch.name}
-                            type="button"
-                            onClick={() => setSelectedBranch(branch.name)}
-                            className={`cursor-pointer border p-2.5 text-left transition-colors ${
-                              isSelected
-                                ? 'border-[#2E2620] bg-[#2E2620] text-[#FBF7EE]'
-                                : 'border-[#2E2620]/25 bg-transparent text-[#2E2620] hover:border-[#B67332] hover:bg-[#EDE4D3]/60'
-                            }`}
-                          >
-                            <span className="block text-xs font-medium">
-                              {branch.name}
-                            </span>
-                            <span
-                              className={`mt-0.5 block text-[10px] ${
-                                isSelected ? 'text-[#EDE4D3]/80' : 'text-[#2E2620]/60'
-                              }`}
+                      {/* Línea punteada de ticket */}
+                      <div className="border-t-2 border-dashed border-[#1D1511]/30 bg-[#1D1511] px-5 py-4 text-[#FFF9F0]">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p
+                              className="text-[10px] uppercase tracking-[0.16em] text-[#F6D88C]/80"
+                              style={MONO_STYLE}
                             >
-                              {branch.address}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-
-                  {/* Horario de recojo */}
-                  <fieldset>
-                    <legend
-                      className="text-[10px] uppercase tracking-[0.18em] text-[#2E2620]/70"
-                      style={MONO_STYLE}
-                    >
-                      2. Horario de recojo
-                    </legend>
-                    <div className="mt-2.5 grid grid-cols-5 border border-[#2E2620]/25">
-                      {PICKUP_TIME_SLOTS.map((slot) => {
-                        const isSelected = slot === pickupTime;
-                        return (
+                              Código de recojo
+                            </p>
+                            <p
+                              className="mt-0.5 truncate text-xl font-bold tracking-[0.06em] tabular-nums text-[#F6D88C]"
+                              style={MONO_STYLE}
+                            >
+                              {confirmation.code}
+                            </p>
+                          </div>
                           <button
-                            key={slot}
                             type="button"
-                            onClick={() => setPickupTime(slot)}
-                            className={`cursor-pointer border-r border-[#2E2620]/20 py-2 text-center text-[11px] font-medium tabular-nums transition-colors last:border-r-0 ${
-                              isSelected
-                                ? 'bg-[#2E2620] text-[#FBF7EE]'
-                                : 'bg-transparent text-[#2E2620] hover:bg-[#EDE4D3]'
-                            }`}
+                            onClick={() => handleCopyCode(confirmation.code)}
+                            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#F6D88C] px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#1D1511] transition-colors hover:bg-[#FBE5AB]"
                             style={MONO_STYLE}
                           >
-                            {slot}
+                            {copiedCode ? (
+                              <>
+                                <Check className="h-3 w-3" strokeWidth={2.5} />
+                                Copiado
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" strokeWidth={2} />
+                                Copiar
+                              </>
+                            )}
                           </button>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
+                        </div>
+                      </div>
 
-                  {/* Nombre para la bolsa */}
-                  <div>
-                    <label
-                      htmlFor="chola-customer-name"
-                      className="block text-[10px] uppercase tracking-[0.18em] text-[#2E2620]/70"
+                      <div className="px-5 py-5">
+                        <dl className="space-y-2 text-xs">
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-[#1D1511]/60">Sede</dt>
+                            <dd className="text-right font-semibold text-[#1D1511]">
+                              {confirmation.branch.name} — {confirmation.branch.address}
+                            </dd>
+                          </div>
+                          <div className="flex justify-between gap-3">
+                            <dt className="text-[#1D1511]/60">Horario</dt>
+                            <dd
+                              className="font-bold tabular-nums text-[#8E3B23]"
+                              style={MONO_STYLE}
+                            >
+                              {confirmation.pickupTime}
+                            </dd>
+                          </div>
+                        </dl>
+
+                        <ul className="mt-4 divide-y divide-[#1D1511]/12 border-t border-b border-dashed border-[#1D1511]/25 py-1">
+                          {confirmation.items.map((item) => (
+                            <li
+                              key={item.id}
+                              className="flex items-center justify-between gap-3 py-2 text-sm"
+                            >
+                              <span className="min-w-0 truncate text-[#1D1511]">
+                                {item.quantity} × {item.name}
+                              </span>
+                              <span
+                                className="shrink-0 font-medium tabular-nums text-[#1D1511]/85"
+                                style={MONO_STYLE}
+                              >
+                                {formatSoles(item.price * item.quantity)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <div className="mt-3 flex items-center justify-between text-sm font-bold text-[#1D1511]">
+                          <span>Total a pagar en tienda</span>
+                          <span className="tabular-nums text-[#8E3B23]" style={MONO_STYLE}>
+                            {formatSoles(confirmation.total)}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmation(null);
+                            setCustomerName('');
+                            setIsBagOpen(false);
+                          }}
+                          className="mt-5 w-full cursor-pointer rounded-full bg-[#1D1511] py-3 text-xs font-bold uppercase tracking-[0.14em] text-[#F6D88C] transition-colors hover:bg-[#8E3B23] hover:text-[#FFF9F0]"
+                          style={MONO_STYLE}
+                        >
+                          Seguir explorando
+                        </button>
+                      </div>
+                    </div>
+                  ) : cartEntries.length === 0 ? (
+                    <div className="rounded-2xl border-2 border-dashed border-[#1D1511]/20 bg-[#F6D88C]/25 px-5 py-12 text-center">
+                      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#8E3B23] text-[#FFF9F0]">
+                        <ShoppingBag className="h-5 w-5" strokeWidth={1.85} />
+                      </span>
+                      <p
+                        className="mt-4 text-2xl italic text-[#1D1511]"
+                        style={SERIF_STYLE}
+                      >
+                        Tu canasta aún está vacía
+                      </p>
+                      <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#1D1511]/70">
+                        Elige tus hogazas o bollería en el cronograma del horno
+                        o en la carta filtrable para separar tu bolsa.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => addItem('pan-campesino')}
+                        className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#1D1511] px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#F6D88C] transition-colors hover:bg-[#8E3B23] hover:text-[#FFF9F0]"
+                        style={MONO_STYLE}
+                      >
+                        <Plus className="h-3.5 w-3.5" strokeWidth={2} />
+                        Añadir Pan Campesino (S/ 18.00)
+                      </button>
+                    </div>
+                  ) : (
+                    <form
+                      id="pickup-preorder-form"
+                      onSubmit={handleConfirmOrder}
+                      className="space-y-6"
+                      noValidate
+                    >
+                      {/* Lista de productos */}
+                      <ul className="divide-y divide-[#1D1511]/12 rounded-xl border border-[#1D1511]/18 bg-[#F6D88C]/18 px-4">
+                        {cartEntries.map(({ item, quantity }) => (
+                          <li key={item.id} className="flex flex-col gap-2.5 py-3.5">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <h3
+                                  className="text-lg leading-snug text-[#1D1511]"
+                                  style={SERIF_STYLE}
+                                >
+                                  {item.name}
+                                </h3>
+                                <p
+                                  className="mt-0.5 text-[11px] tabular-nums text-[#8E3B23]"
+                                  style={MONO_STYLE}
+                                >
+                                  {item.fermentation} · {formatSoles(item.price)} c/u
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => removeItem(item.id)}
+                                className="shrink-0 cursor-pointer rounded-full p-1.5 text-[#1D1511]/45 transition-colors hover:bg-[#8E3B23]/10 hover:text-[#8E3B23]"
+                                aria-label={`Eliminar ${item.name} de la canasta`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
+                              </button>
+                            </div>
+
+                            <div className="flex items-center justify-between">
+                              <div className="inline-flex items-center overflow-hidden rounded-full border border-[#1D1511]/25 bg-[#FFF9F0]">
+                                <button
+                                  type="button"
+                                  onClick={() => decrementItem(item.id)}
+                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center text-[#1D1511] transition-colors hover:bg-[#F6D88C]"
+                                  aria-label={`Disminuir ${item.name}`}
+                                >
+                                  <Minus className="h-3 w-3" strokeWidth={2} />
+                                </button>
+                                <span
+                                  className="min-w-7 px-1.5 text-center text-xs font-bold tabular-nums text-[#1D1511]"
+                                  style={MONO_STYLE}
+                                >
+                                  {quantity}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => addItem(item.id)}
+                                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center text-[#1D1511] transition-colors hover:bg-[#F6D88C]"
+                                  aria-label={`Aumentar ${item.name}`}
+                                >
+                                  <Plus className="h-3 w-3" strokeWidth={2} />
+                                </button>
+                              </div>
+
+                              <span
+                                className="text-sm font-bold tabular-nums text-[#1D1511]"
+                                style={MONO_STYLE}
+                              >
+                                {formatSoles(item.price * quantity)}
+                              </span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {/* Sede */}
+                      <fieldset>
+                        <legend
+                          className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8E3B23]"
+                          style={MONO_STYLE}
+                        >
+                          1. Sede de recojo
+                        </legend>
+                        <div className="mt-2.5 grid grid-cols-2 gap-2">
+                          {BRANCHES.map((branch) => {
+                            const isSelected = branch.name === selectedBranch;
+                            return (
+                              <button
+                                key={branch.name}
+                                type="button"
+                                onClick={() => setSelectedBranch(branch.name)}
+                                className={`cursor-pointer rounded-xl border p-3 text-left transition-colors ${
+                                  isSelected
+                                    ? 'border-[#1D1511] bg-[#1D1511] text-[#FFF9F0]'
+                                    : 'border-[#1D1511]/20 bg-[#F6D88C]/14 text-[#1D1511] hover:border-[#8E3B23]'
+                                }`}
+                              >
+                                <span
+                                  className={`block text-xs font-bold ${
+                                    isSelected ? 'text-[#F6D88C]' : 'text-[#1D1511]'
+                                  }`}
+                                >
+                                  {branch.name}
+                                </span>
+                                <span
+                                  className={`mt-0.5 block text-[10px] ${
+                                    isSelected
+                                      ? 'text-[#FFF9F0]/75'
+                                      : 'text-[#1D1511]/60'
+                                  }`}
+                                >
+                                  {branch.address}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+
+                      {/* Horario */}
+                      <fieldset>
+                        <legend
+                          className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8E3B23]"
+                          style={MONO_STYLE}
+                        >
+                          2. Horario de recojo
+                        </legend>
+                        <div className="mt-2.5 grid grid-cols-5 gap-1.5">
+                          {PICKUP_TIME_SLOTS.map((slot) => {
+                            const isSelected = slot === pickupTime;
+                            return (
+                              <button
+                                key={slot}
+                                type="button"
+                                onClick={() => setPickupTime(slot)}
+                                className={`cursor-pointer rounded-lg border py-2 text-center text-[11px] font-bold tabular-nums transition-colors ${
+                                  isSelected
+                                    ? 'border-[#8E3B23] bg-[#8E3B23] text-[#FFF9F0]'
+                                    : 'border-[#1D1511]/20 bg-[#F6D88C]/14 text-[#1D1511] hover:border-[#1D1511]'
+                                }`}
+                                style={MONO_STYLE}
+                              >
+                                {slot}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </fieldset>
+
+                      {/* Nombre */}
+                      <div>
+                        <label
+                          htmlFor="chola-customer-name"
+                          className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[#8E3B23]"
+                          style={MONO_STYLE}
+                        >
+                          3. Nombre para tu bolsa
+                        </label>
+                        <input
+                          id="chola-customer-name"
+                          type="text"
+                          value={customerName}
+                          onChange={(event) => {
+                            setCustomerName(event.target.value);
+                            if (formError) {
+                              setFormError(null);
+                            }
+                          }}
+                          placeholder="Ej. Lucía Paredes"
+                          autoComplete="name"
+                          className="mt-2 w-full rounded-xl border border-[#1D1511]/25 bg-[#F6D88C]/16 px-3.5 py-2.5 text-sm text-[#1D1511] placeholder:text-[#1D1511]/45 focus:border-[#8E3B23] focus:bg-[#FFF9F0] focus:outline-none"
+                        />
+                        {formError && (
+                          <p
+                            className="mt-1.5 text-xs font-medium text-[#8E3B23]"
+                            role="alert"
+                          >
+                            {formError}
+                          </p>
+                        )}
+                      </div>
+                    </form>
+                  )}
+                </div>
+
+                {/* Footer fijo del drawer */}
+                {!confirmation && cartEntries.length > 0 && (
+                  <div className="bg-[#1D1511] px-5 py-4 text-[#FFF9F0] sm:px-6 sm:py-5">
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-sm text-[#FFF9F0]/80">
+                        Subtotal en tienda
+                      </span>
+                      <span
+                        className="text-2xl font-bold tabular-nums text-[#F6D88C]"
+                        style={MONO_STYLE}
+                      >
+                        {formatSoles(totalPrice)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#FFF9F0]/65">
+                      Recojo en {selectedBranch} a las {pickupTime} · Pago al recoger.
+                    </p>
+                    <button
+                      type="submit"
+                      form="pickup-preorder-form"
+                      className="mt-4 w-full cursor-pointer rounded-full bg-[#F6D88C] py-3 text-xs font-bold uppercase tracking-[0.16em] text-[#1D1511] transition-colors hover:bg-[#FBE5AB]"
                       style={MONO_STYLE}
                     >
-                      3. Nombre para tu bolsa
-                    </label>
-                    <input
-                      id="chola-customer-name"
-                      type="text"
-                      value={customerName}
-                      onChange={(event) => {
-                        setCustomerName(event.target.value);
-                        if (formError) {
-                          setFormError(null);
-                        }
-                      }}
-                      placeholder="Ej. Lucía Paredes"
-                      autoComplete="name"
-                      className="mt-2 w-full border-0 border-b border-[#2E2620] bg-[#EDE4D3]/35 px-3 py-2.5 text-sm text-[#2E2620] placeholder:text-[#2E2620]/40 focus:border-[#B67332] focus:outline-none"
-                    />
-                    {formError && (
-                      <p className="mt-1.5 text-xs text-[#8C3B1E]" role="alert">
-                        {formError}
-                      </p>
-                    )}
+                      Confirmar pre-pedido
+                    </button>
                   </div>
-                </form>
-              )}
+                )}
+              </motion.aside>
             </div>
+          )}
+        </AnimatePresence>
 
-            {/* Footer fijo del drawer */}
-            {!confirmation && cartEntries.length > 0 && (
-              <div className="border-t-2 border-[#2E2620] bg-[#EDE4D3]/50 px-5 py-4 sm:px-6">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-sm text-[#2E2620]/80">
-                    Total estimado en tienda
-                  </span>
-                  <span
-                    className="text-xl font-semibold tabular-nums text-[#2E2620]"
+        {/* 6. #sedes — FOOTER PROFUNDO #1D1511 CON DESPEJE pb-24 */}
+        <footer
+          id="sedes"
+          className="scroll-mt-16 w-full bg-[#1D1511] pt-16 pb-24 text-[#FFF9F0] sm:pt-24"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+            <div className="grid grid-cols-1 gap-8 border-b border-[#FFF9F0]/15 pb-12 lg:grid-cols-12 lg:items-end">
+              <div className="min-w-0 lg:col-span-7">
+                <p
+                  className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F6D88C]"
+                  style={MONO_STYLE}
+                >
+                  03 · Cuatro hornos y vitrinas en Lima
+                </p>
+                <p
+                  className="mt-3 italic leading-[0.95] tracking-[-0.025em] text-[#FFF9F0]"
+                  style={{
+                    ...SERIF_STYLE,
+                    fontSize: 'clamp(2.5rem, 6vw, 4.75rem)',
+                  }}
+                >
+                  El Pan de la Chola
+                </p>
+                <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#FFF9F0]/75 sm:text-[15px]">
+                  Masa madre de fermentación lenta, harinas molidas en piedra,
+                  bollería laminada a mano y café de especialidad de origen
+                  peruano servido todos los días.
+                </p>
+              </div>
+
+              <div className="min-w-0 lg:col-span-5 lg:flex lg:justify-end">
+                <div className="rounded-2xl border border-[#F6D88C]/30 bg-[#251A15] p-5 lg:text-right">
+                  <p
+                    className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F6D88C]"
                     style={MONO_STYLE}
                   >
-                    {formatSoles(totalPrice)}
-                  </span>
-                </div>
-                <p className="mt-1 text-[11px] text-[#2E2620]/65">
-                  Recojo en {selectedBranch} a las {pickupTime} · Pago al recoger.
-                </p>
-                <button
-                  type="submit"
-                  form="pickup-preorder-form"
-                  className="mt-3.5 w-full cursor-pointer border border-[#2E2620] bg-[#2E2620] py-3 text-xs uppercase tracking-[0.16em] text-[#FBF7EE] transition-colors hover:border-[#8C531E] hover:bg-[#8C531E]"
-                  style={MONO_STYLE}
-                >
-                  Confirmar pre-pedido
-                </button>
-              </div>
-            )}
-          </aside>
-        </div>
-      )}
-
-      {/* 6. FOOTER ALMANAQUE */}
-      <footer
-        id="sedes"
-        className="scroll-mt-20 border-t-2 border-[#2E2620] bg-[#EDE4D3]/55 pt-14 pb-24"
-      >
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10">
-          <div className="grid grid-cols-1 gap-8 border-b border-[#2E2620]/20 pb-10 lg:grid-cols-12">
-            <div className="min-w-0 lg:col-span-5">
-              <p
-                className="text-3xl italic text-[#2E2620] sm:text-4xl"
-                style={SERIF_STYLE}
-              >
-                El Pan de la Chola
-              </p>
-              <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#2E2620]/78">
-                Panadería artesanal contemporánea de Lima. Masa madre de
-                fermentación larga, harinas molidas en piedra, laminados a mano
-                y café de especialidad de origen peruano.
-              </p>
-            </div>
-
-            <div className="min-w-0 lg:col-span-7 lg:flex lg:items-end lg:justify-end">
-              <div className="border-t border-b border-[#2E2620]/25 py-3 text-left lg:text-right">
-                <p
-                  className="text-[10px] uppercase tracking-[0.18em] text-[#8C531E]"
-                  style={MONO_STYLE}
-                >
-                  Horarios de horno central
-                </p>
-                <p
-                  className="mt-1 text-sm tabular-nums text-[#2E2620]"
-                  style={MONO_STYLE}
-                >
-                  07:00 · 09:30 · 11:30 · 14:00 · 16:30
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 divide-y divide-[#2E2620]/15 border-b border-[#2E2620]/20 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
-            {BRANCHES.map((branch, idx) => (
-              <div
-                key={branch.name}
-                className={`py-6 sm:pr-6 ${
-                  idx % 2 === 1 ? 'sm:border-l sm:border-[#2E2620]/15 sm:pl-6' : ''
-                } ${idx >= 2 ? 'sm:border-t sm:border-[#2E2620]/15 lg:border-t-0' : ''} ${
-                  idx > 0 ? 'lg:border-l lg:border-[#2E2620]/15 lg:pl-6' : ''
-                }`}
-              >
-                <div className="flex items-center gap-1.5 text-[#8C531E]">
-                  <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                  <span
-                    className="text-[10px] uppercase tracking-[0.18em]"
+                    Tandas del horno central
+                  </p>
+                  <p
+                    className="mt-2 text-sm font-semibold tabular-nums text-[#FFF9F0] sm:text-base"
                     style={MONO_STYLE}
                   >
-                    Sede 0{idx + 1}
-                  </span>
+                    07:00 · 09:30 · 11:30 · 14:00 · 16:30
+                  </p>
+                  <p className="mt-1.5 text-xs text-[#FFF9F0]/60">
+                    Reservas de recojo abiertas hasta las 17:00
+                  </p>
                 </div>
-                <h3
-                  className="mt-1.5 text-xl italic text-[#2E2620]"
-                  style={SERIF_STYLE}
-                >
-                  {branch.name}
-                </h3>
-                <p className="mt-1 text-sm text-[#2E2620]/85">{branch.address}</p>
-                <p
-                  className="mt-1.5 text-[11px] tabular-nums text-[#2E2620]/65"
-                  style={MONO_STYLE}
-                >
-                  {branch.hours}
-                </p>
-                <p className="mt-2 text-xs leading-relaxed text-[#2E2620]/70">
-                  {branch.feature}
-                </p>
               </div>
-            ))}
-          </div>
+            </div>
 
-          <div className="mt-6 flex flex-col justify-between gap-2 text-xs text-[#2E2620]/65 sm:flex-row sm:items-center">
-            <span style={MONO_STYLE}>
-              El Pan de la Chola · Lima, Perú
-            </span>
-            <span className="italic" style={SERIF_STYLE}>
-              Concepto de rediseño funcional — Caso de estudio de portafolio
-            </span>
+            {/* Tarjetas de las 4 sedes */}
+            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {BRANCHES.map((branch, idx) => (
+                <div
+                  key={branch.name}
+                  className="flex flex-col justify-between rounded-2xl border border-[#FFF9F0]/14 bg-[#251A15] p-5 transition-colors hover:border-[#F6D88C]/45"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-[#F6D88C]">
+                      <span
+                        className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em]"
+                        style={MONO_STYLE}
+                      >
+                        <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
+                        Sede 0{idx + 1}
+                      </span>
+                      <span
+                        className="rounded-full bg-[#8E3B23]/40 px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] text-[#F6D88C]"
+                        style={MONO_STYLE}
+                      >
+                        {branch.code}
+                      </span>
+                    </div>
+
+                    <h3
+                      className="mt-3 text-2xl italic text-[#FFF9F0]"
+                      style={SERIF_STYLE}
+                    >
+                      {branch.name}
+                    </h3>
+                    <p className="mt-1 text-sm text-[#FFF9F0]/85">{branch.address}</p>
+                    <p
+                      className="mt-2 text-[11px] tabular-nums text-[#F6D88C]/85"
+                      style={MONO_STYLE}
+                    >
+                      {branch.hours}
+                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#FFF9F0]/62">
+                      {branch.feature}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => chooseBranchAndOpenBag(branch.name)}
+                    className="mt-5 inline-flex w-full cursor-pointer items-center justify-between rounded-full border border-[#FFF9F0]/20 px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#FFF9F0] transition-colors hover:border-[#F6D88C] hover:bg-[#F6D88C] hover:text-[#1D1511]"
+                    style={MONO_STYLE}
+                  >
+                    <span>Recoger aquí</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-12 flex flex-col justify-between gap-2 border-t border-[#FFF9F0]/12 pt-6 text-xs text-[#FFF9F0]/58 sm:flex-row sm:items-center">
+              <span style={MONO_STYLE}>El Pan de la Chola · Lima, Perú</span>
+              <span className="italic" style={SERIF_STYLE}>
+                Concepto de rediseño funcional — Caso de estudio de portafolio
+              </span>
+            </div>
           </div>
-        </div>
-      </footer>
-    </div>
+        </footer>
+      </div>
+    </MotionConfig>
   );
 }
 

@@ -46,7 +46,7 @@ export function ProjectShowcaseSection() {
         >
           <div className="lg:col-span-7">
             <p className="font-mono text-[11px] tracking-[0.2em] uppercase text-black/55">
-              Archivo seleccionado · 15 casos reales en Perú
+              Archivo seleccionado · 17 casos reales en Perú
             </p>
             <h2
               className="mt-3 text-4xl sm:text-5xl lg:text-[58px] leading-[1.04] font-normal tracking-[-0.02em]"
@@ -58,8 +58,8 @@ export function ProjectShowcaseSection() {
           </div>
           <div className="lg:col-span-5">
             <p className="text-sm sm:text-[15px] leading-relaxed text-black/75">
-              Investigué 15 pequeñas y medianas empresas reales de Lima para
-              construir 15 landings completamente distintas y funcionales — cero
+              Investigué 17 pequeñas y medianas empresas reales de Lima para
+              construir 17 landings completamente distintas y funcionales — cero
               maquetas estáticas. En cada ficha puedes leer la elección de
               diseño y la planificación antes de abrir el sitio en vivo.
             </p>
@@ -100,7 +100,7 @@ export function ProjectShowcaseSection() {
               />
             </label>
             <span className="font-mono text-[11px] tracking-[0.1em] text-black/55 whitespace-nowrap">
-              {filtered.length}/15
+              {filtered.length}/17
             </span>
           </div>
         </div>
@@ -123,7 +123,7 @@ export function ProjectShowcaseSection() {
               }}
               className="mt-4 border border-black px-5 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] hover:bg-black hover:text-white transition"
             >
-              Mostrar los 15 proyectos
+              Mostrar los 17 proyectos
             </button>
           </motion.div>
         ) : (
