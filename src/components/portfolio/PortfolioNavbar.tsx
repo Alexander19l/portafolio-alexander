@@ -10,7 +10,6 @@ export function PortfolioNavbar() {
 
   const navItems = [
     { label: "Proyectos", href: "/#portafolio" },
-    { label: "Propuestas", href: "/propuestas" },
     { label: "Sobre mí", href: "/#sobre-mi" },
     { label: "Proceso", href: "/#proceso" },
   ];

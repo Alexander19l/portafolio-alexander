@@ -1,25 +1,15 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import Image from 'next/image';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
-  AnimatePresence,
-  MotionConfig,
-  motion,
-  useReducedMotion,
-} from 'framer-motion';
-import {
-  ArrowDownRight,
+  ArrowRight,
   ArrowUpRight,
   Bookmark,
   BookmarkCheck,
-  Calendar,
   Check,
-  Clock,
-  MapPin,
   Menu,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -52,10 +42,10 @@ interface BookEntry {
   note: string;
   moods: ReadingMood[];
   formats: ReadingFormat[];
-  coverBg: string;
-  coverInk: string;
-  coverAccent: string;
-  coverBandInk: string;
+  coverBg: '#FFFFFF' | '#F3F1EC' | '#EAE6DD' | '#161616';
+  coverInk: '#121212' | '#F8F8F6';
+  coverMuted: '#555552' | '#DCDCD8';
+  coverRule: string;
   coverStyle: 'ruled' | 'band' | 'archival' | 'framed';
   featuredBadge?: string;
 }
@@ -81,28 +71,23 @@ interface CulturalEvent {
 }
 
 interface NavItem {
-  id: SectionId;
+  id: Exclude<SectionId, 'inicio'>;
   href: string;
   index: string;
   label: string;
 }
 
-const EASE_PRINT = [0.22, 1, 0.36, 1] as const;
-
-const MARQUEE_ITEMS = [
-  'PUENTE DE LOS SUSPIROS',
-  'SELLOS INDEPENDIENTES',
-  'POESÍA & ENSAYO',
-  'CLUBES DE LECTURA',
-  'TIRAJES NUMERADOS',
-  'BARRANCO · LIMA',
-];
+const EASE_SWISS = [0.22, 1, 0.36, 1] as const;
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'inicio', href: '#inicio', index: '01', label: 'Portada' },
-  { id: 'catalogo', href: '#catalogo', index: '02', label: 'Catálogo' },
-  { id: 'recomendador', href: '#recomendador', index: '03', label: 'Recomendador' },
-  { id: 'agenda', href: '#agenda', index: '04', label: 'Agenda' },
+  { id: 'catalogo', href: '#catalogo', index: '01', label: 'Catálogo' },
+  {
+    id: 'recomendador',
+    href: '#recomendador',
+    index: '02',
+    label: 'Recomendador',
+  },
+  { id: 'agenda', href: '#agenda', index: '03', label: 'Agenda' },
 ];
 
 const CATALOG_FILTERS: CatalogFilter[] = [
@@ -150,9 +135,9 @@ const BOOKS: BookEntry[] = [
     moods: ['Nostalgia limeña', 'Asombro poético'],
     formats: ['Lectura lenta', 'Para regalar'],
     coverBg: '#FFFFFF',
-    coverInk: '#0B0B0B',
-    coverAccent: '#C81E1E',
-    coverBandInk: '#FFFFFF',
+    coverInk: '#121212',
+    coverMuted: '#555552',
+    coverRule: '#DCDCD8',
     coverStyle: 'framed',
     featuredBadge: 'Clásico del barrio',
   },
@@ -173,10 +158,10 @@ const BOOKS: BookEntry[] = [
     note: 'Ninguna palabra sobra. Varela escribe sin ornamentos y deja al descubierto el hueso exacto de las cosas.',
     moods: ['Lucidez crítica', 'Asombro poético'],
     formats: ['Lectura lenta', 'Para regalar'],
-    coverBg: '#0B0B0B',
-    coverInk: '#FFFFFF',
-    coverAccent: '#F5E663',
-    coverBandInk: '#0B0B0B',
+    coverBg: '#161616',
+    coverInk: '#F8F8F6',
+    coverMuted: '#DCDCD8',
+    coverRule: '#383836',
     coverStyle: 'ruled',
     featuredBadge: 'Recomendación de la casa',
   },
@@ -197,10 +182,10 @@ const BOOKS: BookEntry[] = [
     note: 'Para leer en voz baja y equivocarse con el ritmo. Esta edición respeta la respiración tipográfica original.',
     moods: ['Asombro poético', 'Ritmo nocturno'],
     formats: ['Lectura lenta', 'Para regalar'],
-    coverBg: '#C81E1E',
-    coverInk: '#FFFFFF',
-    coverAccent: '#F5E663',
-    coverBandInk: '#0B0B0B',
+    coverBg: '#F3F1EC',
+    coverInk: '#121212',
+    coverMuted: '#555552',
+    coverRule: '#D2CFC6',
     coverStyle: 'band',
   },
   {
@@ -220,10 +205,10 @@ const BOOKS: BookEntry[] = [
     note: 'Poemas directos, vulnerables y feroces. Lo recomendamos a quien busca poesía escrita sin pedir permiso.',
     moods: ['Nostalgia limeña', 'Ritmo nocturno'],
     formats: ['Para regalar', 'Lectura lenta'],
-    coverBg: '#F5E663',
-    coverInk: '#0B0B0B',
-    coverAccent: '#C81E1E',
-    coverBandInk: '#FFFFFF',
+    coverBg: '#EAE6DD',
+    coverInk: '#121212',
+    coverMuted: '#555552',
+    coverRule: '#CBC6BA',
     coverStyle: 'archival',
     featuredBadge: 'Tiraje corto',
   },
@@ -244,10 +229,10 @@ const BOOKS: BookEntry[] = [
     note: 'Crónica de viaje y diagnóstico implacable del Perú decimonónico. Indispensable para nuestra mesa de ensayo.',
     moods: ['Lucidez crítica', 'Nostalgia limeña'],
     formats: ['Lectura lenta'],
-    coverBg: '#0B0B0B',
-    coverInk: '#F5E663',
-    coverAccent: '#C81E1E',
-    coverBandInk: '#FFFFFF',
+    coverBg: '#161616',
+    coverInk: '#F8F8F6',
+    coverMuted: '#DCDCD8',
+    coverRule: '#383836',
     coverStyle: 'ruled',
   },
   {
@@ -268,9 +253,9 @@ const BOOKS: BookEntry[] = [
     moods: ['Lucidez crítica', 'Nostalgia limeña'],
     formats: ['Lectura lenta'],
     coverBg: '#FFFFFF',
-    coverInk: '#0B0B0B',
-    coverAccent: '#0B0B0B',
-    coverBandInk: '#F5E663',
+    coverInk: '#121212',
+    coverMuted: '#555552',
+    coverRule: '#DCDCD8',
     coverStyle: 'framed',
   },
   {
@@ -290,10 +275,10 @@ const BOOKS: BookEntry[] = [
     note: 'Apuntes nocturnos entre Barranco y el Callao con grabados en dos tintas. Un hallazgo de catálogo independiente.',
     moods: ['Ritmo nocturno', 'Nostalgia limeña'],
     formats: ['Para regalar', 'Lectura lenta'],
-    coverBg: '#0B0B0B',
-    coverInk: '#FFFFFF',
-    coverAccent: '#C81E1E',
-    coverBandInk: '#FFFFFF',
+    coverBg: '#F3F1EC',
+    coverInk: '#121212',
+    coverMuted: '#555552',
+    coverRule: '#D2CFC6',
     coverStyle: 'band',
     featuredBadge: 'Novedad indie',
   },
@@ -314,10 +299,10 @@ const BOOKS: BookEntry[] = [
     note: 'Siete ensayos sobre editoriales dirigidas por mujeres en Latinoamérica y el oficio silencioso de editar a mano.',
     moods: ['Lucidez crítica', 'Ritmo nocturno'],
     formats: ['Para regalar', 'Lectura lenta'],
-    coverBg: '#C81E1E',
-    coverInk: '#FFFFFF',
-    coverAccent: '#0B0B0B',
-    coverBandInk: '#FFFFFF',
+    coverBg: '#EAE6DD',
+    coverInk: '#121212',
+    coverMuted: '#555552',
+    coverRule: '#CBC6BA',
     coverStyle: 'archival',
   },
 ];
@@ -398,72 +383,91 @@ function BookPlate({
 }) {
   const dimensions =
     size === 'md'
-      ? 'w-[126px] h-[182px] p-3.5'
-      : 'w-[100px] h-[144px] p-2.5';
+      ? 'w-[136px] h-[196px] p-4'
+      : 'w-[106px] h-[152px] p-3';
 
   return (
     <div
-      className={`relative shrink-0 flex flex-col justify-between overflow-hidden select-none border-2 border-[#0B0B0B] shadow-[4px_4px_0px_#0B0B0B] ${dimensions}`}
+      className={`relative shrink-0 flex flex-col justify-between overflow-hidden select-none border rounded-none ${dimensions}`}
       style={{
         backgroundColor: book.coverBg,
         color: book.coverInk,
+        borderColor: book.coverBg === '#161616' ? '#121212' : '#DCDCD8',
       }}
       aria-hidden="true"
     >
-      {/* Binding crease */}
+      {/* Subtle archival spine rule */}
       <div
-        className="pointer-events-none absolute inset-y-0 left-2 w-[2px] opacity-20"
-        style={{ backgroundColor: book.coverInk }}
+        className="pointer-events-none absolute inset-y-0 left-2 w-px"
+        style={{ backgroundColor: book.coverRule }}
       />
 
+      {/* Variant framing hairlines */}
       {book.coverStyle === 'framed' && (
         <div
-          className="pointer-events-none absolute inset-2 border-2"
-          style={{ borderColor: book.coverAccent }}
+          className="pointer-events-none absolute inset-[7px] border"
+          style={{ borderColor: book.coverRule }}
         />
       )}
 
       {book.coverStyle === 'archival' && (
         <div
-          className="pointer-events-none absolute -right-4 -top-4 h-12 w-12 rotate-45 border-b-2 border-[#0B0B0B]"
-          style={{ backgroundColor: book.coverAccent }}
+          className="pointer-events-none absolute inset-y-0 right-0 w-3 border-l"
+          style={{ borderColor: book.coverRule, backgroundColor: '#F8F8F6' }}
         />
       )}
 
       {book.coverStyle === 'band' && (
         <div
-          className="pointer-events-none absolute inset-x-0 bottom-6 h-5 border-y border-[#0B0B0B] flex items-center justify-center"
-          style={{ backgroundColor: book.coverAccent }}
+          className="pointer-events-none absolute inset-x-0 bottom-7 h-[18px] border-y flex items-center pl-4"
+          style={{
+            borderColor: book.coverRule,
+            backgroundColor: '#FFFFFF',
+          }}
         >
           <span
-            className="text-[6.5px] font-bold uppercase tracking-[0.18em]"
-            style={{
-              color: book.coverBandInk,
-              fontFamily: 'var(--font-mono), monospace',
-            }}
+            className="text-[6px] uppercase tracking-[0.18em] text-[#555552]"
+            style={{ fontFamily: 'var(--font-mono), monospace' }}
           >
-            faja de archivo
+            Ed. archivo
           </span>
         </div>
       )}
 
+      {/* Top folio + pinpoint Swiss signal hairline */}
       <div className="relative z-10 flex items-center justify-between pl-1.5">
+        <div className="flex items-center gap-1.5">
+          <span className="h-[1px] w-3 bg-[#B91C1C]" />
+          <span
+            className="text-[8px] tabular-nums tracking-[0.14em]"
+            style={{
+              fontFamily: 'var(--font-mono), monospace',
+              color: book.coverMuted,
+            }}
+          >
+            {book.folio}
+          </span>
+        </div>
         <span
-          className="text-[8px] font-bold uppercase tracking-[0.14em]"
-          style={{ fontFamily: 'var(--font-mono), monospace' }}
+          className="text-[7px] uppercase tracking-[0.12em]"
+          style={{
+            fontFamily: 'var(--font-mono), monospace',
+            color: book.coverMuted,
+          }}
         >
-          N.º {book.folio}
+          {book.pages} p.
         </span>
-        <span
-          className="h-2 w-2 border border-[#0B0B0B]"
-          style={{ backgroundColor: book.coverAccent }}
-        />
       </div>
 
-      <div className="relative z-10 pl-1.5 my-auto">
+      {/* Title & author block */}
+      <div
+        className={`relative z-10 pl-1.5 ${
+          book.coverStyle === 'band' ? 'my-auto pb-3' : 'my-auto'
+        } ${book.coverStyle === 'archival' ? 'pr-2.5' : ''}`}
+      >
         <p
-          className={`leading-[1.06] font-semibold ${
-            size === 'md' ? 'text-[14.5px]' : 'text-[12px]'
+          className={`leading-[1.1] font-medium ${
+            size === 'md' ? 'text-[15.5px]' : 'text-[12.5px]'
           }`}
           style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}
         >
@@ -471,34 +475,46 @@ function BookPlate({
         </p>
         {book.coverStyle === 'ruled' && (
           <div
-            className="mt-2 h-[3px] w-9"
-            style={{ backgroundColor: book.coverAccent }}
+            className="mt-2.5 h-px w-8"
+            style={{ backgroundColor: '#B91C1C' }}
           />
         )}
         <p
-          className="mt-1.5 text-[8px] font-bold uppercase tracking-[0.08em] opacity-85 leading-tight"
-          style={{ fontFamily: 'var(--font-space), sans-serif' }}
+          className="mt-2 text-[8px] uppercase tracking-[0.09em] leading-tight"
+          style={{
+            fontFamily: 'var(--font-space), sans-serif',
+            color: book.coverMuted,
+          }}
         >
           {book.author}
         </p>
       </div>
 
+      {/* Bottom colophon line */}
       <div
-        className={`relative z-10 pl-1.5 pt-1.5 border-t-2 flex items-center justify-between ${
-          book.coverStyle === 'band' ? 'border-transparent' : 'border-current/25'
-        }`}
+        className="relative z-10 pl-1.5 pt-1.5 border-t flex items-center justify-between"
+        style={{
+          borderColor:
+            book.coverStyle === 'band' ? 'transparent' : book.coverRule,
+        }}
       >
         <span
-          className="text-[7px] font-semibold uppercase tracking-[0.12em] truncate"
-          style={{ fontFamily: 'var(--font-mono), monospace' }}
+          className="text-[6.5px] uppercase tracking-[0.12em] truncate"
+          style={{
+            fontFamily: 'var(--font-mono), monospace',
+            color: book.coverMuted,
+          }}
         >
           {book.category === 'Editorial Indie' ? 'Indie' : book.category}
         </span>
         <span
-          className="text-[7px] font-semibold tabular-nums"
-          style={{ fontFamily: 'var(--font-mono), monospace' }}
+          className="text-[6.5px] uppercase tracking-[0.1em]"
+          style={{
+            fontFamily: 'var(--font-mono), monospace',
+            color: book.coverMuted,
+          }}
         >
-          {book.pages}p
+          LR
         </span>
       </div>
     </div>
@@ -525,7 +541,6 @@ function getFormatRationale(format: ReadingFormat): string {
 }
 
 export function LaRebeldeBookstoreSite() {
-  const prefersReducedMotion = useReducedMotion();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CatalogFilter>('Todos');
   const [reservedIds, setReservedIds] = useState<string[]>(['canto-villano']);
@@ -552,9 +567,15 @@ export function LaRebeldeBookstoreSite() {
 
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
-    const targets = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(
-      (el): el is HTMLElement => el !== null
-    );
+    const sectionIds: SectionId[] = [
+      'inicio',
+      'catalogo',
+      'recomendador',
+      'agenda',
+    ];
+    const targets = sectionIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
     if (targets.length === 0) return;
 
     const observer = new IntersectionObserver(
@@ -677,201 +698,73 @@ export function LaRebeldeBookstoreSite() {
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className="min-h-screen w-full overflow-x-clip bg-[#FFFFFF] text-[#0B0B0B] selection:bg-[#F5E663] selection:text-[#0B0B0B]"
+        className="min-h-screen w-full overflow-x-clip bg-[#F8F8F6] text-[#121212] selection:bg-[#121212] selection:text-[#F8F8F6]"
         style={{ fontFamily: 'var(--font-space), sans-serif' }}
       >
-        {/* Fixed Left Vertical Sidebar (Desktop) */}
-        <aside
-          aria-label="Índice vertical de La Rebelde"
-          className="hidden lg:flex lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-40 flex-col bg-[#0B0B0B] text-white border-r-2 border-[#0B0B0B] overflow-y-auto thin-scroll thin-scroll-dark"
-        >
-          {/* Vermilion status block */}
-          <div className="bg-[#C81E1E] border-b-2 border-white/20 px-4 py-3.5 shrink-0">
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
-              >
-                <span className="h-2 w-2 bg-[#F5E663] border border-[#0B0B0B] shrink-0" />
-                Abierto hoy
-              </span>
-              <span
-                className="bg-[#0B0B0B] px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#F5E663]"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
-              >
-                Ed. 14
-              </span>
-            </div>
-            <p
-              className="mt-1.5 text-[10px] uppercase tracking-[0.12em] text-white/90"
-              style={{ fontFamily: 'var(--font-mono), monospace' }}
-            >
-              Lun–Sáb 10–19 · Dom 12–19
-            </p>
-          </div>
-
-          {/* Vertical Zine Masthead */}
-          <div className="border-b-2 border-white/15 px-4 py-6 shrink-0">
-            <a
-              href="#inicio"
-              onClick={() => setActiveSection('inicio')}
-              className="group flex items-stretch justify-between gap-3 focus:outline-none"
-            >
-              <div className="min-w-0">
-                <p
-                  className="text-[9.5px] uppercase tracking-[0.2em] text-[#F5E663]"
-                  style={{ fontFamily: 'var(--font-mono), monospace' }}
-                >
-                  Archivo impreso
-                </p>
-                <p
-                  className="mt-1.5 text-[2.25rem] font-semibold leading-[0.88] tracking-[-0.02em] text-white group-hover:text-[#F5E663] transition-colors"
-                  style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}
-                >
-                  LA
-                  <br />
-                  REBELDE
-                </p>
-                <p
-                  className="mt-2.5 text-[10px] uppercase tracking-[0.14em] text-white/70"
-                  style={{ fontFamily: 'var(--font-mono), monospace' }}
-                >
-                  Librería &amp; galería
-                </p>
-              </div>
-              <div
-                aria-hidden="true"
-                className="flex items-center justify-center border-l-2 border-[#C81E1E] pl-2.5 shrink-0"
+        {/* Single-row flat Swiss header aligned to the 12-column grid */}
+        <header className="sticky top-0 z-40 w-full border-b border-[#DCDCD8] bg-[#F8F8F6]">
+          <div className="mx-auto grid max-w-[1440px] grid-cols-12 items-center px-5 h-14 sm:px-8 lg:px-12">
+            {/* Left: Brand marker */}
+            <div className="col-span-6 lg:col-span-3 flex items-center min-w-0">
+              <a
+                href="#inicio"
+                onClick={() => {
+                  setActiveSection('inicio');
+                  setMobileMenuOpen(false);
+                }}
+                className="inline-flex items-center gap-2.5 whitespace-nowrap focus:outline-none focus-visible:underline"
               >
                 <span
-                  className="text-[9px] uppercase tracking-[0.24em] text-[#F5E663] [writing-mode:vertical-rl] rotate-180 select-none"
-                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 shrink-0 bg-[#B91C1C]"
+                />
+                <span
+                  className="text-[13px] font-semibold uppercase tracking-[0.2em] text-[#121212]"
+                  style={{ fontFamily: 'var(--font-space), sans-serif' }}
                 >
-                  Barranco · Lima
+                  LA REBELDE
                 </span>
-              </div>
-            </a>
-          </div>
-
-          {/* Barranco Address */}
-          <div className="border-b-2 border-white/15 px-4 py-3.5 shrink-0">
-            <div className="flex items-start gap-2">
-              <MapPin className="h-3.5 w-3.5 mt-0.5 text-[#F5E663] shrink-0" />
-              <div className="min-w-0">
-                <p className="text-[11.5px] font-semibold leading-snug text-white">
-                  Jr. Batalla de Junín 260
-                </p>
-                <p
-                  className="text-[9.5px] uppercase tracking-[0.12em] text-white/65"
-                  style={{ fontFamily: 'var(--font-mono), monospace' }}
-                >
-                  A pasos del Puente de los Suspiros
-                </p>
-              </div>
+              </a>
             </div>
-          </div>
 
-          {/* Sharp Stacked Navigation Buttons */}
-          <nav aria-label="Navegación principal" className="flex flex-col shrink-0">
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeSection === item.id;
-              return (
-                <a
-                  key={item.id}
-                  href={item.href}
-                  onClick={() => setActiveSection(item.id)}
-                  className={`group flex items-center justify-between border-b border-white/15 px-4 py-3 text-[12px] font-bold uppercase tracking-[0.12em] transition-colors ${
-                    isActive
-                      ? 'bg-[#F5E663] text-[#0B0B0B]'
-                      : 'text-white hover:bg-[#C81E1E] hover:text-white'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
+            {/* Center: Numbered archival navigation (desktop) */}
+            <nav
+              aria-label="Navegación principal"
+              className="hidden lg:flex lg:col-span-6 items-center justify-center gap-8"
+            >
+              {NAV_ITEMS.map((item) => {
+                const isActive = activeSection === item.id;
+                return (
+                  <a
+                    key={item.id}
+                    href={item.href}
+                    onClick={() => setActiveSection(item.id)}
+                    className={`relative inline-flex items-baseline gap-1.5 py-1 text-[12px] uppercase tracking-[0.12em] transition-colors whitespace-nowrap ${
+                      isActive
+                        ? 'text-[#121212] font-medium'
+                        : 'text-[#555552] hover:text-[#121212]'
+                    }`}
+                  >
                     <span
-                      className={`text-[10px] tabular-nums ${
-                        isActive ? 'text-[#0B0B0B]' : 'text-[#F5E663]'
-                      }`}
+                      className="text-[10px] tabular-nums text-[#555552]"
                       style={{ fontFamily: 'var(--font-mono), monospace' }}
                     >
                       {item.index}
                     </span>
                     <span>{item.label}</span>
-                  </span>
-                  <ArrowUpRight
-                    className={`h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${
-                      isActive ? 'text-[#0B0B0B]' : 'text-white/50 group-hover:text-white'
-                    }`}
-                  />
-                </a>
-              );
-            })}
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 -bottom-[1px] h-[1.5px] bg-[#B91C1C]"
+                      />
+                    )}
+                  </a>
+                );
+              })}
+            </nav>
 
-            <button
-              type="button"
-              onClick={() => setListDrawerOpen(true)}
-              aria-label={`Abrir lista de lectura (${reservedIds.length} ${
-                reservedIds.length === 1 ? 'apartado' : 'apartados'
-              })`}
-              className="flex items-center justify-between border-b-2 border-[#C81E1E] bg-[#161616] px-4 py-3.5 text-[12px] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#F5E663] hover:text-[#0B0B0B] cursor-pointer group"
-            >
-              <span className="flex items-center gap-2">
-                <Bookmark className="h-3.5 w-3.5 text-[#F5E663] group-hover:text-[#0B0B0B] shrink-0" />
-                <span>Lista de lectura</span>
-              </span>
-              <span
-                className="inline-flex h-5 min-w-[22px] items-center justify-center bg-[#C81E1E] px-1.5 text-[10px] font-bold tabular-nums text-white group-hover:bg-[#0B0B0B] group-hover:text-[#F5E663]"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
-              >
-                {reservedIds.length}
-              </span>
-            </button>
-          </nav>
-
-          {/* Compact Issue Ledger & bottom clearance for ShowcaseFloatingBar */}
-          <div className="mt-auto px-4 pt-5 pb-20 shrink-0">
-            <div className="border-t border-white/15 pt-3 flex items-center justify-between text-[9.5px] uppercase tracking-[0.14em] text-white/60">
-              <span style={{ fontFamily: 'var(--font-mono), monospace' }}>
-                En agenda
-              </span>
-              <span
-                className="text-[#F5E663] tabular-nums font-bold"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
-              >
-                {rsvpIds.length} RSVP
-              </span>
-            </div>
-            <p
-              className="mt-1.5 text-[9px] uppercase tracking-[0.12em] text-white/45"
-              style={{ fontFamily: 'var(--font-mono), monospace' }}
-            >
-              Fanzine &amp; fondo · 2026
-            </p>
-          </div>
-        </aside>
-
-        {/* Mobile Vermilion-and-Black Top Bar (< lg) */}
-        <header className="sticky top-0 z-40 lg:hidden border-b-2 border-[#0B0B0B] bg-[#0B0B0B] text-white">
-          <div className="flex items-stretch justify-between">
-            <a
-              href="#inicio"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex flex-col justify-center bg-[#C81E1E] px-3.5 py-2.5 border-r-2 border-[#0B0B0B] min-w-0"
-            >
-              <span
-                className="text-[1.15rem] font-semibold leading-none tracking-[0.06em] text-white whitespace-nowrap"
-                style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}
-              >
-                LA REBELDE
-              </span>
-              <span
-                className="mt-0.5 text-[8.5px] uppercase tracking-[0.14em] text-[#F5E663] whitespace-nowrap"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
-              >
-                Barranco · Ed. 14
-              </span>
-            </a>
-
-            <div className="flex items-stretch shrink-0">
+            {/* Right: Reading list trigger & mobile menu button */}
+            <div className="col-span-6 lg:col-span-3 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -879,16 +772,16 @@ export function LaRebeldeBookstoreSite() {
                   setListDrawerOpen(true);
                 }}
                 aria-label={`Abrir lista de lectura (${reservedIds.length} ${
-                  reservedIds.length === 1 ? 'apartado' : 'apartados'
+                  reservedIds.length === 1 ? 'título apartado' : 'títulos apartados'
                 })`}
-                className="flex items-center gap-1.5 border-l border-white/20 px-3 text-[10px] font-bold uppercase tracking-[0.1em] text-white hover:bg-[#F5E663] hover:text-[#0B0B0B] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 border border-[#DCDCD8] bg-[#FFFFFF] px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] text-[#121212] transition-colors hover:border-[#121212] rounded-none cursor-pointer whitespace-nowrap"
               >
-                <Bookmark className="h-3.5 w-3.5 shrink-0" />
+                <span>Lista</span>
                 <span
-                  className="inline-flex h-5 min-w-[20px] items-center justify-center bg-[#F5E663] px-1 text-[10px] font-bold tabular-nums text-[#0B0B0B]"
+                  className="tabular-nums text-[#555552]"
                   style={{ fontFamily: 'var(--font-mono), monospace' }}
                 >
-                  {reservedIds.length}
+                  ({reservedIds.length})
                 </span>
               </button>
 
@@ -897,23 +790,23 @@ export function LaRebeldeBookstoreSite() {
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
                 aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
                 aria-expanded={mobileMenuOpen}
-                className="flex h-auto w-12 items-center justify-center border-l border-white/20 bg-[#0B0B0B] text-white hover:bg-[#C81E1E] transition-colors cursor-pointer"
+                className="inline-flex lg:hidden h-8 w-8 items-center justify-center border border-[#DCDCD8] bg-[#FFFFFF] text-[#121212] hover:border-[#121212] rounded-none cursor-pointer"
               >
                 {mobileMenuOpen ? (
-                  <X className="h-5 w-5" />
+                  <X className="h-4 w-4" />
                 ) : (
-                  <Menu className="h-5 w-5" />
+                  <Menu className="h-4 w-4" />
                 )}
               </button>
             </div>
           </div>
         </header>
 
-        {/* Mobile Slide-Out Drawer */}
+        {/* Flat Swiss mobile navigation drawer */}
         <AnimatePresence>
           {mobileMenuOpen && (
             <div
-              className="fixed inset-0 z-50 lg:hidden flex"
+              className="fixed inset-0 z-50 flex justify-end lg:hidden"
               role="dialog"
               aria-modal="true"
               aria-label="Menú de navegación"
@@ -926,92 +819,97 @@ export function LaRebeldeBookstoreSite() {
                 transition={{ duration: 0.2 }}
                 aria-label="Cerrar menú lateral"
                 onClick={() => setMobileMenuOpen(false)}
-                className="fixed inset-0 bg-[#0B0B0B]/70"
+                className="fixed inset-0 bg-[#121212]/35 cursor-default"
               />
               <motion.aside
-                initial={{ x: '-100%' }}
+                initial={{ x: '100%' }}
                 animate={{ x: 0 }}
-                exit={{ x: '-100%' }}
-                transition={{ duration: 0.28, ease: EASE_PRINT }}
-                className="relative z-10 flex h-full w-[82vw] max-w-[300px] flex-col bg-[#0B0B0B] text-white border-r-4 border-[#C81E1E]"
+                exit={{ x: '100%' }}
+                transition={{ duration: 0.26, ease: EASE_SWISS }}
+                className="relative z-10 flex h-full w-[82vw] max-w-[320px] flex-col border-l border-[#DCDCD8] bg-[#F8F8F6] text-[#121212]"
               >
-                <div className="flex items-center justify-between bg-[#C81E1E] px-4 py-3.5 border-b-2 border-[#0B0B0B]">
-                  <div>
-                    <p
-                      className="text-[1.25rem] font-semibold leading-none text-white"
-                      style={{
-                        fontFamily: 'var(--font-newsreader), Georgia, serif',
-                      }}
-                    >
-                      LA REBELDE
-                    </p>
-                    <p
-                      className="mt-1 text-[9px] uppercase tracking-[0.16em] text-[#F5E663]"
-                      style={{ fontFamily: 'var(--font-mono), monospace' }}
-                    >
-                      Abierto hoy · Ed. 14
-                    </p>
-                  </div>
+                <div className="flex h-14 items-center justify-between border-b border-[#DCDCD8] px-5">
+                  <span className="inline-flex items-center gap-2.5 text-[12px] font-semibold uppercase tracking-[0.2em]">
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 bg-[#B91C1C]"
+                    />
+                    LA REBELDE
+                  </span>
                   <button
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
                     aria-label="Cerrar menú"
-                    className="flex h-9 w-9 items-center justify-center border-2 border-white text-white hover:bg-[#0B0B0B] cursor-pointer"
+                    className="flex h-8 w-8 items-center justify-center border border-[#DCDCD8] bg-[#FFFFFF] text-[#121212] hover:border-[#121212] rounded-none cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
 
                 <nav aria-label="Navegación móvil" className="flex flex-col">
-                  {NAV_ITEMS.map((item) => (
-                    <a
-                      key={item.id}
-                      href={item.href}
-                      onClick={() => {
-                        setActiveSection(item.id);
-                        setMobileMenuOpen(false);
-                      }}
-                      className="flex items-center justify-between border-b border-white/15 px-4 py-4 text-[13px] font-bold uppercase tracking-[0.14em] text-white hover:bg-[#F5E663] hover:text-[#0B0B0B] transition-colors"
-                    >
-                      <span className="flex items-center gap-3">
-                        <span
-                          className="text-[11px] text-[#F5E663]"
-                          style={{ fontFamily: 'var(--font-mono), monospace' }}
-                        >
-                          {item.index}
+                  {NAV_ITEMS.map((item) => {
+                    const isActive = activeSection === item.id;
+                    return (
+                      <a
+                        key={item.id}
+                        href={item.href}
+                        onClick={() => {
+                          setActiveSection(item.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className="flex items-center justify-between border-b border-[#DCDCD8] px-5 py-4 text-[12.5px] uppercase tracking-[0.14em] text-[#121212] hover:bg-[#FFFFFF] transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-3">
+                          <span
+                            className={`text-[10.5px] tabular-nums ${
+                              isActive ? 'text-[#B91C1C]' : 'text-[#555552]'
+                            }`}
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            {item.index}
+                          </span>
+                          <span className={isActive ? 'font-medium' : ''}>
+                            {item.label}
+                          </span>
                         </span>
-                        <span>{item.label}</span>
-                      </span>
-                      <ArrowUpRight className="h-4 w-4" />
-                    </a>
-                  ))}
+                        <ArrowUpRight className="h-3.5 w-3.5 text-[#555552]" />
+                      </a>
+                    );
+                  })}
+
                   <button
                     type="button"
                     onClick={() => {
                       setMobileMenuOpen(false);
                       setListDrawerOpen(true);
                     }}
-                    className="flex items-center justify-between border-b-2 border-[#C81E1E] bg-[#161616] px-4 py-4 text-[13px] font-bold uppercase tracking-[0.14em] text-white hover:bg-[#F5E663] hover:text-[#0B0B0B] cursor-pointer"
+                    className="flex items-center justify-between border-b border-[#DCDCD8] bg-[#FFFFFF] px-5 py-4 text-[12.5px] font-medium uppercase tracking-[0.14em] text-[#121212] hover:bg-[#121212] hover:text-[#FFFFFF] transition-colors cursor-pointer"
                   >
-                    <span className="flex items-center gap-2.5">
-                      <Bookmark className="h-4 w-4 text-[#F5E663]" />
+                    <span className="inline-flex items-center gap-2.5">
+                      <Bookmark className="h-3.5 w-3.5" />
                       <span>Lista de lectura</span>
                     </span>
                     <span
-                      className="inline-flex h-5 min-w-[22px] items-center justify-center bg-[#C81E1E] px-1.5 text-[10px] font-bold text-white"
+                      className="text-[11px] tabular-nums"
                       style={{ fontFamily: 'var(--font-mono), monospace' }}
                     >
-                      {reservedIds.length}
+                      ({reservedIds.length})
                     </span>
                   </button>
                 </nav>
 
-                <div className="mt-auto border-t border-white/15 px-4 py-5 pb-20 text-[11.5px] text-white/80 space-y-1.5">
-                  <p className="font-bold text-white">
-                    Jr. Batalla de Junín 260, Barranco
+                <div className="mt-auto border-t border-[#DCDCD8] px-5 py-6 pb-20 space-y-1.5">
+                  <p
+                    className="text-[10px] uppercase tracking-[0.14em] text-[#555552]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    Barranco · Lima
+                  </p>
+                  <p className="text-[13px] font-medium text-[#121212]">
+                    Jr. Batalla de Junín 260
                   </p>
                   <p
-                    className="text-[10px] uppercase tracking-[0.12em] text-[#F5E663]"
+                    className="text-[10.5px] text-[#555552]"
                     style={{ fontFamily: 'var(--font-mono), monospace' }}
                   >
                     Lun–Sáb 10:00–19:00 · Dom 12:00–19:00
@@ -1022,238 +920,92 @@ export function LaRebeldeBookstoreSite() {
           )}
         </AnimatePresence>
 
-        {/* Main Broadsheet Content Pane */}
-        <div className="lg:pl-64 min-w-0 w-full">
-          <main>
-            {/* Section 1: Vermilion & White Broadsheet Hero */}
-            <section
-              id="inicio"
-              className="scroll-mt-20 lg:scroll-mt-0 bg-[#FFFFFF]"
-            >
-              {/* Full-width Vermilion Masthead Banner */}
-              <div className="bg-[#C81E1E] text-white border-b-2 border-[#0B0B0B]">
-                {/* Top Broadsheet Folio Rule */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0B0B0B]/30 px-4 py-2.5 sm:px-8 lg:px-10 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/95">
-                  <span style={{ fontFamily: 'var(--font-mono), monospace' }}>
-                    Pliego N.º 14 · Barranco, Lima
-                  </span>
-                  <span
-                    className="hidden sm:inline bg-[#0B0B0B] px-2 py-0.5 text-[#F5E663]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    Librería independiente &amp; galería gráfica
-                  </span>
-                  <span style={{ fontFamily: 'var(--font-mono), monospace' }}>
-                    8 títulos en mesa
-                  </span>
-                </div>
-
-                {/* Masthead Headline Block */}
-                <div className="px-4 py-9 sm:px-8 sm:py-12 lg:px-10 lg:py-14">
+        <main>
+          {/* Hero: 12-column asymmetric Swiss archival print spread */}
+          <section
+            id="inicio"
+            className="scroll-mt-16 border-b border-[#DCDCD8] bg-[#F8F8F6]"
+          >
+            <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-[#DCDCD8]">
+                {/* Left 7 cols: Flush-left typographic statement */}
+                <div className="lg:col-span-7 flex flex-col justify-between py-12 sm:py-16 lg:py-20 lg:pr-12 min-w-0">
                   <motion.div
-                    initial={{ opacity: 0, y: 14 }}
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, ease: EASE_PRINT }}
-                    className="max-w-5xl"
+                    transition={{ duration: 0.42, ease: EASE_SWISS }}
                   >
-                    <p
-                      className="inline-block border-2 border-[#0B0B0B] bg-[#F5E663] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#0B0B0B] shadow-[3px_3px_0px_#0B0B0B]"
-                      style={{ fontFamily: 'var(--font-mono), monospace' }}
-                    >
-                      Edición de archivo · Catálogo curado a mano
-                    </p>
+                    <div className="flex items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="h-[1px] w-7 shrink-0 bg-[#B91C1C]"
+                      />
+                      <p
+                        className="text-[10.5px] uppercase tracking-[0.16em] text-[#555552]"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        JR. BATALLA DE JUNÍN 260 · BARRANCO
+                      </p>
+                    </div>
 
                     <h1
-                      className="mt-5 text-[clamp(2.35rem,6.4vw,5.15rem)] font-semibold uppercase leading-[0.94] tracking-[-0.025em] text-white"
-                      style={{
-                        fontFamily: 'var(--font-newsreader), Georgia, serif',
-                      }}
+                      className="mt-8 text-[clamp(2.55rem,5.7vw,4.95rem)] font-medium leading-[0.96] tracking-[-0.035em] text-[#121212] text-left"
+                      style={{ fontFamily: 'var(--font-space), sans-serif' }}
                     >
-                      LIBROS ELEGIDOS POR PERSONAS
+                      Libros elegidos por personas.
                     </h1>
 
-                    <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-                      <p className="max-w-2xl text-[15.5px] sm:text-[17px] leading-[1.6] text-white/95 font-medium">
-                        En una casona de Jr. Batalla de Junín reunimos
-                        literatura escrita por mujeres, poesía, ensayo y sellos
-                        independientes latinoamericanos.{' '}
-                        <span
-                          className="italic font-semibold text-[#F5E663]"
-                          style={{
-                            fontFamily: 'var(--font-newsreader), Georgia, serif',
-                          }}
-                        >
-                          No por algoritmos:
-                        </span>{' '}
-                        cada ejemplar llega a mesa después de una lectura real.
-                      </p>
-
-                      <div className="flex flex-col sm:flex-row gap-3 shrink-0">
-                        <a
-                          href="#catalogo"
-                          className="inline-flex items-center justify-center gap-2 border-2 border-[#0B0B0B] bg-[#F5E663] px-5 py-3 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#0B0B0B] shadow-[4px_4px_0px_#0B0B0B] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5"
-                        >
-                          Explorar catálogo
-                          <ArrowDownRight className="h-4 w-4 shrink-0" />
-                        </a>
-                        <a
-                          href="#recomendador"
-                          className="inline-flex items-center justify-center gap-2 border-2 border-[#0B0B0B] bg-[#0B0B0B] px-5 py-3 text-[11.5px] font-bold uppercase tracking-[0.14em] text-white shadow-[4px_4px_0px_rgba(255,255,255,0.45)] transition-colors hover:bg-white hover:text-[#0B0B0B]"
-                        >
-                          <Sparkles className="h-3.5 w-3.5 text-[#F5E663] shrink-0" />
-                          Recomendador
-                        </a>
-                      </div>
-                    </div>
-                  </motion.div>
-                </div>
-              </div>
-
-              {/* Scrolling Yellow Editorial Marquee Ribbon */}
-              <div
-                aria-label="Aviso editorial de temporada"
-                className="w-full overflow-hidden border-b-2 border-[#0B0B0B] bg-[#F5E663] py-2.5"
-              >
-                {prefersReducedMotion ? (
-                  <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-[#0B0B0B]">
-                    {MARQUEE_ITEMS.slice(0, 4).map((item, idx) => (
-                      <span key={item} className="inline-flex items-center gap-5">
-                        <span>{item}</span>
-                        {idx < 3 && (
-                          <span aria-hidden="true" className="text-[#C81E1E]">
-                            ◆
-                          </span>
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <motion.div
-                    className="flex w-max items-center"
-                    animate={{ x: ['0%', '-50%'] }}
-                    transition={{
-                      repeat: Infinity,
-                      repeatType: 'loop',
-                      duration: 24,
-                      ease: 'linear',
-                    }}
-                  >
-                    {[0, 1].map((dup) => (
-                      <div
-                        key={dup}
-                        aria-hidden={dup === 1}
-                        className="flex items-center shrink-0"
-                      >
-                        {MARQUEE_ITEMS.map((item) => (
-                          <span
-                            key={`${dup}-${item}`}
-                            className="inline-flex items-center gap-5 px-2.5 text-[11.5px] font-bold uppercase tracking-[0.18em] text-[#0B0B0B] whitespace-nowrap"
-                          >
-                            <span>{item}</span>
-                            <span
-                              aria-hidden="true"
-                              className="text-[#C81E1E] font-black"
-                            >
-                              ·
-                            </span>
-                          </span>
-                        ))}
-                      </div>
-                    ))}
-                  </motion.div>
-                )}
-              </div>
-
-              {/* Crisp Black-Framed Photo + Newspaper Columns */}
-              <div className="grid grid-cols-1 xl:grid-cols-12 border-b-2 border-[#0B0B0B]">
-                {/* Photograph Frame */}
-                <div className="xl:col-span-7 p-4 sm:p-8 lg:p-10 border-b-2 xl:border-b-0 xl:border-r-2 border-[#0B0B0B] bg-white">
-                  <figure className="border-2 border-[#0B0B0B] bg-[#0B0B0B] shadow-[6px_6px_0px_#0B0B0B]">
-                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0B0B0B]">
-                      <Image
-                        src="/images/projects/libreria-la-rebelde.webp"
-                        alt="Sala principal y mesa de lectura de Librería La Rebelde en Barranco, con estanterías de madera y lámpara de bronce"
-                        fill
-                        priority
-                        sizes="(max-width: 1280px) 100vw, 55vw"
-                        className="object-cover object-center"
-                      />
-                    </div>
-                    <figcaption className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 border-t-2 border-[#0B0B0B] bg-[#0B0B0B] px-3.5 py-2.5 text-white">
-                      <span
-                        className="italic text-[13.5px] text-white"
-                        style={{
-                          fontFamily: 'var(--font-newsreader), Georgia, serif',
-                        }}
-                      >
-                        <strong className="not-italic mr-2 bg-[#F5E663] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#0B0B0B]">
-                          Lámina I
-                        </strong>
-                        Mesa de lectura y archivo principal en la casona.
-                      </span>
-                      <span
-                        className="text-[9.5px] uppercase tracking-[0.15em] text-[#F5E663] shrink-0"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        Jr. Batalla de Junín 260
-                      </span>
-                    </figcaption>
-                  </figure>
-                </div>
-
-                {/* Newspaper Manifesto & Ledger Columns */}
-                <div className="xl:col-span-5 flex flex-col justify-between bg-white">
-                  <div className="p-5 sm:p-8 lg:p-9 border-b-2 border-[#0B0B0B]">
-                    <span
-                      className="inline-block bg-[#C81E1E] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.16em] text-white"
-                      style={{ fontFamily: 'var(--font-mono), monospace' }}
-                    >
-                      Faja de temporada
-                    </span>
-                    <blockquote
-                      className="mt-4 text-[1.45rem] sm:text-[1.7rem] italic leading-[1.28] text-[#0B0B0B]"
-                      style={{
-                        fontFamily: 'var(--font-newsreader), Georgia, serif',
-                      }}
-                    >
-                      “Una librería independiente es un mapa afectivo: se lee
-                      mejor cuando alguien te señala una página.”
-                    </blockquote>
-                    <p
-                      className="mt-4 text-[10.5px] uppercase tracking-[0.14em] text-[#525252]"
-                      style={{ fontFamily: 'var(--font-mono), monospace' }}
-                    >
-                      Nota editorial · Mesa de mostrador, Barranco
+                    <p className="mt-7 max-w-[56ch] text-[15.5px] sm:text-[17px] leading-[1.62] text-[#555552]">
+                      Reunimos literatura escrita por mujeres, poesía, ensayo y
+                      sellos independientes latinoamericanos cerca del Puente de
+                      los Suspiros. Cada título llega a mesa tras una lectura
+                      real, nunca por algoritmo.
                     </p>
-                  </div>
 
-                  {/* 2px-bordered Newspaper Columns */}
-                  <dl className="grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-1 divide-y-2 sm:divide-y-0 sm:divide-x-2 xl:divide-x-0 xl:divide-y-2 divide-[#0B0B0B] flex-1">
-                    <div className="p-5 sm:p-6 bg-white">
+                    <div className="mt-9 flex flex-col sm:flex-row gap-3">
+                      <a
+                        href="#catalogo"
+                        className="inline-flex items-center justify-center gap-2.5 bg-[#121212] px-6 py-3.5 text-[12px] font-medium uppercase tracking-[0.12em] text-[#FFFFFF] transition-colors hover:bg-[#2E2E2C] rounded-none whitespace-nowrap"
+                      >
+                        Explorar catálogo
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                      </a>
+                      <a
+                        href="#recomendador"
+                        className="inline-flex items-center justify-center gap-2 border border-[#121212] bg-transparent px-6 py-3.5 text-[12px] font-medium uppercase tracking-[0.12em] text-[#121212] transition-colors hover:bg-[#FFFFFF] rounded-none whitespace-nowrap"
+                      >
+                        Recomendador
+                      </a>
+                    </div>
+                  </motion.div>
+
+                  {/* Quiet 3-column archival ledger below hero text */}
+                  <dl className="mt-12 lg:mt-16 grid grid-cols-1 sm:grid-cols-3 gap-6 border-t border-[#DCDCD8] pt-6">
+                    <div>
                       <dt
-                        className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#C81E1E]"
+                        className="text-[10px] uppercase tracking-[0.15em] text-[#555552]"
                         style={{ fontFamily: 'var(--font-mono), monospace' }}
                       >
-                        Col. 01 · Curaduría
+                        01 · Curaduría
                       </dt>
                       <dd
-                        className="mt-1.5 text-[16px] font-medium leading-snug text-[#0B0B0B]"
+                        className="mt-1.5 text-[15.5px] leading-snug text-[#121212]"
                         style={{
                           fontFamily: 'var(--font-newsreader), Georgia, serif',
                         }}
                       >
-                        Literatura escrita por mujeres, poesía y ensayo
+                        Narrativa, poesía y ensayo crítico
                       </dd>
                     </div>
-                    <div className="p-5 sm:p-6 bg-[#F5E663]/35">
+                    <div>
                       <dt
-                        className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#0B0B0B]"
+                        className="text-[10px] uppercase tracking-[0.15em] text-[#555552]"
                         style={{ fontFamily: 'var(--font-mono), monospace' }}
                       >
-                        Col. 02 · Fondo editorial
+                        02 · Fondo
                       </dt>
                       <dd
-                        className="mt-1.5 text-[16px] font-medium leading-snug text-[#0B0B0B]"
+                        className="mt-1.5 text-[15.5px] leading-snug text-[#121212]"
                         style={{
                           fontFamily: 'var(--font-newsreader), Georgia, serif',
                         }}
@@ -1261,177 +1013,205 @@ export function LaRebeldeBookstoreSite() {
                         Sellos independientes latinoamericanos
                       </dd>
                     </div>
-                    <div className="p-5 sm:p-6 bg-white">
+                    <div>
                       <dt
-                        className="text-[9.5px] font-bold uppercase tracking-[0.18em] text-[#C81E1E]"
+                        className="text-[10px] uppercase tracking-[0.15em] text-[#555552]"
                         style={{ fontFamily: 'var(--font-mono), monospace' }}
                       >
-                        Col. 03 · Encuentros
+                        03 · Encuentros
                       </dt>
                       <dd
-                        className="mt-1.5 text-[16px] font-medium leading-snug text-[#0B0B0B]"
+                        className="mt-1.5 text-[15.5px] leading-snug text-[#121212]"
                         style={{
                           fontFamily: 'var(--font-newsreader), Georgia, serif',
                         }}
                       >
-                        Lecturas en voz alta y galería de grabado
+                        Lecturas en sala y galería gráfica
                       </dd>
                     </div>
                   </dl>
                 </div>
-              </div>
-            </section>
 
-            {/* Section 2: Searchable & Filterable Book Catalog */}
-            <section
-              id="catalogo"
-              className="scroll-mt-20 lg:scroll-mt-0 bg-[#FFFFFF] border-b-2 border-[#0B0B0B]"
-            >
-              {/* Section Header Bar */}
-              <div className="border-b-2 border-[#0B0B0B] px-4 py-10 sm:px-8 lg:px-10">
-                <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className="bg-[#0B0B0B] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#F5E663]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        02 · Catálogo curado
-                      </span>
-                      <span
-                        className="border-2 border-[#0B0B0B] bg-[#C81E1E] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        Fajas editoriales
-                      </span>
-                    </div>
-                    <h2
-                      className="mt-3 text-[2rem] sm:text-[2.75rem] font-bold leading-[1.02] tracking-[-0.02em] text-[#0B0B0B]"
-                      style={{ fontFamily: 'var(--font-space), sans-serif' }}
-                    >
-                      Mesa de lectura y archivo
-                    </h2>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-4 max-w-xl">
-                    <p className="text-[14px] leading-relaxed text-[#3F3F3F]">
-                      Busca por título, autor, sello o código de archivo. Aparta
-                      los ejemplares que quieras revisar en el mostrador de
-                      Barranco.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setListDrawerOpen(true)}
-                      className="shrink-0 inline-flex items-center justify-center gap-2 border-2 border-[#0B0B0B] bg-[#F5E663] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#0B0B0B] shadow-[3px_3px_0px_#0B0B0B] hover:bg-[#0B0B0B] hover:text-[#F5E663] transition-colors cursor-pointer"
-                    >
-                      <Bookmark className="h-3.5 w-3.5 shrink-0" />
-                      <span>Lista ({reservedIds.length})</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Search & Filter Toolbar */}
-                <div className="mt-8 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                  <div
-                    className="flex flex-wrap items-center gap-2"
-                    role="group"
-                    aria-label="Filtrar por categoría"
+                {/* Right 5 cols: Unobstructed sharp-edged photograph + Swiss caption */}
+                <div className="lg:col-span-5 flex flex-col justify-center pb-12 lg:py-20 lg:pl-12 min-w-0">
+                  <motion.figure
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.45,
+                      delay: 0.06,
+                      ease: EASE_SWISS,
+                    }}
+                    className="w-full"
                   >
-                    {CATALOG_FILTERS.map((filter) => {
-                      const isActive = activeCategory === filter;
-                      return (
-                        <button
-                          key={filter}
-                          type="button"
-                          onClick={() => setActiveCategory(filter)}
-                          aria-pressed={isActive}
-                          className={`inline-flex items-center gap-2 border-2 border-[#0B0B0B] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.1em] transition-colors cursor-pointer ${
-                            isActive
-                              ? 'bg-[#0B0B0B] text-[#F5E663] shadow-[3px_3px_0px_#C81E1E]'
-                              : 'bg-white text-[#0B0B0B] hover:bg-[#F5E663]'
-                          }`}
-                        >
-                          <span>{filter}</span>
-                          <span
-                            className={`px-1 py-0.5 text-[9.5px] tabular-nums leading-none ${
-                              isActive
-                                ? 'bg-[#C81E1E] text-white'
-                                : 'bg-[#0B0B0B]/10 text-[#0B0B0B]'
-                            }`}
-                            style={{ fontFamily: 'var(--font-mono), monospace' }}
-                          >
-                            {categoryCounts[filter]}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="relative w-full xl:w-80">
-                    <Search
-                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0B0B0B]"
-                      aria-hidden="true"
-                    />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(event) => setSearchQuery(event.target.value)}
-                      placeholder="Buscar título, autor, sello o LR-978..."
-                      aria-label="Buscar libros en el catálogo"
-                      className="w-full border-2 border-[#0B0B0B] bg-white py-2.5 pl-9 pr-9 text-[13px] font-medium text-[#0B0B0B] placeholder:text-[#525252] focus:bg-[#F5E663]/20 focus:outline-none focus:border-[#C81E1E]"
-                    />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchQuery('')}
-                        aria-label="Limpiar búsqueda"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#0B0B0B] hover:text-[#C81E1E] cursor-pointer"
+                    <div className="aspect-[4/3] w-full overflow-hidden border border-[#DCDCD8] bg-[#EAE6DD] rounded-none">
+                      <img
+                        src="/images/projects/libreria-la-rebelde.webp"
+                        alt="Sala principal y mesa de lectura de Librería La Rebelde en Barranco, con estanterías de madera y lámpara de bronce"
+                        className="h-full w-full object-cover object-center rounded-none block"
+                      />
+                    </div>
+                    <figcaption className="mt-3 border-t border-[#DCDCD8] pt-3 text-left">
+                      <p
+                        className="text-[10px] uppercase tracking-[0.14em] text-[#121212] leading-relaxed"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
                       >
-                        <X className="h-4 w-4" />
-                      </button>
-                    )}
+                        ARCHIVO BARRANCO · 08 TÍTULOS EN MESA · LUN–SÁB 10–19H
+                      </p>
+                      <p
+                        className="mt-1 italic text-[14px] text-[#555552]"
+                        style={{
+                          fontFamily: 'var(--font-newsreader), Georgia, serif',
+                        }}
+                      >
+                        Sala de lectura y archivo principal en la casona · dom.
+                        12–19 h.
+                      </p>
+                    </figcaption>
+                  </motion.figure>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 01: Archival Catalog Grid */}
+          <section
+            id="catalogo"
+            className="scroll-mt-16 border-b border-[#DCDCD8] bg-[#F8F8F6] py-16 sm:py-20 lg:py-24"
+          >
+            <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+              {/* Section Heading aligned to 12-col grid */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[#DCDCD8] items-end">
+                <div className="lg:col-span-5">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-[1px] w-5 bg-[#B91C1C]"
+                    />
+                    <span
+                      className="text-[10.5px] uppercase tracking-[0.16em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      01 · Catálogo
+                    </span>
                   </div>
+                  <h2
+                    className="mt-3 text-[2rem] sm:text-[2.65rem] font-medium leading-[1.02] tracking-[-0.03em] text-[#121212]"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    Mesa de lectura
+                  </h2>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#3F3F3F]">
-                  <span style={{ fontFamily: 'var(--font-mono), monospace' }}>
-                    Mostrando {filteredBooks.length} de {BOOKS.length} títulos
-                  </span>
-                  {(activeCategory !== 'Todos' || searchQuery) && (
+                <div className="lg:col-span-7 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+                  <p className="max-w-[46ch] text-[14.5px] leading-[1.6] text-[#555552]">
+                    Filtra por línea editorial o busca por título, autor, sello
+                    o código de archivo. Aparta ejemplares para revisarlos en
+                    mostrador sin pago anticipado.
+                  </p>
+                  <p
+                    className="shrink-0 text-[10.5px] uppercase tracking-[0.14em] text-[#555552] tabular-nums"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    {filteredBooks.length} / {BOOKS.length} títulos
+                  </p>
+                </div>
+              </div>
+
+              {/* Controls: flat text tabs with #B91C1C active rule + underlined search */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 py-6 items-end">
+                <div
+                  role="tablist"
+                  aria-label="Filtrar catálogo por categoría"
+                  className="lg:col-span-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-[#DCDCD8] pb-3 lg:pb-2"
+                >
+                  {CATALOG_FILTERS.map((filter) => {
+                    const isActive = activeCategory === filter;
+                    return (
+                      <button
+                        key={filter}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => setActiveCategory(filter)}
+                        className={`relative inline-flex items-baseline gap-1.5 pb-1 lg:pb-2 lg:-mb-[9px] text-[12px] uppercase tracking-[0.1em] transition-colors cursor-pointer whitespace-nowrap ${
+                          isActive
+                            ? 'text-[#121212] font-medium border-b-2 border-[#B91C1C]'
+                            : 'text-[#555552] border-b-2 border-transparent hover:text-[#121212]'
+                        }`}
+                      >
+                        <span>{filter}</span>
+                        <span
+                          className="text-[10px] tabular-nums text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          {String(categoryCounts[filter]).padStart(2, '0')}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="lg:col-span-4 relative">
+                  <Search
+                    className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-[#555552]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Buscar título, autor o LR-978..."
+                    aria-label="Buscar libros en el catálogo"
+                    className="w-full border-0 border-b border-[#121212] bg-transparent py-2 pl-6 pr-7 text-[13.5px] text-[#121212] placeholder:text-[#555552] rounded-none focus:outline-none focus:border-[#B91C1C]"
+                  />
+                  {searchQuery && (
                     <button
                       type="button"
-                      onClick={handleResetFilters}
-                      className="border-b-2 border-[#C81E1E] text-[#C81E1E] font-bold hover:text-[#0B0B0B] hover:border-[#0B0B0B] cursor-pointer"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Limpiar búsqueda"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-[#555552] hover:text-[#121212] cursor-pointer"
                     >
-                      Restablecer filtros
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* 2-Column Broadsheet Catalog Grid */}
+              {(activeCategory !== 'Todos' || searchQuery) && (
+                <div className="mb-5 flex items-center justify-end">
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="border-b border-[#B91C1C] pb-0.5 text-[11px] uppercase tracking-[0.12em] text-[#121212] hover:text-[#B91C1C] transition-colors cursor-pointer"
+                  >
+                    Restablecer filtros
+                  </button>
+                </div>
+              )}
+
+              {/* Crisp hairline-bordered 12-column Swiss catalog matrix */}
               {filteredBooks.length > 0 ? (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-[2px] bg-[#0B0B0B]">
+                <div className="grid grid-cols-1 lg:grid-cols-12 border-t border-l border-[#DCDCD8]">
                   {filteredBooks.map((book) => {
                     const isReserved = reservedIds.includes(book.id);
-                    const hasFeatured = Boolean(book.featuredBadge);
 
                     return (
                       <motion.article
                         key={book.id}
                         layout
-                        initial={{ opacity: 0, y: 10 }}
+                        initial={{ opacity: 0, y: 8 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, amount: 0.12 }}
-                        transition={{ duration: 0.3, ease: EASE_PRINT }}
-                        className="flex flex-col justify-between bg-white p-5 sm:p-7 hover:bg-[#FAF9F5] transition-colors"
+                        transition={{ duration: 0.28, ease: EASE_SWISS }}
+                        className="lg:col-span-6 flex flex-col justify-between border-r border-b border-[#DCDCD8] bg-[#FFFFFF] p-6 sm:p-8 min-w-0"
                       >
                         <div>
-                          {/* Top Wrap-Band (Faja Editorial) & Folio Strip */}
-                          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0B0B0B] pb-2.5">
-                            <div className="flex flex-wrap items-center gap-2">
+                          {/* Folio metadata hairline strip */}
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCDCD8] pb-3 mb-6">
+                            <div className="flex items-center gap-2.5 min-w-0">
                               <span
-                                className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#0B0B0B]"
+                                className="text-[10.5px] tabular-nums tracking-[0.12em] text-[#121212]"
                                 style={{
                                   fontFamily: 'var(--font-mono), monospace',
                                 }}
@@ -1439,42 +1219,60 @@ export function LaRebeldeBookstoreSite() {
                                 {book.isbn}
                               </span>
                               <span
-                                className={`inline-block border-2 border-[#0B0B0B] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em] ${
-                                  hasFeatured
-                                    ? 'bg-[#C81E1E] text-white'
-                                    : 'bg-[#F5E663] text-[#0B0B0B]'
-                                }`}
+                                className="text-[#DCDCD8]"
+                                aria-hidden="true"
+                              >
+                                /
+                              </span>
+                              <span
+                                className="text-[10px] uppercase tracking-[0.12em] text-[#555552] truncate"
                                 style={{
                                   fontFamily: 'var(--font-mono), monospace',
                                 }}
                               >
-                                {book.featuredBadge ?? book.category}
+                                {book.category}
                               </span>
+                              {book.featuredBadge && (
+                                <span
+                                  className="hidden sm:inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-[#121212]"
+                                  style={{
+                                    fontFamily: 'var(--font-mono), monospace',
+                                  }}
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className="h-1.5 w-1.5 bg-[#B91C1C] shrink-0"
+                                  />
+                                  {book.featuredBadge}
+                                </span>
+                              )}
                             </div>
+
                             <span
-                              className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#525252] tabular-nums"
+                              className="text-[10.5px] tabular-nums tracking-[0.1em] text-[#555552] shrink-0"
                               style={{
                                 fontFamily: 'var(--font-mono), monospace',
                               }}
                             >
-                              {book.pages} págs.
+                              {book.pages} p.
                             </span>
                           </div>
 
-                          <div className="flex flex-col sm:flex-row gap-5 min-w-0">
+                          {/* BookPlate + archival description */}
+                          <div className="flex flex-col sm:flex-row gap-6 min-w-0">
                             <div className="flex sm:block items-start justify-between gap-4 shrink-0">
                               <BookPlate book={book} />
                               <div className="sm:hidden text-right">
-                                <span
-                                  className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#C81E1E]"
+                                <p
+                                  className="text-[10px] uppercase tracking-[0.12em] text-[#555552]"
                                   style={{
                                     fontFamily: 'var(--font-mono), monospace',
                                   }}
                                 >
                                   {book.secondaryLabel}
-                                </span>
+                                </p>
                                 <p
-                                  className="mt-1 text-[24px] font-bold tabular-nums text-[#0B0B0B]"
+                                  className="mt-1.5 text-[24px] font-medium tabular-nums leading-none text-[#121212]"
                                   style={{
                                     fontFamily:
                                       'var(--font-newsreader), Georgia, serif',
@@ -1483,7 +1281,7 @@ export function LaRebeldeBookstoreSite() {
                                   S/ {book.price}
                                 </p>
                                 <p
-                                  className="mt-1 text-[9.5px] uppercase tracking-[0.1em] text-[#525252]"
+                                  className="mt-1.5 text-[10px] text-[#555552]"
                                   style={{
                                     fontFamily: 'var(--font-mono), monospace',
                                   }}
@@ -1494,16 +1292,16 @@ export function LaRebeldeBookstoreSite() {
                             </div>
 
                             <div className="flex flex-1 flex-col min-w-0">
-                              <span
-                                className="hidden sm:inline text-[10px] font-bold uppercase tracking-[0.14em] text-[#C81E1E]"
+                              <p
+                                className="hidden sm:block text-[10px] uppercase tracking-[0.13em] text-[#555552]"
                                 style={{
                                   fontFamily: 'var(--font-mono), monospace',
                                 }}
                               >
                                 {book.secondaryLabel}
-                              </span>
+                              </p>
                               <h3
-                                className="sm:mt-1 text-[1.5rem] sm:text-[1.65rem] font-semibold leading-[1.1] text-[#0B0B0B]"
+                                className="sm:mt-1.5 text-[1.55rem] font-medium leading-[1.12] text-[#121212]"
                                 style={{
                                   fontFamily:
                                     'var(--font-newsreader), Georgia, serif',
@@ -1511,11 +1309,11 @@ export function LaRebeldeBookstoreSite() {
                               >
                                 {book.title}
                               </h3>
-                              <p className="mt-1 text-[13.5px] font-bold text-[#262626]">
+                              <p className="mt-1 text-[13.5px] font-medium text-[#121212]">
                                 {book.author}
                               </p>
                               <p
-                                className="mt-1 text-[10.5px] text-[#525252]"
+                                className="mt-1 text-[10.5px] text-[#555552]"
                                 style={{
                                   fontFamily: 'var(--font-mono), monospace',
                                 }}
@@ -1523,24 +1321,24 @@ export function LaRebeldeBookstoreSite() {
                                 {book.publisher} · {book.editionYear}
                               </p>
 
-                              {/* Editorial slip note */}
-                              <blockquote
-                                className="mt-4 border-l-4 border-[#C81E1E] bg-[#F5E663]/30 py-2.5 pl-3 pr-3 italic text-[14.5px] leading-[1.5] text-[#0B0B0B]"
+                              <p
+                                className="mt-4 border-l border-[#DCDCD8] pl-3.5 italic text-[14.5px] leading-[1.58] text-[#555552]"
                                 style={{
                                   fontFamily:
                                     'var(--font-newsreader), Georgia, serif',
                                 }}
                               >
                                 “{book.note}”
-                              </blockquote>
+                              </p>
                             </div>
                           </div>
                         </div>
 
-                        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#0B0B0B]/15 pt-4">
+                        {/* Price + flat action */}
+                        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#DCDCD8] pt-4">
                           <div className="hidden sm:flex items-baseline gap-3">
                             <span
-                              className="text-[24px] font-bold tabular-nums text-[#0B0B0B]"
+                              className="text-[22px] font-medium tabular-nums leading-none text-[#121212]"
                               style={{
                                 fontFamily:
                                   'var(--font-newsreader), Georgia, serif',
@@ -1549,7 +1347,7 @@ export function LaRebeldeBookstoreSite() {
                               S/ {book.price}
                             </span>
                             <span
-                              className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#525252]"
+                              className="text-[10px] uppercase tracking-[0.1em] text-[#555552]"
                               style={{
                                 fontFamily: 'var(--font-mono), monospace',
                               }}
@@ -1562,21 +1360,21 @@ export function LaRebeldeBookstoreSite() {
                             type="button"
                             onClick={() => toggleReserve(book.id)}
                             aria-pressed={isReserved}
-                            className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 border-2 border-[#0B0B0B] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
+                            className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 border px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.12em] transition-colors rounded-none cursor-pointer ${
                               isReserved
-                                ? 'bg-[#C81E1E] text-white shadow-[3px_3px_0px_#0B0B0B] hover:bg-[#A01515]'
-                                : 'bg-white text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-[#F5E663]'
+                                ? 'border-[#121212] bg-[#121212] text-[#FFFFFF] hover:bg-[#2E2E2C]'
+                                : 'border-[#121212] bg-[#FFFFFF] text-[#121212] hover:bg-[#121212] hover:text-[#FFFFFF]'
                             }`}
                           >
                             {isReserved ? (
                               <>
                                 <BookmarkCheck className="h-3.5 w-3.5 shrink-0" />
-                                Apartado en lista
+                                En lista
                               </>
                             ) : (
                               <>
                                 <Bookmark className="h-3.5 w-3.5 shrink-0" />
-                                Apartar en tienda
+                                Apartar
                               </>
                             )}
                           </button>
@@ -1586,401 +1384,424 @@ export function LaRebeldeBookstoreSite() {
                   })}
                 </div>
               ) : (
-                <div className="p-10 sm:p-14 text-center bg-white">
+                <div className="border border-[#DCDCD8] bg-[#FFFFFF] px-6 py-16 text-center">
                   <p
-                    className="inline-block border-2 border-[#0B0B0B] bg-[#F5E663] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#0B0B0B]"
+                    className="text-[10.5px] uppercase tracking-[0.16em] text-[#555552]"
                     style={{ fontFamily: 'var(--font-mono), monospace' }}
                   >
                     Sin coincidencias
                   </p>
                   <p
-                    className="mt-4 text-[1.5rem] italic text-[#0B0B0B]"
+                    className="mt-3 text-[1.45rem] italic text-[#121212]"
                     style={{
                       fontFamily: 'var(--font-newsreader), Georgia, serif',
                     }}
                   >
-                    No encontramos ejemplares con “{searchQuery}”.
+                    No encontramos ejemplares para “{searchQuery}”.
                   </p>
-                  <p className="mt-2 text-[14px] text-[#3F3F3F]">
+                  <p className="mt-2 text-[14px] text-[#555552]">
                     Prueba con otro autor, editorial o código de archivo.
                   </p>
                   <button
                     type="button"
                     onClick={handleResetFilters}
-                    className="mt-6 border-2 border-[#0B0B0B] bg-[#0B0B0B] px-6 py-3 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#F5E663] shadow-[4px_4px_0px_#C81E1E] hover:bg-[#C81E1E] hover:text-white transition-colors cursor-pointer"
+                    className="mt-6 bg-[#121212] px-6 py-3 text-[11.5px] font-medium uppercase tracking-[0.12em] text-[#FFFFFF] hover:bg-[#2E2E2C] transition-colors rounded-none cursor-pointer"
                   >
-                    Ver los 8 libros
+                    Ver los 8 títulos
                   </button>
                 </div>
               )}
-            </section>
+            </div>
+          </section>
 
-            {/* Section 3: Interactive Literary Recommender (Vivid Yellow & Black Print Card) */}
-            <section
-              id="recomendador"
-              className="scroll-mt-20 lg:scroll-mt-0 bg-[#F5E663] border-b-2 border-[#0B0B0B] px-4 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
-            >
-              <div className="border-b-2 border-[#0B0B0B] pb-7 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
-                <div>
-                  <span
-                    className="inline-block bg-[#0B0B0B] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#F5E663]"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    03 · Consulta en mostrador
-                  </span>
+          {/* Section 02: 3-Column Swiss Decision Matrix Recommender */}
+          <section
+            id="recomendador"
+            className="scroll-mt-16 border-b border-[#DCDCD8] bg-[#F8F8F6] py-16 sm:py-20 lg:py-24"
+          >
+            <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[#DCDCD8] items-end">
+                <div className="lg:col-span-5">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-[1px] w-5 bg-[#B91C1C]"
+                    />
+                    <span
+                      className="text-[10.5px] uppercase tracking-[0.16em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      02 · Recomendador
+                    </span>
+                  </div>
                   <h2
-                    className="mt-3 text-[2rem] sm:text-[2.85rem] font-bold leading-[1.02] tracking-[-0.02em] text-[#0B0B0B]"
+                    className="mt-3 text-[2rem] sm:text-[2.65rem] font-medium leading-[1.02] tracking-[-0.03em] text-[#121212]"
                     style={{ fontFamily: 'var(--font-space), sans-serif' }}
                   >
-                    Recomendador del librero
+                    Consulta en mostrador
                   </h2>
                 </div>
-                <p className="max-w-lg text-[14.5px] font-medium leading-relaxed text-[#0B0B0B]">
-                  Tres preguntas rápidas, como cuando nos pides una lectura
-                  junto al mostrador. La ficha impresa se actualiza al instante.
-                </p>
+                <div className="lg:col-span-7">
+                  <p className="max-w-[56ch] text-[14.5px] leading-[1.6] text-[#555552]">
+                    Elige ánimo, extensión y formato. La ficha inferior se
+                    recalcula al instante con la recomendación más afín en mesa
+                    y una breve nota curatorial.
+                  </p>
+                </div>
               </div>
 
-              <div className="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-12 xl:gap-10 items-start">
-                {/* Interactive Selector Steps */}
-                <div className="xl:col-span-7 space-y-7 min-w-0">
-                  {/* Step 01: Mood */}
-                  <fieldset>
-                    <legend className="flex items-center gap-2.5">
-                      <span
-                        className="inline-flex h-6 w-6 items-center justify-center bg-[#C81E1E] text-[11px] font-bold text-white border-2 border-[#0B0B0B]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        01
-                      </span>
-                      <span
-                        className="text-[1.25rem] font-semibold text-[#0B0B0B]"
-                        style={{
-                          fontFamily: 'var(--font-newsreader), Georgia, serif',
-                        }}
-                      >
-                        ¿Qué ánimo buscas en la lectura?
-                      </span>
-                    </legend>
-                    <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {MOOD_OPTIONS.map((option) => {
-                        const active = mood === option.value;
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            onClick={() => setMood(option.value)}
-                            aria-pressed={active}
-                            className={`flex flex-col items-start border-2 border-[#0B0B0B] p-4 text-left transition-all cursor-pointer ${
-                              active
-                                ? 'bg-[#0B0B0B] text-[#F5E663] shadow-[4px_4px_0px_#C81E1E] -translate-x-0.5 -translate-y-0.5'
-                                : 'bg-white text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-white'
-                            }`}
-                          >
-                            <span className="text-[13.5px] font-bold tracking-[0.01em]">
-                              {option.value}
-                            </span>
-                            <span
-                              className={`mt-1 text-[12px] ${
-                                active ? 'text-white/85' : 'text-[#3F3F3F]'
-                              }`}
-                            >
-                              {option.hint}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-
-                  {/* Step 02: Length */}
-                  <fieldset>
-                    <legend className="flex items-center gap-2.5">
-                      <span
-                        className="inline-flex h-6 w-6 items-center justify-center bg-[#C81E1E] text-[11px] font-bold text-white border-2 border-[#0B0B0B]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        02
-                      </span>
-                      <span
-                        className="text-[1.25rem] font-semibold text-[#0B0B0B]"
-                        style={{
-                          fontFamily: 'var(--font-newsreader), Georgia, serif',
-                        }}
-                      >
-                        ¿Cuántas páginas tienes en mente?
-                      </span>
-                    </legend>
-                    <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      {LENGTH_OPTIONS.map((option) => {
-                        const active = lengthPref === option.value;
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            onClick={() => setLengthPref(option.value)}
-                            aria-pressed={active}
-                            className={`flex flex-col items-start border-2 border-[#0B0B0B] p-4 text-left transition-all cursor-pointer ${
-                              active
-                                ? 'bg-[#0B0B0B] text-[#F5E663] shadow-[4px_4px_0px_#C81E1E] -translate-x-0.5 -translate-y-0.5'
-                                : 'bg-white text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-white'
-                            }`}
-                          >
-                            <span className="text-[13.5px] font-bold">
-                              {option.value === 'Breve <150 págs'
-                                ? 'Breve (<150 págs.)'
-                                : option.value}
-                            </span>
-                            <span
-                              className={`mt-1 text-[11.5px] ${
-                                active ? 'text-white/85' : 'text-[#3F3F3F]'
-                              }`}
-                            >
-                              {option.hint}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-
-                  {/* Step 03: Format */}
-                  <fieldset>
-                    <legend className="flex items-center gap-2.5">
-                      <span
-                        className="inline-flex h-6 w-6 items-center justify-center bg-[#C81E1E] text-[11px] font-bold text-white border-2 border-[#0B0B0B]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        03
-                      </span>
-                      <span
-                        className="text-[1.25rem] font-semibold text-[#0B0B0B]"
-                        style={{
-                          fontFamily: 'var(--font-newsreader), Georgia, serif',
-                        }}
-                      >
-                        ¿Para qué momento es el libro?
-                      </span>
-                    </legend>
-                    <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {FORMAT_OPTIONS.map((option) => {
-                        const active = formatPref === option.value;
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            onClick={() => setFormatPref(option.value)}
-                            aria-pressed={active}
-                            className={`flex flex-col items-start border-2 border-[#0B0B0B] p-4 text-left transition-all cursor-pointer ${
-                              active
-                                ? 'bg-[#0B0B0B] text-[#F5E663] shadow-[4px_4px_0px_#C81E1E] -translate-x-0.5 -translate-y-0.5'
-                                : 'bg-white text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-white'
-                            }`}
-                          >
-                            <span className="text-[13.5px] font-bold">
-                              {option.value}
-                            </span>
-                            <span
-                              className={`mt-1 text-[12px] ${
-                                active ? 'text-white/85' : 'text-[#3F3F3F]'
-                              }`}
-                            >
-                              {option.hint}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-                </div>
-
-                {/* Black & Yellow Print Card Output */}
-                <div className="xl:col-span-5 min-w-0">
-                  <div className="border-2 border-[#0B0B0B] bg-[#0B0B0B] text-white shadow-[8px_8px_0px_#C81E1E]">
-                    {/* Top Yellow Faja Strip */}
-                    <div className="flex items-center justify-between gap-2 border-b-2 border-[#0B0B0B] bg-[#C81E1E] px-5 py-3">
-                      <span
-                        className="text-[10px] font-bold uppercase tracking-[0.18em] text-white"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        {recommendation.isExactMatch
-                          ? 'Ficha recomendada'
-                          : 'Alternativa cercana'}
-                      </span>
-                      <span
-                        className="bg-[#F5E663] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#0B0B0B]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        {recommendation.book.category}
-                      </span>
-                    </div>
-
-                    <div className="p-5 sm:p-6">
-                      <AnimatePresence mode="wait">
-                        <motion.div
-                          key={recommendation.book.id}
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -8 }}
-                          transition={{ duration: 0.24, ease: EASE_PRINT }}
+              {/* Strict 3-column decision matrix */}
+              <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 border border-[#DCDCD8] bg-[#FFFFFF] divide-y lg:divide-y-0 lg:divide-x divide-[#DCDCD8]">
+                {/* Col 1: Mood */}
+                <div
+                  role="group"
+                  aria-labelledby="rec-mood-label"
+                  className="flex flex-col min-w-0"
+                >
+                  <div
+                    id="rec-mood-label"
+                    className="w-full border-b border-[#DCDCD8] bg-[#F8F8F6] px-5 py-3.5 text-left"
+                  >
+                    <span
+                      className="text-[10.5px] uppercase tracking-[0.15em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      01 Ánimo
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col divide-y divide-[#DCDCD8]">
+                    {MOOD_OPTIONS.map((option) => {
+                      const active = mood === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => setMood(option.value)}
+                          aria-pressed={active}
+                          className={`flex flex-1 flex-col items-start justify-center px-5 py-4 text-left transition-colors rounded-none cursor-pointer ${
+                            active
+                              ? 'bg-[#121212] text-[#FFFFFF]'
+                              : 'bg-[#FFFFFF] text-[#121212] hover:bg-[#F8F8F6]'
+                          }`}
                         >
-                          <div className="flex flex-col sm:flex-row gap-5 items-start">
-                            <BookPlate book={recommendation.book} size="md" />
-                            <div className="min-w-0 flex-1">
-                              <p
-                                className="text-[9.5px] uppercase tracking-[0.16em] text-[#F5E663]"
-                                style={{
-                                  fontFamily: 'var(--font-mono), monospace',
-                                }}
-                              >
-                                {recommendation.book.isbn}
-                              </p>
-                              <h3
-                                className="mt-1.5 text-[1.65rem] leading-[1.08] font-semibold text-white"
-                                style={{
-                                  fontFamily:
-                                    'var(--font-newsreader), Georgia, serif',
-                                }}
-                              >
-                                {recommendation.book.title}
-                              </h3>
-                              <p className="mt-1.5 text-[13.5px] font-bold text-[#F5E663]">
-                                {recommendation.book.author}
-                              </p>
-                              <p
-                                className="mt-1 text-[10.5px] text-white/75"
-                                style={{
-                                  fontFamily: 'var(--font-mono), monospace',
-                                }}
-                              >
-                                {recommendation.book.publisher} ·{' '}
-                                {recommendation.book.pages} págs.
-                              </p>
-                              <p
-                                className="mt-4 inline-block border-2 border-[#F5E663] px-2.5 py-1 text-[22px] font-bold tabular-nums leading-none text-[#F5E663]"
-                                style={{
-                                  fontFamily:
-                                    'var(--font-newsreader), Georgia, serif',
-                                }}
-                              >
-                                S/ {recommendation.book.price}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="mt-6 border-y border-white/20 py-4">
-                            <p
-                              className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#F5E663]"
-                              style={{
-                                fontFamily: 'var(--font-mono), monospace',
-                              }}
-                            >
-                              Por qué encaja con tu búsqueda
-                            </p>
-                            <p
-                              className="mt-2 italic text-[15.5px] leading-[1.58] text-white"
-                              style={{
-                                fontFamily:
-                                  'var(--font-newsreader), Georgia, serif',
-                              }}
-                            >
-                              {recommendation.reason}
-                            </p>
-                          </div>
-                        </motion.div>
-                      </AnimatePresence>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleReserve(recommendation.book.id)}
-                        aria-pressed={reservedIds.includes(recommendation.book.id)}
-                        className={`mt-5 w-full inline-flex items-center justify-center gap-2 border-2 px-4 py-3.5 text-[11.5px] font-bold uppercase tracking-[0.14em] transition-colors cursor-pointer ${
-                          reservedIds.includes(recommendation.book.id)
-                            ? 'border-[#C81E1E] bg-[#C81E1E] text-white hover:bg-[#A01515]'
-                            : 'border-[#F5E663] bg-[#F5E663] text-[#0B0B0B] hover:bg-white hover:border-white'
-                        }`}
-                      >
-                        {reservedIds.includes(recommendation.book.id) ? (
-                          <>
-                            <BookmarkCheck className="h-4 w-4 shrink-0" />
-                            Ya está en tu lista
-                          </>
-                        ) : (
-                          <>
-                            <Bookmark className="h-4 w-4 shrink-0" />
-                            Apartar en tienda
-                          </>
-                        )}
-                      </button>
-
-                      {/* Runner-up slip */}
-                      <div className="mt-4 flex items-center justify-between gap-3 border border-white/25 bg-white/5 px-3.5 py-2.5 text-[12px]">
-                        <span className="truncate text-white/90">
-                          <span
-                            className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#F5E663] mr-1.5"
-                            style={{
-                              fontFamily: 'var(--font-mono), monospace',
-                            }}
-                          >
-                            También:
+                          <span className="text-[13.5px] font-medium">
+                            {option.value}
                           </span>
                           <span
-                            className="italic"
+                            className={`mt-1 text-[12px] leading-snug ${
+                              active ? 'text-[#DCDCD8]' : 'text-[#555552]'
+                            }`}
+                          >
+                            {option.hint}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Col 2: Length */}
+                <div
+                  role="group"
+                  aria-labelledby="rec-length-label"
+                  className="flex flex-col min-w-0"
+                >
+                  <div
+                    id="rec-length-label"
+                    className="w-full border-b border-[#DCDCD8] bg-[#F8F8F6] px-5 py-3.5 text-left"
+                  >
+                    <span
+                      className="text-[10.5px] uppercase tracking-[0.15em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      02 Extensión
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col divide-y divide-[#DCDCD8]">
+                    {LENGTH_OPTIONS.map((option) => {
+                      const active = lengthPref === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => setLengthPref(option.value)}
+                          aria-pressed={active}
+                          className={`flex flex-1 flex-col items-start justify-center px-5 py-4 text-left transition-colors rounded-none cursor-pointer ${
+                            active
+                              ? 'bg-[#121212] text-[#FFFFFF]'
+                              : 'bg-[#FFFFFF] text-[#121212] hover:bg-[#F8F8F6]'
+                          }`}
+                        >
+                          <span className="text-[13.5px] font-medium">
+                            {option.value === 'Breve <150 págs'
+                              ? 'Breve (<150 págs.)'
+                              : option.value}
+                          </span>
+                          <span
+                            className={`mt-1 text-[12px] leading-snug ${
+                              active ? 'text-[#DCDCD8]' : 'text-[#555552]'
+                            }`}
+                          >
+                            {option.hint}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Col 3: Format */}
+                <div
+                  role="group"
+                  aria-labelledby="rec-format-label"
+                  className="flex flex-col min-w-0"
+                >
+                  <div
+                    id="rec-format-label"
+                    className="w-full border-b border-[#DCDCD8] bg-[#F8F8F6] px-5 py-3.5 text-left"
+                  >
+                    <span
+                      className="text-[10.5px] uppercase tracking-[0.15em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      03 Formato
+                    </span>
+                  </div>
+                  <div className="flex flex-1 flex-col divide-y divide-[#DCDCD8]">
+                    {FORMAT_OPTIONS.map((option) => {
+                      const active = formatPref === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          onClick={() => setFormatPref(option.value)}
+                          aria-pressed={active}
+                          className={`flex flex-1 flex-col items-start justify-center px-5 py-4 text-left transition-colors rounded-none cursor-pointer ${
+                            active
+                              ? 'bg-[#121212] text-[#FFFFFF]'
+                              : 'bg-[#FFFFFF] text-[#121212] hover:bg-[#F8F8F6]'
+                          }`}
+                        >
+                          <span className="text-[13.5px] font-medium">
+                            {option.value}
+                          </span>
+                          <span
+                            className={`mt-1 text-[12px] leading-snug ${
+                              active ? 'text-[#DCDCD8]' : 'text-[#555552]'
+                            }`}
+                          >
+                            {option.hint}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Serene single-column recommendation sheet */}
+              <div className="mt-6 border border-[#DCDCD8] bg-[#FFFFFF]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCDCD8] px-6 py-3.5">
+                  <span
+                    className="inline-flex items-center gap-2 text-[10.5px] uppercase tracking-[0.15em] text-[#121212]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 bg-[#B91C1C]"
+                    />
+                    {recommendation.isExactMatch
+                      ? 'Ficha recomendada'
+                      : 'Alternativa cercana en mesa'}
+                  </span>
+                  <span
+                    className="text-[10.5px] tabular-nums uppercase tracking-[0.12em] text-[#555552]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    {recommendation.book.isbn} · {recommendation.book.category} ·{' '}
+                    {recommendation.book.pages} p.
+                  </span>
+                </div>
+
+                <div className="p-6 sm:p-8 lg:p-10">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={recommendation.book.id}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.22, ease: EASE_SWISS }}
+                      className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start"
+                    >
+                      <div className="md:col-span-3 flex items-start">
+                        <BookPlate book={recommendation.book} size="md" />
+                      </div>
+
+                      <div className="md:col-span-6 min-w-0">
+                        <h3
+                          className="text-[1.95rem] sm:text-[2.25rem] font-medium leading-[1.08] text-[#121212]"
+                          style={{
+                            fontFamily: 'var(--font-newsreader), Georgia, serif',
+                          }}
+                        >
+                          {recommendation.book.title}
+                        </h3>
+                        <p className="mt-2 text-[14px] font-medium text-[#121212]">
+                          {recommendation.book.author}
+                        </p>
+                        <p
+                          className="mt-1 text-[10.5px] text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          {recommendation.book.publisher} ·{' '}
+                          {recommendation.book.editionYear} ·{' '}
+                          {recommendation.book.stockNote}
+                        </p>
+
+                        <div className="mt-6 border-t border-[#DCDCD8] pt-5">
+                          <p
+                            className="text-[10px] uppercase tracking-[0.15em] text-[#555552]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            Nota del librero
+                          </p>
+                          <p
+                            className="mt-2 max-w-[60ch] italic text-[16px] leading-[1.64] text-[#121212]"
                             style={{
                               fontFamily:
                                 'var(--font-newsreader), Georgia, serif',
                             }}
                           >
-                            {recommendation.runnerUp.title}
-                          </span>
-                        </span>
+                            {recommendation.reason}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="md:col-span-3 flex flex-col md:items-end justify-between gap-5 md:border-l md:border-[#DCDCD8] md:pl-8 h-full">
+                        <div className="md:text-right">
+                          <p
+                            className="text-[10px] uppercase tracking-[0.14em] text-[#555552]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            Precio en tienda
+                          </p>
+                          <p
+                            className="mt-1 text-[2rem] font-medium tabular-nums leading-none text-[#121212]"
+                            style={{
+                              fontFamily:
+                                'var(--font-newsreader), Georgia, serif',
+                            }}
+                          >
+                            S/ {recommendation.book.price}
+                          </p>
+                        </div>
+
                         <button
                           type="button"
-                          onClick={() => toggleReserve(recommendation.runnerUp.id)}
-                          className="shrink-0 border-b-2 border-[#F5E663] text-[10px] font-bold uppercase tracking-[0.12em] text-[#F5E663] hover:text-white hover:border-white cursor-pointer"
+                          onClick={() => toggleReserve(recommendation.book.id)}
+                          aria-pressed={reservedIds.includes(
+                            recommendation.book.id
+                          )}
+                          className={`w-full inline-flex items-center justify-center gap-2 border px-5 py-3 text-[11.5px] font-medium uppercase tracking-[0.12em] transition-colors rounded-none cursor-pointer ${
+                            reservedIds.includes(recommendation.book.id)
+                              ? 'border-[#121212] bg-[#FFFFFF] text-[#121212] hover:bg-[#F8F8F6]'
+                              : 'border-[#121212] bg-[#121212] text-[#FFFFFF] hover:bg-[#2E2E2C]'
+                          }`}
                         >
-                          {reservedIds.includes(recommendation.runnerUp.id)
-                            ? 'Apartado'
-                            : 'Apartar'}
+                          {reservedIds.includes(recommendation.book.id) ? (
+                            <>
+                              <BookmarkCheck className="h-3.5 w-3.5 shrink-0" />
+                              En lista
+                            </>
+                          ) : (
+                            <>
+                              <Bookmark className="h-3.5 w-3.5 shrink-0" />
+                              Agregar a lista
+                            </>
+                          )}
                         </button>
                       </div>
-                    </div>
-                  </div>
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+
+                {/* Runner-up row */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#DCDCD8] bg-[#F8F8F6] px-6 py-3.5">
+                  <p className="text-[13px] text-[#555552] min-w-0">
+                    <span
+                      className="mr-2 text-[10px] uppercase tracking-[0.14em]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      También sugerimos:
+                    </span>
+                    <span
+                      className="italic text-[#121212]"
+                      style={{
+                        fontFamily: 'var(--font-newsreader), Georgia, serif',
+                      }}
+                    >
+                      {recommendation.runnerUp.title}
+                    </span>
+                    <span className="ml-1.5 text-[12px] text-[#555552]">
+                      — {recommendation.runnerUp.author}
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => toggleReserve(recommendation.runnerUp.id)}
+                    className="shrink-0 border-b border-[#121212] pb-0.5 text-[11px] uppercase tracking-[0.12em] text-[#121212] hover:border-[#B91C1C] hover:text-[#B91C1C] transition-colors cursor-pointer"
+                  >
+                    {reservedIds.includes(recommendation.runnerUp.id)
+                      ? 'En lista'
+                      : 'Agregar a lista'}
+                  </button>
                 </div>
               </div>
-            </section>
+            </div>
+          </section>
 
-            {/* Section 4: Barranco Cultural Calendar with Working RSVP */}
-            <section
-              id="agenda"
-              className="scroll-mt-20 lg:scroll-mt-0 bg-[#FFFFFF] px-4 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
-            >
-              <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between border-b-2 border-[#0B0B0B] pb-7">
-                <div>
-                  <span
-                    className="inline-block bg-[#C81E1E] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white"
-                    style={{ fontFamily: 'var(--font-mono), monospace' }}
-                  >
-                    04 · Calendario de la casona
-                  </span>
+          {/* Section 03: Mathematical Swiss Agenda Timetable */}
+          <section
+            id="agenda"
+            className="scroll-mt-16 bg-[#F8F8F6] py-16 sm:py-20 lg:py-24"
+          >
+            <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[#DCDCD8] items-end">
+                <div className="lg:col-span-5">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-[1px] w-5 bg-[#B91C1C]"
+                    />
+                    <span
+                      className="text-[10.5px] uppercase tracking-[0.16em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      03 · Agenda
+                    </span>
+                  </div>
                   <h2
-                    className="mt-3 text-[2rem] sm:text-[2.75rem] font-bold leading-[1.02] tracking-[-0.02em] text-[#0B0B0B]"
+                    className="mt-3 text-[2rem] sm:text-[2.65rem] font-medium leading-[1.02] tracking-[-0.03em] text-[#121212]"
                     style={{ fontFamily: 'var(--font-space), sans-serif' }}
                   >
-                    Agenda cultural en Barranco
+                    Agenda cultural
                   </h2>
                 </div>
 
-                <div className="flex flex-col items-start lg:items-end gap-2">
-                  <p className="text-[13.5px] font-medium text-[#3F3F3F]">
-                    Ingreso libre hasta completar el aforo de cada sala.
+                <div className="lg:col-span-7 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+                  <p className="text-[14.5px] leading-[1.6] text-[#555552]">
+                    Ingreso libre en la casona de Barranco hasta completar el
+                    aforo de cada sala.
                   </p>
                   {rsvpIds.length > 0 && (
                     <p
-                      className="inline-flex items-center gap-1.5 border-2 border-[#0B0B0B] bg-[#C81E1E] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-[3px_3px_0px_#0B0B0B]"
+                      className="inline-flex items-center gap-2 shrink-0 text-[10.5px] uppercase tracking-[0.14em] text-[#121212]"
                       style={{ fontFamily: 'var(--font-mono), monospace' }}
                     >
-                      <Check className="h-3.5 w-3.5" />
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 bg-[#B91C1C]"
+                      />
                       {rsvpIds.length}{' '}
                       {rsvpIds.length === 1
                         ? 'asistencia confirmada'
@@ -1990,268 +1811,238 @@ export function LaRebeldeBookstoreSite() {
                 </div>
               </div>
 
-              <div className="mt-8 border-2 border-[#0B0B0B] divide-y-2 divide-[#0B0B0B]">
-                {CULTURAL_EVENTS.map((event) => {
-                  const isBooked = rsvpIds.includes(event.id);
-                  const bookedCount = event.baseBooked + (isBooked ? 1 : 0);
-                  const seatsLeft = event.capacity - bookedCount;
-                  const fillPct = Math.min(
-                    100,
-                    Math.round((bookedCount / event.capacity) * 100)
-                  );
+              <div className="mt-8 border border-[#DCDCD8] bg-[#FFFFFF]">
+                {/* Desktop table header */}
+                <div
+                  className="hidden lg:grid lg:grid-cols-12 gap-6 border-b border-[#121212] bg-[#F8F8F6] px-6 py-3 text-[10px] uppercase tracking-[0.15em] text-[#555552]"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
+                  <div className="lg:col-span-2">Fecha</div>
+                  <div className="lg:col-span-5">Actividad &amp; Hora</div>
+                  <div className="lg:col-span-3">Sala &amp; Cupos</div>
+                  <div className="lg:col-span-2 text-right">Asistencia</div>
+                </div>
 
-                  return (
-                    <motion.article
-                      key={event.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.15 }}
-                      transition={{ duration: 0.3, ease: EASE_PRINT }}
-                      className="grid grid-cols-1 xl:grid-cols-12 bg-white"
-                    >
-                      {/* Date Stamp Block */}
-                      <div
-                        className={`xl:col-span-2 flex xl:flex-col items-center xl:items-start justify-between xl:justify-center gap-2 p-5 border-b-2 xl:border-b-0 xl:border-r-2 border-[#0B0B0B] transition-colors ${
-                          isBooked
-                            ? 'bg-[#C81E1E] text-white'
-                            : 'bg-[#0B0B0B] text-white'
-                        }`}
+                <div className="divide-y divide-[#DCDCD8]">
+                  {CULTURAL_EVENTS.map((event) => {
+                    const isBooked = rsvpIds.includes(event.id);
+                    const bookedCount = event.baseBooked + (isBooked ? 1 : 0);
+                    const seatsLeft = event.capacity - bookedCount;
+                    const fillPct = Math.min(
+                      100,
+                      Math.round((bookedCount / event.capacity) * 100)
+                    );
+
+                    return (
+                      <motion.article
+                        key={event.id}
+                        initial={{ opacity: 0, y: 8 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.15 }}
+                        transition={{ duration: 0.28, ease: EASE_SWISS }}
+                        className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 px-5 py-6 sm:px-6 lg:py-7 items-start lg:items-center"
                       >
-                        <div className="flex items-baseline gap-2 xl:block">
-                          <span
-                            className="text-[2.4rem] font-semibold leading-none tabular-nums"
+                        {/* Fecha */}
+                        <div className="lg:col-span-2 flex lg:flex-col items-baseline lg:items-start justify-between lg:justify-center gap-1.5">
+                          <div className="flex items-baseline gap-2">
+                            <span
+                              className="text-[2rem] font-medium leading-none tabular-nums text-[#121212]"
+                              style={{
+                                fontFamily: 'var(--font-space), sans-serif',
+                              }}
+                            >
+                              {event.dayShort}
+                            </span>
+                            <span
+                              className="text-[11px] uppercase tracking-[0.16em] text-[#555552]"
+                              style={{
+                                fontFamily: 'var(--font-mono), monospace',
+                              }}
+                            >
+                              {event.monthShort}
+                            </span>
+                          </div>
+                          <p
+                            className="text-[10.5px] uppercase tracking-[0.1em] text-[#555552]"
+                            style={{
+                              fontFamily: 'var(--font-mono), monospace',
+                            }}
+                          >
+                            {event.weekday} · {event.code}
+                          </p>
+                        </div>
+
+                        {/* Actividad & Hora */}
+                        <div className="lg:col-span-5 min-w-0">
+                          <p
+                            className="text-[10.5px] uppercase tracking-[0.14em] text-[#555552]"
+                            style={{
+                              fontFamily: 'var(--font-mono), monospace',
+                            }}
+                          >
+                            {event.time} h · {event.kind}
+                          </p>
+                          <h3
+                            className="mt-1.5 text-[1.35rem] sm:text-[1.45rem] font-medium leading-[1.18] text-[#121212]"
                             style={{
                               fontFamily:
                                 'var(--font-newsreader), Georgia, serif',
                             }}
                           >
-                            {event.dayShort}
-                          </span>
-                          <span
-                            className="xl:block text-[11px] font-bold uppercase tracking-[0.2em] text-[#F5E663]"
-                            style={{
-                              fontFamily: 'var(--font-mono), monospace',
-                            }}
-                          >
-                            {event.monthShort}
-                          </span>
-                        </div>
-                        <div className="text-right xl:text-left xl:mt-2">
-                          <p
-                            className="text-[10.5px] font-medium text-white/90"
-                            style={{
-                              fontFamily: 'var(--font-mono), monospace',
-                            }}
-                          >
-                            {event.weekday} · {event.time}
+                            {event.title}
+                          </h3>
+                          <p className="mt-1.5 text-[13.5px] leading-[1.58] text-[#555552]">
+                            {event.description}
                           </p>
                           <p
-                            className="text-[9.5px] uppercase tracking-[0.14em] text-white/65"
+                            className="mt-1.5 italic text-[13.5px] text-[#121212]"
                             style={{
-                              fontFamily: 'var(--font-mono), monospace',
+                              fontFamily:
+                                'var(--font-newsreader), Georgia, serif',
                             }}
                           >
-                            {event.code}
+                            {event.host}
                           </p>
                         </div>
-                      </div>
 
-                      {/* Event Details */}
-                      <div className="xl:col-span-6 p-5 sm:p-6 min-w-0 flex flex-col justify-center">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className="border-2 border-[#0B0B0B] bg-[#F5E663] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#0B0B0B]"
-                            style={{
-                              fontFamily: 'var(--font-mono), monospace',
-                            }}
-                          >
-                            {event.kind}
-                          </span>
-                          <span
-                            className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#525252]"
-                            style={{
-                              fontFamily: 'var(--font-mono), monospace',
-                            }}
-                          >
-                            {event.room}
-                          </span>
-                        </div>
-                        <h3
-                          className="mt-2.5 text-[1.45rem] sm:text-[1.65rem] font-semibold leading-[1.12] text-[#0B0B0B]"
-                          style={{
-                            fontFamily:
-                              'var(--font-newsreader), Georgia, serif',
-                          }}
-                        >
-                          {event.title}
-                        </h3>
-                        <p className="mt-2 text-[13.5px] leading-relaxed text-[#3F3F3F]">
-                          {event.description}
-                        </p>
-                        <p
-                          className="mt-2 italic text-[13.5px] text-[#0B0B0B]"
-                          style={{
-                            fontFamily:
-                              'var(--font-newsreader), Georgia, serif',
-                          }}
-                        >
-                          {event.host}
-                        </p>
-                      </div>
-
-                      {/* Capacity Bar + RSVP Toggle */}
-                      <div className="xl:col-span-4 p-5 sm:p-6 border-t-2 xl:border-t-0 xl:border-l-2 border-[#0B0B0B] bg-[#FAFAFA] flex flex-col justify-center gap-4">
-                        <div>
-                          <div className="flex items-center justify-between text-[10.5px] font-bold text-[#0B0B0B]">
-                            <span
-                              className="uppercase tracking-[0.12em]"
-                              style={{
-                                fontFamily: 'var(--font-mono), monospace',
-                              }}
-                            >
-                              Aforo
+                        {/* Sala & Cupos */}
+                        <div className="lg:col-span-3 space-y-2">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="text-[13px] font-medium text-[#121212]">
+                              {event.room}
                             </span>
                             <span
-                              className="tabular-nums"
+                              className="text-[10.5px] tabular-nums text-[#555552]"
                               style={{
                                 fontFamily: 'var(--font-mono), monospace',
                               }}
                             >
-                              {bookedCount}/{event.capacity} lugares
+                              {bookedCount}/{event.capacity}
                             </span>
                           </div>
-                          <div className="mt-2 h-3 w-full border-2 border-[#0B0B0B] bg-white overflow-hidden">
+                          <div className="h-[2px] w-full bg-[#DCDCD8]">
                             <div
                               className={`h-full transition-all duration-300 ${
-                                isBooked ? 'bg-[#C81E1E]' : 'bg-[#0B0B0B]'
+                                isBooked ? 'bg-[#B91C1C]' : 'bg-[#121212]'
                               }`}
                               style={{ width: `${fillPct}%` }}
                             />
                           </div>
                           <p
-                            className="mt-1.5 text-[10.5px] font-medium text-[#525252]"
+                            className="text-[10.5px] text-[#555552] tabular-nums"
                             style={{
                               fontFamily: 'var(--font-mono), monospace',
                             }}
                           >
                             {seatsLeft}{' '}
                             {seatsLeft === 1
-                              ? 'lugar disponible'
-                              : 'lugares disponibles'}
+                              ? 'cupo disponible'
+                              : 'cupos disponibles'}
                           </p>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => toggleRsvp(event.id)}
-                          aria-pressed={isBooked}
-                          className={`w-full inline-flex items-center justify-center gap-2 border-2 border-[#0B0B0B] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
-                            isBooked
-                              ? 'bg-[#C81E1E] text-white shadow-[3px_3px_0px_#0B0B0B] hover:bg-[#A01515]'
-                              : 'bg-white text-[#0B0B0B] hover:bg-[#0B0B0B] hover:text-[#F5E663]'
-                          }`}
-                        >
-                          {isBooked ? (
-                            <>
-                              <Check className="h-3.5 w-3.5 shrink-0" />
-                              Asistencia confirmada
-                            </>
-                          ) : (
-                            <>
-                              <Calendar className="h-3.5 w-3.5 shrink-0" />
-                              Confirmar asistencia (RSVP)
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </motion.article>
-                  );
-                })}
+                        {/* Asistencia */}
+                        <div className="lg:col-span-2 flex lg:justify-end">
+                          <button
+                            type="button"
+                            onClick={() => toggleRsvp(event.id)}
+                            aria-pressed={isBooked}
+                            className={`w-full lg:w-auto inline-flex items-center justify-center gap-1.5 border px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.12em] transition-colors rounded-none cursor-pointer whitespace-nowrap ${
+                              isBooked
+                                ? 'border-[#121212] bg-[#121212] text-[#FFFFFF] hover:bg-[#2E2E2C]'
+                                : 'border-[#121212] bg-[#FFFFFF] text-[#121212] hover:bg-[#121212] hover:text-[#FFFFFF]'
+                            }`}
+                          >
+                            {isBooked ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 shrink-0" />
+                                Confirmada
+                              </>
+                            ) : (
+                              'Confirmar'
+                            )}
+                          </button>
+                        </div>
+                      </motion.article>
+                    );
+                  })}
+                </div>
               </div>
-            </section>
-          </main>
+            </div>
+          </section>
+        </main>
 
-          {/* Crisp #0B0B0B Broadsheet Colophon Footer */}
-          <footer
-            id="libreria"
-            className="scroll-mt-20 lg:scroll-mt-0 border-t-4 border-[#C81E1E] bg-[#0B0B0B] text-white px-4 pt-12 pb-24 sm:px-8 lg:px-10"
-          >
+        {/* Ruled Swiss colophon footer with generous bottom clearance for ShowcaseFloatingBar */}
+        <footer
+          id="libreria"
+          className="scroll-mt-16 border-t border-[#DCDCD8] bg-[#F8F8F6] pt-14 pb-24"
+        >
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
             <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
               <div className="md:col-span-5">
-                <p
-                  className="text-[2.1rem] font-semibold leading-none tracking-[0.06em] text-white"
-                  style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}
-                >
+                <p className="inline-flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-[0.2em] text-[#121212]">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 bg-[#B91C1C]"
+                  />
                   LA REBELDE
                 </p>
-                <p
-                  className="mt-2 inline-block bg-[#F5E663] px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#0B0B0B]"
-                  style={{ fontFamily: 'var(--font-mono), monospace' }}
-                >
-                  Librería independiente &amp; galería cultural
-                </p>
-                <p className="mt-5 max-w-sm text-[13.5px] leading-[1.68] text-white/80">
-                  Catálogo curado con énfasis en literatura escrita por mujeres,
-                  poesía, ensayo y editoriales independientes latinoamericanas.
-                  Abierta a lectores curiosos y charlas sin prisa en Barranco.
+                <p className="mt-4 max-w-[40ch] text-[13.5px] leading-[1.68] text-[#555552]">
+                  Librería independiente y galería gráfica en Barranco. Catálogo
+                  curado con énfasis en literatura escrita por mujeres, poesía,
+                  ensayo y sellos latinoamericanos.
                 </p>
               </div>
 
               <div className="md:col-span-4 space-y-5">
-                <div className="flex items-start gap-3">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#F5E663]" />
-                  <div>
-                    <p
-                      className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#F5E663]"
-                      style={{ fontFamily: 'var(--font-mono), monospace' }}
-                    >
-                      Dirección
-                    </p>
-                    <p className="mt-1 text-[14px] font-medium text-white">
-                      Jr. Batalla de Junín 260, Barranco
-                    </p>
-                    <p className="text-[12.5px] text-white/65">
-                      A pasos del Puente de los Suspiros, Lima
-                    </p>
-                  </div>
+                <div>
+                  <p
+                    className="text-[10px] uppercase tracking-[0.15em] text-[#555552]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    Dirección
+                  </p>
+                  <p className="mt-1.5 text-[14px] font-medium text-[#121212]">
+                    Jr. Batalla de Junín 260, Barranco
+                  </p>
+                  <p className="text-[13px] text-[#555552]">
+                    A pasos del Puente de los Suspiros, Lima
+                  </p>
                 </div>
 
-                <div className="flex items-start gap-3">
-                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#F5E663]" />
-                  <div>
-                    <p
-                      className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#F5E663]"
-                      style={{ fontFamily: 'var(--font-mono), monospace' }}
-                    >
-                      Horarios
-                    </p>
-                    <p className="mt-1 text-[14px] font-medium text-white">
-                      Lun–Sáb 10:00–19:00 · Dom 12:00–19:00
-                    </p>
-                    <p className="text-[12.5px] text-white/65">
-                      Sala de lectura y galería de ingreso libre
-                    </p>
-                  </div>
+                <div>
+                  <p
+                    className="text-[10px] uppercase tracking-[0.15em] text-[#555552]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    Horario
+                  </p>
+                  <p className="mt-1.5 text-[14px] font-medium text-[#121212]">
+                    Lun–Sáb 10:00–19:00 · Dom 12:00–19:00
+                  </p>
+                  <p className="text-[13px] text-[#555552]">
+                    Sala de lectura y galería de ingreso libre
+                  </p>
                 </div>
               </div>
 
               <div className="md:col-span-3 flex flex-col justify-between gap-6">
                 <div>
                   <p
-                    className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#F5E663]"
+                    className="text-[10px] uppercase tracking-[0.15em] text-[#555552]"
                     style={{ fontFamily: 'var(--font-mono), monospace' }}
                   >
-                    Índice del pliego
+                    Índice
                   </p>
-                  <ul className="mt-3 space-y-2 text-[12.5px] font-medium">
+                  <ul className="mt-3 space-y-2 text-[13px]">
                     {NAV_ITEMS.map((item) => (
                       <li key={item.id}>
                         <a
                           href={item.href}
-                          className="inline-flex items-center gap-2 text-white/85 hover:text-[#F5E663] transition-colors"
+                          className="inline-flex items-baseline gap-2 text-[#121212] hover:text-[#B91C1C] transition-colors"
                         >
                           <span
-                            className="text-[10px] text-[#C81E1E]"
+                            className="text-[10px] tabular-nums text-[#555552]"
                             style={{ fontFamily: 'var(--font-mono), monospace' }}
                           >
                             {item.index}
@@ -2260,48 +2051,46 @@ export function LaRebeldeBookstoreSite() {
                         </a>
                       </li>
                     ))}
-                    <li>
+                    <li className="pt-1">
                       <button
                         type="button"
                         onClick={() => setListDrawerOpen(true)}
-                        className="border-b border-[#F5E663] text-[#F5E663] hover:text-white hover:border-white cursor-pointer"
+                        className="border-b border-[#121212] pb-0.5 text-[#121212] hover:border-[#B91C1C] hover:text-[#B91C1C] transition-colors cursor-pointer"
                       >
-                        Libros apartados ({reservedIds.length})
+                        Lista de lectura ({reservedIds.length})
                       </button>
                     </li>
                   </ul>
                 </div>
 
-                <div className="border-t border-white/20 pt-3 text-[11px] text-white/75">
-                  En agenda:{' '}
-                  <span className="font-bold text-[#F5E663] tabular-nums">
-                    {rsvpIds.length}
-                  </span>{' '}
-                  {rsvpIds.length === 1
-                    ? 'evento confirmado'
-                    : 'eventos confirmados'}
-                </div>
+                <p
+                  className="text-[10.5px] uppercase tracking-[0.12em] text-[#555552] tabular-nums"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
+                  En agenda: {rsvpIds.length}{' '}
+                  {rsvpIds.length === 1 ? 'confirmado' : 'confirmados'}
+                </p>
               </div>
             </div>
 
-            <div className="mt-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t-2 border-white/15 pt-5 text-[11px] text-white/65">
+            <div className="mt-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-[#DCDCD8] pt-5">
               <p
-                className="italic text-[14px] text-white/80"
+                className="italic text-[14px] text-[#555552]"
                 style={{ fontFamily: 'var(--font-newsreader), Georgia, serif' }}
               >
                 Concepto de rediseño funcional — Caso de estudio de portafolio
               </p>
               <p
-                className="uppercase tracking-[0.16em] text-[10px]"
+                className="text-[10px] uppercase tracking-[0.16em] text-[#555552]"
                 style={{ fontFamily: 'var(--font-mono), monospace' }}
               >
                 La Rebelde · Barranco · Lima · Ed. 14
               </p>
             </div>
-          </footer>
-        </div>
+          </div>
+        </footer>
 
-        {/* Reading List / Reserved Books Slide-Over Drawer */}
+        {/* Minimal flat Reading List slide-over drawer */}
         <AnimatePresence>
           {listDrawerOpen && (
             <div
@@ -2316,7 +2105,7 @@ export function LaRebeldeBookstoreSite() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                className="flex-1 bg-[#0B0B0B]/70 cursor-default"
+                className="flex-1 bg-[#121212]/35 cursor-default"
                 aria-label="Cerrar panel de lista de lectura"
                 onClick={() => setListDrawerOpen(false)}
               />
@@ -2324,80 +2113,74 @@ export function LaRebeldeBookstoreSite() {
                 initial={{ x: '100%' }}
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
-                transition={{ duration: 0.3, ease: EASE_PRINT }}
-                className="relative z-10 flex h-full w-full max-w-md flex-col border-l-4 border-[#0B0B0B] bg-white text-[#0B0B0B]"
+                transition={{ duration: 0.28, ease: EASE_SWISS }}
+                className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#DCDCD8] bg-[#FFFFFF] text-[#121212]"
               >
-                <div className="flex items-center justify-between border-b-2 border-[#0B0B0B] bg-[#C81E1E] px-6 py-5 text-white">
+                <div className="flex items-start justify-between border-b border-[#DCDCD8] px-6 py-5">
                   <div>
                     <p
-                      className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F5E663]"
+                      className="flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#555552]"
                       style={{ fontFamily: 'var(--font-mono), monospace' }}
                     >
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 bg-[#B91C1C]"
+                      />
                       Mostrador de Barranco
                     </p>
                     <h2
-                      className="mt-1 text-[1.6rem] font-semibold leading-none text-white"
+                      className="mt-1.5 text-[1.6rem] font-medium leading-none text-[#121212]"
                       style={{
                         fontFamily: 'var(--font-newsreader), Georgia, serif',
                       }}
                     >
-                      Tu lista de lectura
+                      Lista de lectura
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => setListDrawerOpen(false)}
                     aria-label="Cerrar lista de lectura"
-                    className="flex h-9 w-9 items-center justify-center border-2 border-white bg-[#0B0B0B] text-white hover:bg-[#F5E663] hover:text-[#0B0B0B] hover:border-[#0B0B0B] transition-colors cursor-pointer"
+                    className="flex h-8 w-8 items-center justify-center border border-[#DCDCD8] bg-[#FFFFFF] text-[#121212] hover:border-[#121212] rounded-none transition-colors cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto px-6 py-5 thin-scroll">
+                <div className="flex-1 overflow-y-auto px-6 py-5">
                   {reservedBooks.length === 0 ? (
-                    <div className="border-2 border-dashed border-[#0B0B0B] bg-[#F5E663]/25 p-8 text-center">
+                    <div className="border border-[#DCDCD8] bg-[#F8F8F6] px-6 py-10 text-center">
                       <p
-                        className="italic text-[1.2rem] font-medium text-[#0B0B0B]"
+                        className="italic text-[1.2rem] text-[#121212]"
                         style={{
                           fontFamily: 'var(--font-newsreader), Georgia, serif',
                         }}
                       >
                         Aún no has apartado ningún título.
                       </p>
-                      <p className="mt-2 text-[13px] text-[#3F3F3F]">
-                        Usa el botón “Apartar en tienda” en el catálogo o en el
-                        recomendador del librero.
+                      <p className="mt-2 text-[13px] text-[#555552]">
+                        Usa “Apartar” en el catálogo o “Agregar a lista” en el
+                        recomendador.
                       </p>
                     </div>
                   ) : (
-                    <ul className="divide-y-2 divide-[#0B0B0B]">
+                    <ul className="divide-y divide-[#DCDCD8]">
                       {reservedBooks.map((book) => (
                         <li
                           key={book.id}
                           className="flex items-start justify-between gap-4 py-4"
                         >
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span
-                                className="bg-[#0B0B0B] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#F5E663]"
-                                style={{
-                                  fontFamily: 'var(--font-mono), monospace',
-                                }}
-                              >
-                                {book.isbn}
-                              </span>
-                              <span
-                                className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#525252]"
-                                style={{
-                                  fontFamily: 'var(--font-mono), monospace',
-                                }}
-                              >
-                                {book.pages} págs.
-                              </span>
-                            </div>
                             <p
-                              className="mt-1.5 text-[1.25rem] font-semibold leading-snug text-[#0B0B0B]"
+                              className="text-[10px] tabular-nums uppercase tracking-[0.12em] text-[#555552]"
+                              style={{
+                                fontFamily: 'var(--font-mono), monospace',
+                              }}
+                            >
+                              {book.isbn} · {book.pages} p.
+                            </p>
+                            <p
+                              className="mt-1 text-[1.2rem] font-medium leading-snug text-[#121212]"
                               style={{
                                 fontFamily:
                                   'var(--font-newsreader), Georgia, serif',
@@ -2405,13 +2188,14 @@ export function LaRebeldeBookstoreSite() {
                             >
                               {book.title}
                             </p>
-                            <p className="text-[12.5px] font-medium text-[#3F3F3F]">
+                            <p className="mt-0.5 text-[12.5px] text-[#555552]">
                               {book.author}
                             </p>
                           </div>
-                          <div className="flex flex-col items-end gap-2 shrink-0">
+
+                          <div className="flex flex-col items-end gap-2.5 shrink-0">
                             <span
-                              className="text-[18px] font-bold tabular-nums text-[#0B0B0B]"
+                              className="text-[18px] font-medium tabular-nums text-[#121212]"
                               style={{
                                 fontFamily:
                                   'var(--font-newsreader), Georgia, serif',
@@ -2423,7 +2207,7 @@ export function LaRebeldeBookstoreSite() {
                               type="button"
                               onClick={() => toggleReserve(book.id)}
                               aria-label={`Quitar ${book.title} de la lista`}
-                              className="inline-flex items-center gap-1 border border-[#0B0B0B] px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#0B0B0B] hover:bg-[#C81E1E] hover:text-white hover:border-[#C81E1E] transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 border-b border-[#DCDCD8] pb-0.5 text-[10.5px] uppercase tracking-[0.1em] text-[#555552] hover:border-[#B91C1C] hover:text-[#B91C1C] transition-colors cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" />
                               Quitar
@@ -2435,16 +2219,16 @@ export function LaRebeldeBookstoreSite() {
                   )}
                 </div>
 
-                <div className="border-t-2 border-[#0B0B0B] bg-[#F5E663] px-6 py-5">
+                <div className="border-t border-[#DCDCD8] bg-[#F8F8F6] px-6 py-5">
                   <div className="flex items-baseline justify-between">
                     <span
-                      className="text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#0B0B0B]"
+                      className="text-[10.5px] uppercase tracking-[0.15em] text-[#555552]"
                       style={{ fontFamily: 'var(--font-mono), monospace' }}
                     >
-                      Total estimado en tienda
+                      Subtotal estimado
                     </span>
                     <span
-                      className="text-[26px] font-bold tabular-nums text-[#0B0B0B]"
+                      className="text-[26px] font-medium tabular-nums leading-none text-[#121212]"
                       style={{
                         fontFamily: 'var(--font-newsreader), Georgia, serif',
                       }}
@@ -2454,12 +2238,12 @@ export function LaRebeldeBookstoreSite() {
                   </div>
 
                   {orderSubmitted ? (
-                    <div className="mt-4 border-2 border-[#0B0B0B] bg-white p-3.5 text-[12.5px] leading-relaxed text-[#0B0B0B] shadow-[4px_4px_0px_#C81E1E]">
-                      <p className="font-bold text-[#C81E1E] flex items-center gap-1.5">
-                        <Check className="h-4 w-4 shrink-0" />
-                        Solicitud de apartado registrada (demo)
+                    <div className="mt-4 border border-[#DCDCD8] border-l-2 border-l-[#B91C1C] bg-[#FFFFFF] p-4 text-[12.5px] leading-relaxed text-[#121212]">
+                      <p className="font-medium flex items-center gap-1.5 text-[#121212]">
+                        <Check className="h-3.5 w-3.5 text-[#B91C1C] shrink-0" />
+                        Apartado registrado para recojo (demo)
                       </p>
-                      <p className="mt-1 text-[#262626]">
+                      <p className="mt-1 text-[#555552]">
                         Los ejemplares quedan separados en Jr. Batalla de Junín
                         260, Barranco. Se pagan únicamente al recogerlos en
                         tienda.
@@ -2470,15 +2254,14 @@ export function LaRebeldeBookstoreSite() {
                       type="button"
                       disabled={reservedBooks.length === 0}
                       onClick={() => setOrderSubmitted(true)}
-                      className="mt-4 w-full border-2 border-[#0B0B0B] bg-[#0B0B0B] px-4 py-3.5 text-[11.5px] font-bold uppercase tracking-[0.14em] text-white shadow-[4px_4px_0px_#C81E1E] transition-colors hover:bg-[#C81E1E] disabled:opacity-40 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer"
+                      className="mt-4 w-full bg-[#121212] px-4 py-3.5 text-[11.5px] font-medium uppercase tracking-[0.12em] text-[#FFFFFF] transition-colors hover:bg-[#2E2E2C] disabled:opacity-35 disabled:cursor-not-allowed rounded-none cursor-pointer"
                     >
                       Separar para recojo en Barranco
                     </button>
                   )}
 
-                  <p className="mt-2.5 text-[10.5px] font-medium text-[#0B0B0B]/85 text-center">
-                    Sin pago anticipado · Recojo: Lun–Sáb 10:00–19:00 · Dom
-                    12:00–19:00
+                  <p className="mt-2.5 text-[11px] text-[#555552] text-center">
+                    Sin pago anticipado · Lun–Sáb 10:00–19:00 · Dom 12:00–19:00
                   </p>
                 </div>
               </motion.aside>

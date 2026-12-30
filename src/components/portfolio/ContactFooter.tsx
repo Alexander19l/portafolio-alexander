@@ -138,9 +138,6 @@ export function ContactFooter() {
             <Link href="/#portafolio" className="hover:text-black transition">
               17 Proyectos
             </Link>
-            <Link href="/propuestas" className="hover:text-black transition">
-              Propuestas Lima
-            </Link>
             <a
               href={GITHUB}
               target="_blank"

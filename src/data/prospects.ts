@@ -778,15 +778,3 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
 export function getProspectBySlug(slug: string): ProspectItem | undefined {
   return PROSPECTS.find((p) => p.slug === slug);
 }
-
-export function getAdjacentProspects(slug: string): {
-  prev: ProspectItem;
-  next: ProspectItem;
-} {
-  const idx = PROSPECTS.findIndex((p) => p.slug === slug);
-  const safeIdx = idx === -1 ? 0 : idx;
-  return {
-    prev: PROSPECTS[(safeIdx - 1 + PROSPECTS.length) % PROSPECTS.length],
-    next: PROSPECTS[(safeIdx + 1) % PROSPECTS.length],
-  };
-}

@@ -5,20 +5,12 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   ArrowUpRight,
   Check,
-  Clock,
-  Coffee,
-  Droplets,
-  Flame,
-  MapPin,
   Menu,
   Minus,
   Pause,
   Play,
   Plus,
   RotateCcw,
-  ShoppingBag,
-  Sparkles,
-  Thermometer,
   Trash2,
   X,
 } from "lucide-react";
@@ -91,6 +83,11 @@ interface ReserveItem {
   grind: GrindType;
   unitPrice: number;
   quantity: number;
+}
+
+interface BagConfig {
+  weight: BagWeight;
+  grind: GrindType;
 }
 
 const ORIGINS: readonly CoffeeOrigin[] = [
@@ -409,6 +406,18 @@ const NAV_LINKS = [
   { href: "#grano", label: "Grano" },
 ] as const;
 
+const DISPLAY_FONT = {
+  fontFamily: "var(--font-cormorant), Georgia, serif",
+} as const;
+
+const BODY_FONT = {
+  fontFamily: "var(--font-dm-sans), sans-serif",
+} as const;
+
+const MONO_FONT = {
+  fontFamily: "var(--font-mono), monospace",
+} as const;
+
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 function formatClock(totalSeconds: number): string {
@@ -432,17 +441,16 @@ function formatTotalWeight(grams: number): string {
   return `${grams} g`;
 }
 
-function buildRoastCurvePath(points: readonly RoastPoint[]): string {
-  const xMin = 44;
-  const xSpan = 404;
-  const yBottom = 178;
-  const ySpan = 150;
+function buildRoastCurvePath(
+  points: readonly RoastPoint[],
+  toX: (minute: number) => number,
+  toY: (temp: number) => number
+): string {
+  if (points.length < 2) return "";
   const coords = points.map((pt) => ({
-    x: xMin + (pt.minute / 12) * xSpan,
-    y: yBottom - ((pt.temp - 100) / 120) * ySpan,
+    x: toX(pt.minute),
+    y: toY(pt.temp),
   }));
-
-  if (coords.length < 2) return "";
   let d = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
   for (let i = 1; i < coords.length; i++) {
     const prev = coords[i - 1];
@@ -454,95 +462,90 @@ function buildRoastCurvePath(points: readonly RoastPoint[]): string {
 }
 
 function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
-  const xMin = 44;
-  const xMax = 448;
-  const xSpan = 404;
-  const yTop = 28;
-  const yBottom = 178;
-  const ySpan = 150;
+  const xMin = 48;
+  const xMax = 528;
+  const xSpan = xMax - xMin;
+  const yTop = 36;
+  const yBottom = 204;
+  const ySpan = yBottom - yTop;
 
   const toX = (minute: number) => xMin + (minute / 12) * xSpan;
   const toY = (temp: number) => yBottom - ((temp - 100) / 120) * ySpan;
 
-  const linePath = buildRoastCurvePath(origin.roastCurve);
-  const lastPt = origin.roastCurve[origin.roastCurve.length - 1];
-  const areaPath = `${linePath} L ${toX(lastPt.minute).toFixed(1)} ${yBottom} L ${xMin} ${yBottom} Z`;
+  const linePath = buildRoastCurvePath(origin.roastCurve, toX, toY);
 
   const yTicks = [100, 130, 160, 190, 220];
   const xTicks = [0, 3, 6, 9, 12];
 
-  const firstCrackX = toX(origin.firstCrackMin);
-  const firstCrackY = toY(origin.firstCrackTemp);
-  const dropX = toX(origin.dropMin);
-  const dropY = toY(origin.dropTemp);
   const tpPt = origin.roastCurve[1];
+  const maillardPt = origin.roastCurve[3];
+  const firstCrackPt = origin.roastCurve[5];
+  const dropPt = origin.roastCurve[6];
+
   const tpX = toX(tpPt.minute);
   const tpY = toY(tpPt.temp);
 
-  // Drop label placement: strictly right of the dashed 1ER CRACK vertical line and below the curve
-  const dropLabelW = 88;
-  const dropLabelH = 19;
-  const dropLabelX = Math.min(xMax - dropLabelW - 2, firstCrackX + 10);
-  const dropLabelY = Math.max(firstCrackY + 14, dropY + 24);
-  const dropConnectorX = Math.min(
-    dropLabelX + dropLabelW - 8,
-    Math.max(dropLabelX + 8, dropX)
-  );
+  const maillardX = toX(maillardPt.minute);
+  const maillardY = toY(maillardPt.temp);
 
-  // TP label placement: elevated in open upper-left cavity above the trough
-  const tpLabelW = 58;
-  const tpLabelH = 16;
-  const tpLabelX = tpX - 4;
-  const tpLabelY = tpY - 54;
+  const firstCrackX = toX(firstCrackPt.minute);
+  const firstCrackY = toY(firstCrackPt.temp);
 
-  const gradId = `bisetti-copper-grad-${origin.id}`;
+  const dropX = toX(dropPt.minute);
+  const dropY = toY(dropPt.temp);
+
+  const tpLabelX = tpX;
+  const tpLabelY = tpY - 48;
+
+  const maillardLabelX = maillardX + 10;
+  const maillardLabelY = maillardY + 28;
+
+  const dropLabelCenter = Math.min(xMax - 40, Math.max(firstCrackX + 46, dropX));
+  const dropLabelY = Math.max(firstCrackY + 28, dropY + 42);
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-3xl border border-white/10 bg-[#1C1410] p-5 sm:p-6">
-      <div>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="border-t border-[#E3DDD2] pt-8">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#D9783B]">
-            Telemetría de Tambor · Curva de Tueste
+          <p
+            className="text-[10px] uppercase tracking-[0.22em] text-[#78716A]"
+            style={MONO_FONT}
+          >
+            Curva de tueste en tambor
           </p>
           <p
-            className="mt-1 text-lg font-semibold tracking-tight text-[#F3E6D3]"
-            style={{ fontFamily: "var(--font-space), sans-serif" }}
+            className="mt-1 text-2xl font-normal text-[#231F1D]"
+            style={DISPLAY_FONT}
           >
             Perfil {origin.roastLevel}{" "}
-            <span className="font-mono text-xs font-normal text-[#B8A99A]">
+            <span
+              className="text-[11px] tracking-[0.14em] text-[#78716A]"
+              style={MONO_FONT}
+            >
               · {origin.lotCode}
             </span>
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] tabular-nums">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D9783B]/30 bg-[#D9783B]/10 px-2.5 py-1 text-[#F3E6D3]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#D9783B]" />
-            BT {origin.dropTemp}°C
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#6EA078]/35 bg-[#6EA078]/10 px-2.5 py-1 text-[#F3E6D3]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#6EA078]" />
-            Des. {origin.developmentPct}
+        <div
+          className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-[#78716A] tabular-nums"
+          style={MONO_FONT}
+        >
+          <span>Descarga {origin.dropTemp}°C</span>
+          <span className="text-[#8B4A2B]">
+            Desarrollo {origin.developmentPct}
           </span>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-[#16100C] p-3 sm:p-4">
+      <div className="mt-6 bg-[#FAF8F4]">
         <svg
-          viewBox="0 0 468 214"
+          viewBox="0 0 560 242"
           className="block h-auto w-full max-w-full"
           role="img"
           aria-label={`Curva de tueste para ${origin.name}, descarga a ${origin.dropTemp} grados en ${origin.dropMin} minutos`}
         >
-          <defs>
-            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#D9783B" stopOpacity="0.34" />
-              <stop offset="100%" stopColor="#D9783B" stopOpacity="0.01" />
-            </linearGradient>
-          </defs>
-
-          {/* Horizontal temperature grid lines */}
+          {/* Horizontal temperature hairlines */}
           {yTicks.map((temp) => {
             const y = toY(temp);
             return (
@@ -552,18 +555,17 @@ function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
                   y1={y}
                   x2={xMax}
                   y2={y}
-                  stroke="#F3E6D3"
-                  strokeOpacity={temp === 100 ? 0.24 : 0.08}
+                  stroke={temp === 100 ? "#231F1D" : "#E3DDD2"}
+                  strokeOpacity={temp === 100 ? 0.25 : 1}
                   strokeWidth="1"
                 />
                 <text
-                  x={xMin - 8}
+                  x={xMin - 10}
                   y={y + 3.5}
                   textAnchor="end"
-                  fill="#B8A99A"
-                  fillOpacity={0.82}
-                  fontSize="9"
-                  fontFamily="var(--font-mono), monospace"
+                  fill="#78716A"
+                  fontSize="9.5"
+                  style={MONO_FONT}
                 >
                   {temp}°
                 </text>
@@ -571,7 +573,7 @@ function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
             );
           })}
 
-          {/* Vertical time rules */}
+          {/* Vertical time hairlines */}
           {xTicks.map((min) => {
             const x = toX(min);
             return (
@@ -581,18 +583,17 @@ function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
                   y1={yTop}
                   x2={x}
                   y2={yBottom}
-                  stroke="#F3E6D3"
-                  strokeOpacity={min === 0 ? 0.22 : 0.06}
+                  stroke={min === 0 ? "#231F1D" : "#E3DDD2"}
+                  strokeOpacity={min === 0 ? 0.22 : 0.7}
                   strokeWidth="1"
                 />
                 <text
                   x={x}
-                  y={yBottom + 18}
+                  y={yBottom + 20}
                   textAnchor="middle"
-                  fill="#B8A99A"
-                  fillOpacity={0.82}
-                  fontSize="9"
-                  fontFamily="var(--font-mono), monospace"
+                  fill="#78716A"
+                  fontSize="9.5"
+                  style={MONO_FONT}
                 >
                   {min}:00
                 </text>
@@ -600,230 +601,189 @@ function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
             );
           })}
 
-          {/* Copper gradient fill under bean temp curve */}
-          <path d={areaPath} fill={`url(#${gradId})`} />
-
-          {/* Development phase green band */}
-          <rect
-            x={firstCrackX}
-            y={yTop}
-            width={Math.max(0, dropX - firstCrackX)}
-            height={yBottom - yTop}
-            fill="#6EA078"
-            fillOpacity={0.14}
-          />
-
-          {/* First Crack dashed vertical line */}
+          {/* First Crack vertical reference rule */}
           <line
             x1={firstCrackX}
             y1={yTop}
             x2={firstCrackX}
             y2={yBottom}
-            stroke="#6EA078"
+            stroke="#8B4A2B"
+            strokeOpacity="0.45"
             strokeDasharray="3 3"
-            strokeWidth="1.2"
+            strokeWidth="1"
           />
-          <text
-            x={firstCrackX}
-            y={yTop - 10}
-            textAnchor="middle"
-            fill="#6EA078"
-            fontSize="8.5"
-            fontWeight="600"
-            fontFamily="var(--font-mono), monospace"
-          >
-            1ER CRACK ({origin.firstCrackMin.toFixed(1)}m)
-          </text>
 
           {/* Main bean temperature curve */}
           <path
             d={linePath}
             fill="none"
-            stroke="#D9783B"
-            strokeWidth="2.8"
+            stroke="#231F1D"
+            strokeWidth="1.5"
             strokeLinecap="round"
           />
 
-          {/* Turning Point marker + elevated pill */}
+          {/* Turning Point milestone */}
           <line
             x1={tpX}
             y1={tpY - 5}
-            x2={tpX}
-            y2={tpLabelY + tpLabelH}
-            stroke="#B8A99A"
-            strokeOpacity={0.45}
+            x2={tpLabelX}
+            y2={tpLabelY + 6}
+            stroke="#78716A"
+            strokeOpacity="0.5"
             strokeWidth="0.9"
             strokeDasharray="2 2"
           />
           <circle
             cx={tpX}
             cy={tpY}
-            r="3.8"
-            fill="#16100C"
-            stroke="#F3E6D3"
-            strokeWidth="1.8"
-          />
-          <rect
-            x={tpLabelX}
-            y={tpLabelY}
-            width={tpLabelW}
-            height={tpLabelH}
-            rx="5"
-            fill="#1C1410"
-            stroke="#F3E6D3"
-            strokeOpacity="0.18"
-            strokeWidth="0.8"
+            r="3.5"
+            fill="#8B4A2B"
+            stroke="#FAF8F4"
+            strokeWidth="1.5"
           />
           <text
-            x={tpLabelX + tpLabelW / 2}
-            y={tpLabelY + 11}
-            textAnchor="middle"
-            fill="#F3E6D3"
-            fontSize="8.5"
-            fontFamily="var(--font-mono), monospace"
+            x={tpLabelX}
+            y={tpLabelY}
+            textAnchor="start"
+            fill="#231F1D"
+            fontSize="9.5"
+            style={MONO_FONT}
           >
-            TP {tpPt.temp}°C
+            TP · {tpPt.temp}°C
           </text>
 
-          {/* First Crack dot */}
+          {/* Maillard milestone */}
+          <line
+            x1={maillardX + 2}
+            y1={maillardY + 5}
+            x2={maillardLabelX - 2}
+            y2={maillardLabelY - 8}
+            stroke="#78716A"
+            strokeOpacity="0.5"
+            strokeWidth="0.9"
+            strokeDasharray="2 2"
+          />
+          <circle
+            cx={maillardX}
+            cy={maillardY}
+            r="3.5"
+            fill="#8B4A2B"
+            stroke="#FAF8F4"
+            strokeWidth="1.5"
+          />
+          <text
+            x={maillardLabelX}
+            y={maillardLabelY}
+            textAnchor="start"
+            fill="#231F1D"
+            fontSize="9.5"
+            style={MONO_FONT}
+          >
+            Maillard · {maillardPt.temp}°C
+          </text>
+
+          {/* First Crack milestone */}
           <circle
             cx={firstCrackX}
             cy={firstCrackY}
-            r="4.5"
-            fill="#6EA078"
-            stroke="#16100C"
-            strokeWidth="2"
+            r="3.5"
+            fill="#8B4A2B"
+            stroke="#FAF8F4"
+            strokeWidth="1.5"
           />
+          <text
+            x={firstCrackX - 6}
+            y={yTop - 12}
+            textAnchor="end"
+            fill="#8B4A2B"
+            fontSize="9.5"
+            style={MONO_FONT}
+          >
+            1er Crack · {origin.firstCrackMin.toFixed(1)}m
+          </text>
 
-          {/* Drop dot + guaranteed non-overlapping label pill to the right of 1ER CRACK */}
+          {/* Drop / Descarga milestone */}
           <line
             x1={dropX}
-            y1={dropY + 6}
-            x2={dropConnectorX}
-            y2={dropLabelY}
-            stroke="#D9783B"
-            strokeOpacity={0.55}
+            y1={dropY + 5}
+            x2={dropLabelCenter}
+            y2={dropLabelY - 12}
+            stroke="#8B4A2B"
+            strokeOpacity="0.55"
             strokeWidth="0.9"
             strokeDasharray="2 2"
           />
           <circle
             cx={dropX}
             cy={dropY}
-            r="7.5"
-            fill="#D9783B"
-            fillOpacity="0.22"
-          />
-          <circle
-            cx={dropX}
-            cy={dropY}
-            r="4.5"
-            fill="#D9783B"
-            stroke="#F3E6D3"
+            r="4"
+            fill="#8B4A2B"
+            stroke="#FAF8F4"
             strokeWidth="1.5"
           />
-          <rect
-            x={dropLabelX}
-            y={dropLabelY}
-            width={dropLabelW}
-            height={dropLabelH}
-            rx="6"
-            fill="#1C1410"
-            stroke="#D9783B"
-            strokeOpacity="0.55"
-            strokeWidth="1"
-          />
           <text
-            x={dropLabelX + dropLabelW / 2}
-            y={dropLabelY + 12.5}
+            x={dropLabelCenter}
+            y={dropLabelY}
             textAnchor="middle"
-            fill="#F3E6D3"
-            fontSize="8.5"
-            fontWeight="600"
-            fontFamily="var(--font-mono), monospace"
+            fill="#231F1D"
+            fontSize="9.5"
+            style={MONO_FONT}
+          >
+            Descarga
+          </text>
+          <text
+            x={dropLabelCenter}
+            y={dropLabelY + 13}
+            textAnchor="middle"
+            fill="#78716A"
+            fontSize="9"
+            style={MONO_FONT}
           >
             {origin.dropTemp}°C · {origin.dropMin.toFixed(1)}m
           </text>
         </svg>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[#B8A99A]">
-          <span>Secado 0:00–4:30</span>
-          <span>Reacción de Maillard</span>
-          <span className="text-[#6EA078]">
-            Desarrollo {origin.developmentPct}
-          </span>
-        </div>
-      </div>
       </div>
 
-      {/* Dashboard Telemetry Footer Tiles + Phase Summary */}
-      <div className="mt-4 space-y-3">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <div className="rounded-2xl border border-white/10 bg-[#16100C] p-3">
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
-              1er Crack
-            </p>
-            <p className="mt-1 font-mono text-sm font-semibold text-[#6EA078] tabular-nums">
-              {origin.firstCrackMin.toFixed(1)} min
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#16100C] p-3">
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
-              Descarga
-            </p>
-            <p className="mt-1 font-mono text-sm font-semibold text-[#D9783B] tabular-nums">
-              {origin.dropTemp}°C
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#16100C] p-3">
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
-              Tiempo Total
-            </p>
-            <p className="mt-1 font-mono text-sm font-semibold text-[#F3E6D3] tabular-nums">
-              {origin.dropMin.toFixed(1)} min
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-[#16100C] p-3">
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
-              Tueste
-            </p>
-            <p className="mt-1 truncate text-xs font-semibold text-[#F3E6D3]">
-              {origin.roastLevel}
-            </p>
-          </div>
+      <div className="mt-6 grid grid-cols-1 gap-5 border-t border-[#E3DDD2] pt-5 sm:grid-cols-3">
+        <div>
+          <p
+            className="text-[10px] uppercase tracking-[0.18em] text-[#78716A]"
+            style={MONO_FONT}
+          >
+            Fase I · Secado
+          </p>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[#231F1D]/80">
+            Evaporación pareja hasta ~150°C para resguardar los aromas florales.
+          </p>
         </div>
-
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          <div className="rounded-2xl border border-white/8 bg-[#16100C] p-3.5">
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
-              Fase I · Secado
-            </p>
-            <p className="mt-1 text-xs font-medium text-[#F3E6D3]">
-              Evaporación homogénea hasta ~150°C para proteger aromas florales.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/8 bg-[#16100C] p-3.5">
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#D9783B]">
-              Fase II · Maillard
-            </p>
-            <p className="mt-1 text-xs font-medium text-[#F3E6D3]">
-              Caramelización controlada rumbo al primer crack a{" "}
-              <span className="font-mono tabular-nums">
-                {origin.firstCrackTemp}°C
-              </span>
-              .
-            </p>
-          </div>
-          <div className="rounded-2xl border border-[#6EA078]/25 bg-[#6EA078]/[0.06] p-3.5">
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#6EA078]">
-              Fase III · Desarrollo
-            </p>
-            <p className="mt-1 text-xs font-medium text-[#F3E6D3]">
-              <span className="font-mono tabular-nums">
-                {origin.developmentPct}
-              </span>{" "}
-              del tiempo total para balancear dulzor y claridad en taza.
-            </p>
-          </div>
+        <div>
+          <p
+            className="text-[10px] uppercase tracking-[0.18em] text-[#78716A]"
+            style={MONO_FONT}
+          >
+            Fase II · Maillard
+          </p>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[#231F1D]/80">
+            Caramelización lenta rumbo al primer crack a{" "}
+            <span className="tabular-nums" style={MONO_FONT}>
+              {origin.firstCrackTemp}°C
+            </span>
+            .
+          </p>
+        </div>
+        <div>
+          <p
+            className="text-[10px] uppercase tracking-[0.18em] text-[#8B4A2B]"
+            style={MONO_FONT}
+          >
+            Fase III · Desarrollo
+          </p>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[#231F1D]/80">
+            <span className="tabular-nums" style={MONO_FONT}>
+              {origin.developmentPct}
+            </span>{" "}
+            del tiempo total para equilibrar dulzor y claridad en taza.
+          </p>
         </div>
       </div>
     </div>
@@ -843,24 +803,30 @@ function SensoryMeter({
 }) {
   const pct = Math.min(100, Math.max(0, (value / 10) * 100));
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <div className="flex items-baseline gap-2">
-          <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#F3E6D3]">
+        <div className="flex items-baseline gap-3">
+          <span
+            className="text-[10px] uppercase tracking-[0.2em] text-[#231F1D]"
+            style={MONO_FONT}
+          >
             {label}
           </span>
-          <span className="text-xs text-[#B8A99A]">{descriptor}</span>
+          <span className="text-[13px] text-[#78716A]">{descriptor}</span>
         </div>
-        <span className="font-mono text-xs font-semibold text-[#F3E6D3] tabular-nums">
-          {value.toFixed(1)}/10
+        <span
+          className="text-[11px] text-[#231F1D] tabular-nums"
+          style={MONO_FONT}
+        >
+          {value.toFixed(1)} / 10
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+      <div className="h-[2px] w-full bg-[#E3DDD2]">
         <motion.div
           initial={false}
           animate={{ width: `${pct}%` }}
           transition={{ duration: 0.45, ease: EASE_OUT }}
-          className="h-full rounded-full"
+          className="h-full"
           style={{ backgroundColor: barColor }}
         />
       </div>
@@ -870,12 +836,11 @@ function SensoryMeter({
 
 export function BisettiCoffeeSite() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Origin Explorer state
   const [selectedOriginId, setSelectedOriginId] =
-    useState<OriginId>("villa-rica");
+    useState<OriginId>("cajamarca");
 
-  // Brew Calculator & Timer state
   const [selectedMethodId, setSelectedMethodId] = useState<BrewMethodId>("v60");
   const [doseGrams, setDoseGrams] = useState<number>(18);
   const [secondsLeft, setSecondsLeft] = useState<number>(
@@ -883,17 +848,18 @@ export function BisettiCoffeeSite() {
   );
   const [isRunning, setIsRunning] = useState<boolean>(false);
 
-  // Coffee Bag Selector state
-  const [bagOriginId, setBagOriginId] = useState<OriginId>("villa-rica");
-  const [bagWeight, setBagWeight] = useState<BagWeight>("250g");
-  const [bagGrind, setBagGrind] = useState<GrindType>("En grano");
-  const [bagQty, setBagQty] = useState<number>(1);
+  const [bagConfigs, setBagConfigs] = useState<Record<OriginId, BagConfig>>({
+    cajamarca: { weight: "250g", grind: "En grano" },
+    junin: { weight: "250g", grind: "En grano" },
+    "villa-rica": { weight: "250g", grind: "En grano" },
+  });
+  const [highlightedBagOrigin, setHighlightedBagOrigin] =
+    useState<OriginId | null>(null);
   const [reservations, setReservations] = useState<ReserveItem[]>([]);
   const [confirmedOrderCode, setConfirmedOrderCode] = useState<string | null>(
     null
   );
   const [orderSequence, setOrderSequence] = useState<number>(1);
-  const [justAddedKey, setJustAddedKey] = useState<string | null>(null);
 
   const selectedOrigin = useMemo(
     () => ORIGINS.find((o) => o.id === selectedOriginId) ?? ORIGINS[0],
@@ -913,15 +879,9 @@ export function BisettiCoffeeSite() {
     [selectedOrigin.recommendedMethod]
   );
 
-  const bagOrigin = useMemo(
-    () => ORIGINS.find((o) => o.id === bagOriginId) ?? ORIGINS[0],
-    [bagOriginId]
-  );
-
   const isFinished = secondsLeft === 0;
   const isTimerActive = isRunning && !isFinished;
 
-  // Drift-free countdown timer with clean teardown
   useEffect(() => {
     if (!isTimerActive) return;
     const intervalId = window.setInterval(() => {
@@ -930,14 +890,15 @@ export function BisettiCoffeeSite() {
     return () => window.clearInterval(intervalId);
   }, [isTimerActive]);
 
-  // Brief confirmation indicator after adding a bag
   useEffect(() => {
-    if (!justAddedKey) return;
-    const timeoutId = window.setTimeout(() => setJustAddedKey(null), 1600);
-    return () => window.clearTimeout(timeoutId);
-  }, [justAddedKey]);
+    if (!drawerOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen]);
 
-  // Brew calculations
   const totalWaterMl = Math.round(doseGrams * selectedMethod.ratio);
   const bloomMl = Math.round(doseGrams * 2);
   const elapsedSec = selectedMethod.durationSec - secondsLeft;
@@ -950,11 +911,6 @@ export function BisettiCoffeeSite() {
       : 0;
   const approxCups = Math.max(1, Math.round(totalWaterMl / 180));
 
-  const ringRadius = 56;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringDashOffset =
-    ringCircumference - (progressPct / 100) * ringCircumference;
-
   const currentStageIndex = useMemo(() => {
     if (isFinished) return selectedMethod.stages.length - 1;
     const idx = selectedMethod.stages.findIndex((s) => elapsedSec < s.endSec);
@@ -962,9 +918,6 @@ export function BisettiCoffeeSite() {
   }, [elapsedSec, isFinished, selectedMethod.stages]);
 
   const activeStage = selectedMethod.stages[currentStageIndex];
-
-  const bagUnitPrice = bagOrigin.prices[bagWeight];
-  const bagLineSubtotal = bagUnitPrice * bagQty;
 
   const reservationTotals = useMemo(() => {
     return reservations.reduce(
@@ -1002,7 +955,7 @@ export function BisettiCoffeeSite() {
   };
 
   const handleAdjustDose = (delta: number) => {
-    setDoseGrams((prev) => Math.min(45, Math.max(12, prev + delta)));
+    setDoseGrams((prev) => Math.min(36, Math.max(12, prev + delta)));
   };
 
   const handleJumpToOrigin = (originId: OriginId) => {
@@ -1017,37 +970,61 @@ export function BisettiCoffeeSite() {
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleSendOriginToBag = (origin: CoffeeOrigin) => {
-    setBagOriginId(origin.id);
-    setConfirmedOrderCode(null);
+  const handleJumpToBagRow = (originId: OriginId) => {
+    setHighlightedBagOrigin(originId);
     const el = document.getElementById("grano");
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
-  const handleAddReservation = () => {
-    const key = `${bagOrigin.id}__${bagWeight}__${bagGrind}`;
+  const handleUpdateBagConfig = (
+    originId: OriginId,
+    patch: Partial<BagConfig>
+  ) => {
+    setBagConfigs((prev) => ({
+      ...prev,
+      [originId]: { ...prev[originId], ...patch },
+    }));
+  };
+
+  const handleAddBag = (origin: CoffeeOrigin) => {
+    const config = bagConfigs[origin.id];
+    const unitPrice = origin.prices[config.weight];
+    const key = `${origin.id}__${config.weight}__${config.grind}`;
     setConfirmedOrderCode(null);
     setReservations((prev) => {
       const existing = prev.find((item) => item.key === key);
       if (existing) {
         return prev.map((item) =>
-          item.key === key ? { ...item, quantity: item.quantity + bagQty } : item
+          item.key === key ? { ...item, quantity: item.quantity + 1 } : item
         );
       }
       return [
         ...prev,
         {
           key,
-          originId: bagOrigin.id,
-          originName: bagOrigin.name,
-          weight: bagWeight,
-          grind: bagGrind,
-          unitPrice: bagUnitPrice,
-          quantity: bagQty,
+          originId: origin.id,
+          originName: origin.name,
+          weight: config.weight,
+          grind: config.grind,
+          unitPrice,
+          quantity: 1,
         },
       ];
     });
-    setJustAddedKey(key);
+    setDrawerOpen(true);
+  };
+
+  const handleChangeReservationQty = (key: string, delta: number) => {
+    setConfirmedOrderCode(null);
+    setReservations((prev) =>
+      prev
+        .map((item) =>
+          item.key === key
+            ? { ...item, quantity: Math.min(20, item.quantity + delta) }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
   };
 
   const handleRemoveReservation = (key: string) => {
@@ -1070,129 +1047,128 @@ export function BisettiCoffeeSite() {
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className="relative min-h-screen w-full overflow-x-clip bg-[#120D0A] text-[#F3E6D3] selection:bg-[#D9783B] selection:text-[#120D0A]"
-        style={{ fontFamily: "var(--font-space), sans-serif" }}
+        className="relative min-h-screen w-full overflow-x-clip bg-[#FAF8F4] text-[#231F1D] selection:bg-[#231F1D] selection:text-[#FAF8F4]"
+        style={BODY_FONT}
       >
-        {/* Subtle ambient espresso copper lighting */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 overflow-hidden"
-        >
-          <div className="absolute -left-32 -top-24 h-[460px] w-[460px] rounded-full bg-[#D9783B]/[0.10] blur-[120px]" />
-          <div className="absolute -right-28 top-[34%] h-[420px] w-[420px] rounded-full bg-[#6EA078]/[0.07] blur-[130px]" />
-        </div>
+        <style>{`
+          .bisetti-ma-range {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 2px;
+            background: #E3DDD2;
+            outline: none;
+          }
+          .bisetti-ma-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 12px;
+            height: 12px;
+            background: #8B4A2B;
+            border: 0;
+            border-radius: 0;
+            cursor: pointer;
+          }
+          .bisetti-ma-range::-moz-range-thumb {
+            width: 12px;
+            height: 12px;
+            background: #8B4A2B;
+            border: 0;
+            border-radius: 0;
+            cursor: pointer;
+          }
+          .bisetti-ma-range:focus-visible::-webkit-slider-thumb {
+            outline: 2px solid #231F1D;
+            outline-offset: 3px;
+          }
+          .bisetti-ma-range:focus-visible::-moz-range-thumb {
+            outline: 2px solid #231F1D;
+            outline-offset: 3px;
+          }
+        `}</style>
 
-        {/* 1. Floating Centered Pill Navbar */}
-        <header className="sticky top-0 z-40 px-4 pt-4 sm:px-6 pointer-events-none">
-          <div className="pointer-events-auto mx-auto max-w-4xl rounded-full border border-white/12 bg-[#1C1410]/85 px-3 py-2 shadow-[0_18px_48px_-16px_rgba(0,0,0,0.75)] backdrop-blur-md sm:px-4">
-            <div className="flex items-center justify-between gap-3">
-              {/* Brand Mark */}
-              <a
-                href="#inicio"
-                className="flex min-w-0 items-center gap-2.5 rounded-full pr-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D9783B]"
+        {/* Quiet Flat Sticky Header */}
+        <header className="sticky top-0 z-40 border-b border-[#E3DDD2] bg-[#FAF8F4]">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+            <a
+              href="#inicio"
+              className="whitespace-nowrap text-[11px] uppercase tracking-[0.26em] text-[#231F1D] transition-colors hover:text-[#8B4A2B]"
+              style={MONO_FONT}
+            >
+              BISETTI · 1958
+            </a>
+
+            <nav
+              aria-label="Navegación principal"
+              className="hidden items-center gap-10 md:flex"
+            >
+              {NAV_LINKS.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="text-[13px] tracking-[0.02em] text-[#78716A] transition-colors hover:text-[#231F1D]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="whitespace-nowrap border-b border-[#231F1D]/35 pb-0.5 text-[11px] uppercase tracking-[0.18em] text-[#231F1D] transition-colors hover:border-[#8B4A2B] hover:text-[#8B4A2B] tabular-nums"
+                style={MONO_FONT}
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#D9783B] text-[#120D0A] shadow-[0_0_20px_-4px_rgba(217,120,59,0.65)]">
-                  <Coffee className="h-4 w-4" strokeWidth={2.2} />
-                </span>
-                <span className="min-w-0 leading-none">
-                  <span className="block truncate text-sm font-bold tracking-tight text-[#F3E6D3]">
-                    Bisetti
-                  </span>
-                  <span className="mt-0.5 block font-mono text-[9px] uppercase tracking-[0.2em] text-[#B8A99A]">
-                    Barranco · 1958
-                  </span>
-                </span>
-              </a>
+                Pedido ({reservationTotals.count})
+              </button>
 
-              {/* Desktop Pill Links */}
-              <nav
-                aria-label="Navegación principal"
-                className="hidden items-center gap-1 md:flex"
-              >
-                {NAV_LINKS.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    className="rounded-full px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#B8A99A] transition-colors hover:bg-white/[0.06] hover:text-[#F3E6D3]"
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              </nav>
-
-              {/* Desktop Copper Pill CTA */}
-              <a
-                href="#grano"
-                className="hidden items-center gap-2 rounded-full bg-[#D9783B] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#120D0A] shadow-[0_0_24px_-6px_rgba(217,120,59,0.6)] transition-colors hover:bg-[#E58A50] md:inline-flex"
-              >
-                <ShoppingBag className="h-3.5 w-3.5" strokeWidth={2.2} />
-                <span>Reservar</span>
-                {reservationTotals.count > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#120D0A] px-1 font-mono text-[10px] font-bold text-[#F3E6D3] tabular-nums">
-                    {reservationTotals.count}
-                  </span>
-                )}
-              </a>
-
-              {/* Mobile Menu Toggle */}
               <button
                 type="button"
                 aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((open) => !open)}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-[#F3E6D3] transition-colors hover:border-[#D9783B]/60 hover:text-[#D9783B] md:hidden"
+                className="flex h-8 w-8 items-center justify-center rounded-none text-[#231F1D] transition-colors hover:text-[#8B4A2B] md:hidden"
               >
                 {mobileMenuOpen ? (
-                  <X className="h-4 w-4" />
+                  <X className="h-4 w-4" strokeWidth={1.6} />
                 ) : (
-                  <Menu className="h-4 w-4" />
+                  <Menu className="h-4 w-4" strokeWidth={1.6} />
                 )}
               </button>
             </div>
           </div>
 
-          {/* Mobile Drawer */}
           <AnimatePresence>
             {mobileMenuOpen && (
               <motion.nav
-                key="mobile-drawer"
+                key="mobile-menu"
                 aria-label="Menú móvil"
-                initial={{ opacity: 0, y: -8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                transition={{ duration: 0.2, ease: EASE_OUT }}
-                className="pointer-events-auto mx-auto mt-2 max-w-4xl overflow-hidden rounded-3xl border border-white/12 bg-[#1C1410]/95 p-3 shadow-2xl backdrop-blur-md md:hidden"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18, ease: EASE_OUT }}
+                className="border-t border-[#E3DDD2] bg-[#FAF8F4] md:hidden"
               >
-                <div className="flex flex-col gap-1">
+                <div className="mx-auto max-w-6xl divide-y divide-[#E3DDD2] px-5 sm:px-8">
                   {NAV_LINKS.map((link) => (
                     <a
                       key={link.href}
                       href={link.href}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between rounded-2xl px-4 py-3 font-mono text-xs uppercase tracking-[0.16em] text-[#F3E6D3] transition-colors hover:bg-white/[0.06]"
+                      className="flex items-center justify-between py-4 text-[14px] text-[#231F1D] transition-colors hover:text-[#8B4A2B]"
                     >
                       <span>{link.label}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5 text-[#B8A99A]" />
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#78716A]" strokeWidth={1.5} />
                     </a>
                   ))}
                   <a
                     href="#barranco"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between rounded-2xl px-4 py-3 font-mono text-xs uppercase tracking-[0.16em] text-[#B8A99A] transition-colors hover:bg-white/[0.06] hover:text-[#F3E6D3]"
+                    className="flex items-center justify-between py-4 text-[14px] text-[#78716A] transition-colors hover:text-[#231F1D]"
                   >
                     <span>Casa Barranco</span>
-                    <MapPin className="h-3.5 w-3.5 text-[#D9783B]" />
-                  </a>
-                  <a
-                    href="#grano"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="mt-2 flex items-center justify-center gap-2 rounded-full bg-[#D9783B] px-4 py-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#120D0A]"
-                  >
-                    <ShoppingBag className="h-3.5 w-3.5" />
-                    Reservar grano
-                    {reservationTotals.count > 0
-                      ? ` (${reservationTotals.count})`
-                      : ""}
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#78716A]" strokeWidth={1.5} />
                   </a>
                 </div>
               </motion.nav>
@@ -1200,418 +1176,364 @@ export function BisettiCoffeeSite() {
           </AnimatePresence>
         </header>
 
-        <main id="inicio" className="relative z-10">
-          {/* 2. Asymmetric Bento Grid Hero */}
-          <section className="mx-auto max-w-6xl px-4 pb-12 pt-5 sm:px-6 sm:pb-16 sm:pt-7">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-              {/* Large Spanning Photo Bento Tile */}
+        <main id="inicio">
+          {/* Hero — Quiet Asymmetrical Ma Composition */}
+          <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
+            <div className="grid grid-cols-1 items-end gap-12 lg:grid-cols-12 lg:gap-14">
               <motion.div
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, ease: EASE_OUT }}
-                className="group relative flex min-h-[400px] min-w-0 flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-[#1C1410] sm:min-h-[460px] md:col-span-7 lg:min-h-[520px]"
+                transition={{ duration: 0.6, ease: EASE_OUT }}
+                className="min-w-0 lg:col-span-5 lg:pb-3"
               >
-                <img
-                  src="/images/projects/tostaduria-bisetti.webp"
-                  alt="Barista realizando un filtrado lento en V60 con tetera de bronce frente al tambor tostador de Tostaduría Bisetti"
-                  className="absolute inset-0 h-full w-full object-cover object-[52%_center] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                />
-                {/* Deep gradient scrim for crisp ink contrast */}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120D0A] via-[#120D0A]/55 to-[#120D0A]/25" />
+                <p
+                  className="text-[10px] uppercase tracking-[0.24em] text-[#78716A]"
+                  style={MONO_FONT}
+                >
+                  Av. Pedro de Osma 116 · Barranco
+                </p>
 
-                {/* Top pill tags inside photo */}
-                <div className="relative flex flex-wrap items-center justify-between gap-2 p-4 sm:p-6">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#120D0A]/65 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#F3E6D3] backdrop-blur-md">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#D9783B]" />
-                    Café de Especialidad · Perú
-                  </span>
-                  <span className="rounded-full border border-white/15 bg-[#120D0A]/65 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F3E6D3] backdrop-blur-md tabular-nums">
-                    V60 · 93°C
-                  </span>
-                </div>
+                <h1
+                  className="mt-10 text-[clamp(2.9rem,5.4vw,4.5rem)] font-normal leading-[1.03] tracking-[-0.02em] text-[#231F1D] lg:mt-16"
+                  style={DISPLAY_FONT}
+                >
+                  Tueste lento desde 1958.
+                </h1>
 
-                {/* Bottom bold overlay headline */}
-                <div className="relative p-5 sm:p-7 lg:p-8">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#D9783B]">
-                    Tueste en tambor · Lotes pequeños
-                  </p>
-                  <h1 className="mt-2 text-[2.15rem] font-bold leading-[1.03] tracking-[-0.03em] text-[#F3E6D3] sm:text-5xl lg:text-[3.35rem]">
-                    Tostaduría Bisetti
-                    <span
-                      className="mt-1 block font-normal italic text-[#D9783B]"
-                      style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}
-                    >
-                      · Desde 1958
-                    </span>
-                  </h1>
-                  <p className="mt-3 max-w-[46ch] text-sm leading-relaxed text-[#F3E6D3]/85 sm:text-[0.96rem]">
-                    Panel vivo de cosecha, curvas de tueste y barra de extracción
-                    en Barranco. Elige tu valle peruano y prepara tu taza al
-                    segundo exacto.
-                  </p>
+                <p className="mt-7 max-w-[38ch] text-[15px] leading-[1.72] text-[#231F1D]/80">
+                  Trabajamos lotes pequeños de tres valles peruanos, tostados
+                  cada semana en nuestra casona de Barranco. Revisa la curva de
+                  cada origen, calibra tu filtrado y reserva grano molido al
+                  instante.
+                </p>
 
-                  <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                    <a
-                      href="#laboratorio"
-                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#D9783B] px-5 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#120D0A] shadow-[0_10px_30px_-8px_rgba(217,120,59,0.65)] transition-colors hover:bg-[#E58A50]"
-                    >
-                      <Clock className="h-3.5 w-3.5" strokeWidth={2.2} />
-                      Abrir Timer V60
-                    </a>
-                    <a
-                      href="#origenes"
-                      className="inline-flex items-center justify-center gap-2 rounded-full border border-white/20 bg-[#1C1410]/75 px-5 py-3 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F3E6D3] backdrop-blur-md transition-colors hover:border-[#D9783B]/60 hover:bg-[#1C1410]"
-                    >
-                      Explorar orígenes
-                    </a>
-                  </div>
+                <div className="mt-10 flex flex-wrap items-center gap-4">
+                  <a
+                    href="#origenes"
+                    className="inline-flex items-center justify-center rounded-none bg-[#231F1D] px-6 py-3.5 text-[11px] uppercase tracking-[0.16em] text-[#FAF8F4] transition-colors hover:bg-[#8B4A2B]"
+                    style={MONO_FONT}
+                  >
+                    Explorar orígenes
+                  </a>
+                  <a
+                    href="#laboratorio"
+                    className="inline-flex items-center justify-center rounded-none border border-[#231F1D]/30 bg-transparent px-6 py-3.5 text-[11px] uppercase tracking-[0.16em] text-[#231F1D] transition-colors hover:border-[#231F1D]"
+                    style={MONO_FONT}
+                  >
+                    Abrir cronómetro V60
+                  </a>
                 </div>
               </motion.div>
 
-              {/* Stacked KPI & Action Bento Tiles */}
-              <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 md:col-span-5 md:flex md:flex-col">
-                {/* Glowing Copper SCA 87.2 Stat Tile */}
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT }}
-                  className="relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl border border-[#D9783B]/35 bg-[#1C1410] p-5 shadow-[0_0_52px_-20px_rgba(217,120,59,0.55)] sm:col-span-2 sm:p-6 md:col-span-1"
+              <motion.figure
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.08, ease: EASE_OUT }}
+                className="m-0 min-w-0 lg:col-span-7"
+              >
+                <img
+                  src="/images/projects/tostaduria-bisetti.webp"
+                  alt="Barista preparando un filtrado lento en V60 con tetera de bronce frente al tambor tostador de Tostaduría Bisetti"
+                  className="block aspect-[4/3] w-full rounded-none object-cover object-[52%_center] sm:aspect-[16/11]"
+                />
+                <figcaption
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em] text-[#78716A]"
+                  style={MONO_FONT}
                 >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#D9783B]/25 blur-3xl"
-                  />
-                  <div className="relative flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#D9783B]">
-                      Reserva de Cosecha
-                    </span>
-                    <span className="rounded-full border border-[#D9783B]/40 bg-[#D9783B]/15 px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-[#F3E6D3]">
-                      Top Lote
-                    </span>
-                  </div>
-
-                  <div className="relative mt-4 flex items-end justify-between gap-3">
-                    <div>
-                      <p className="text-5xl font-bold leading-none tracking-tight text-[#F3E6D3] tabular-nums sm:text-[3.6rem]">
-                        SCA{" "}
-                        <span className="text-[#D9783B] drop-shadow-[0_0_18px_rgba(217,120,59,0.45)]">
-                          87.2
-                        </span>
-                      </p>
-                      <p className="mt-2 font-mono text-[11px] text-[#B8A99A]">
-                        Villa Rica · Natural · LOT-VLR-02
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Quick Interactive Mini Origin Ranking */}
-                  <div className="relative mt-5 space-y-2 border-t border-white/10 pt-4">
-                    {ORIGINS.map((origin) => {
-                      const score = Number(origin.scaScore);
-                      const widthPct = Math.min(100, ((score - 82) / 6) * 100);
-                      const isCurrent = origin.id === selectedOriginId;
-                      return (
-                        <button
-                          key={origin.id}
-                          type="button"
-                          onClick={() => handleJumpToOrigin(origin.id)}
-                          className="group/bar flex w-full items-center gap-3 text-left transition-opacity hover:opacity-100"
-                        >
-                          <span
-                            className={`w-20 shrink-0 truncate font-mono text-[10px] uppercase tracking-[0.1em] ${
-                              isCurrent ? "text-[#F3E6D3]" : "text-[#B8A99A]"
-                            }`}
-                          >
-                            {origin.regionShort}
-                          </span>
-                          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                            <span
-                              className={`block h-full rounded-full transition-colors ${
-                                origin.id === "villa-rica"
-                                  ? "bg-[#D9783B]"
-                                  : isCurrent
-                                    ? "bg-[#6EA078]"
-                                    : "bg-[#B8A99A]/60 group-hover/bar:bg-[#D9783B]/80"
-                              }`}
-                              style={{ width: `${widthPct}%` }}
-                            />
-                          </span>
-                          <span className="w-8 shrink-0 text-right font-mono text-[10px] font-semibold text-[#F3E6D3] tabular-nums">
-                            {origin.scaScore}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </motion.div>
-
-                {/* Location Tile: Barranco */}
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.55, delay: 0.14, ease: EASE_OUT }}
-                  whileHover={{ y: -2 }}
-                  className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#1C1410] p-5 transition-colors hover:border-white/20"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#D9783B]/30 bg-[#D9783B]/12 text-[#D9783B]">
-                      <MapPin className="h-4.5 w-4.5" />
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#6EA078]/35 bg-[#6EA078]/12 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#6EA078]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#6EA078]" />
-                      Lun–Vie 8–20h
-                    </span>
-                  </div>
-                  <div className="mt-4">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#B8A99A]">
-                      Casona & Barra
-                    </p>
-                    <p className="mt-1 text-lg font-bold tracking-tight text-[#F3E6D3]">
-                      Barranco · Av. Pedro de Osma 116
-                    </p>
-                  </div>
-                </motion.div>
-
-                {/* Direct Interactive Jump Tile to #laboratorio (V60 Timer) */}
-                <motion.a
-                  href="#laboratorio"
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.55, delay: 0.2, ease: EASE_OUT }}
-                  whileHover={{ y: -2 }}
-                  className="group/jump flex flex-col justify-between rounded-3xl border border-[#6EA078]/30 bg-gradient-to-br from-[#6EA078]/18 via-[#1C1410] to-[#1C1410] p-5 transition-colors hover:border-[#6EA078]/60"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#6EA078]">
-                      Laboratorio en vivo
-                    </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-[#6EA078]/35 bg-[#120D0A]/60 text-[#F3E6D3] transition-colors group-hover/jump:bg-[#D9783B] group-hover/jump:border-[#D9783B] group-hover/jump:text-[#120D0A]">
-                      <ArrowUpRight className="h-4 w-4" />
-                    </span>
-                  </div>
-
-                  <div className="mt-4 flex items-end justify-between gap-3">
-                    <div>
-                      <p className="text-lg font-bold tracking-tight text-[#F3E6D3]">
-                        Timer {selectedMethod.name}
-                      </p>
-                      <p className="mt-0.5 font-mono text-[11px] text-[#B8A99A] tabular-nums">
-                        Ratio 1:{selectedMethod.ratio} · {doseGrams}g →{" "}
-                        {totalWaterMl} ml
-                      </p>
-                    </div>
-                    <span className="font-mono text-2xl font-semibold text-[#F3E6D3] tabular-nums">
-                      {formatClock(secondsLeft)}
-                    </span>
-                  </div>
-                </motion.a>
-              </div>
+                  <span>Barra de filtrados · Barranco, Lima</span>
+                  <span>V60 · 93°C</span>
+                </figcaption>
+              </motion.figure>
             </div>
 
-            {/* Secondary KPI Strip (4 Equal Bento Micro-Tiles) */}
-            <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              <div className="rounded-2xl border border-white/10 bg-[#1C1410] p-4 sm:px-5">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#B8A99A]">
+            {/* Quiet 4-Column Hairline Ledger */}
+            <dl className="mt-16 grid grid-cols-2 border-b border-t border-[#E3DDD2] lg:mt-20 lg:grid-cols-4">
+              <div className="border-b border-r border-[#E3DDD2] py-5 pr-4 lg:border-b-0 lg:py-6">
+                <dt
+                  className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                  style={MONO_FONT}
+                >
                   Fundación
-                </p>
-                <p className="mt-1 text-2xl font-bold text-[#F3E6D3] tabular-nums">
+                </dt>
+                <dd
+                  className="mt-2 text-2xl font-normal text-[#231F1D] tabular-nums sm:text-[1.75rem]"
+                  style={DISPLAY_FONT}
+                >
                   1958
-                </p>
+                </dd>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-[#1C1410] p-4 sm:px-5">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#B8A99A]">
-                  Micro-orígenes
-                </p>
-                <p className="mt-1 text-2xl font-bold text-[#F3E6D3] tabular-nums">
-                  03 valles
-                </p>
+              <div className="border-b border-[#E3DDD2] py-5 pl-4 lg:border-b-0 lg:border-r lg:px-6 lg:py-6">
+                <dt
+                  className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                  style={MONO_FONT}
+                >
+                  Valles
+                </dt>
+                <dd
+                  className="mt-2 text-2xl font-normal text-[#231F1D] tabular-nums sm:text-[1.75rem]"
+                  style={DISPLAY_FONT}
+                >
+                  03 orígenes
+                </dd>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-[#1C1410] p-4 sm:px-5">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#B8A99A]">
+              <div className="border-r border-[#E3DDD2] py-5 pr-4 lg:px-6 lg:py-6">
+                <dt
+                  className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                  style={MONO_FONT}
+                >
                   Altitud
-                </p>
-                <p className="mt-1 text-2xl font-bold text-[#D9783B] tabular-nums">
-                  1,600–1,750m
-                </p>
+                </dt>
+                <dd
+                  className="mt-2 text-[15px] font-normal text-[#231F1D] tabular-nums sm:text-[17px]"
+                  style={MONO_FONT}
+                >
+                  1,600–1,750 msnm
+                </dd>
               </div>
-              <div className="rounded-2xl border border-white/10 bg-[#1C1410] p-4 sm:px-5">
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#B8A99A]">
-                  Tueste en casa
-                </p>
-                <p className="mt-1 text-2xl font-bold text-[#6EA078]">
+              <div className="py-5 pl-4 lg:pl-6 lg:py-6">
+                <dt
+                  className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                  style={MONO_FONT}
+                >
+                  Tueste
+                </dt>
+                <dd
+                  className="mt-2 text-2xl font-normal text-[#231F1D] sm:text-[1.75rem]"
+                  style={DISPLAY_FONT}
+                >
                   Semanal
-                </p>
+                </dd>
               </div>
-            </div>
+            </dl>
           </section>
 
-          {/* 3. Interactive Peruvian Origin Explorer (Modular Dark Bento Tiles) */}
+          {/* Orígenes — Serene 2-Column Spread */}
           <section
             id="origenes"
-            className="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16"
+            className="scroll-mt-20 mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28"
           >
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: "some" }}
-              transition={{ duration: 0.45, ease: EASE_OUT }}
-              className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
-            >
+            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
               <div>
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#D9783B]/30 bg-[#D9783B]/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#D9783B]">
-                  01 · Archivo de Cosecha
-                </span>
-                <h2 className="mt-3 text-3xl font-bold leading-tight tracking-[-0.02em] text-[#F3E6D3] sm:text-4xl">
-                  Orígenes{" "}
-                  <span
-                    className="font-normal italic text-[#D9783B]"
-                    style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}
-                  >
-                    Peruanos
-                  </span>
+                <p
+                  className="text-[10px] uppercase tracking-[0.24em] text-[#78716A]"
+                  style={MONO_FONT}
+                >
+                  01 · Archivo de cosecha
+                </p>
+                <h2
+                  className="mt-3 text-4xl font-normal leading-[1.06] tracking-[-0.015em] text-[#231F1D] lg:text-[3rem]"
+                  style={DISPLAY_FONT}
+                >
+                  Orígenes peruanos
                 </h2>
               </div>
-              <p className="max-w-[44ch] text-sm leading-relaxed text-[#B8A99A]">
-                Selecciona una región cafetalera para inspeccionar su perfil
-                sensorial, altitud, varietal y curva de temperatura en tambor.
+              <p className="max-w-[40ch] text-[14px] leading-[1.7] text-[#78716A]">
+                Elige un valle para examinar su perfil en taza, procedencia de
+                finca y curva térmica registrada en tambor.
               </p>
-            </motion.div>
-
-            {/* 3-Card Bento Tab Selector */}
-            <div
-              role="tablist"
-              aria-label="Orígenes de café peruano"
-              className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3"
-            >
-              {ORIGINS.map((origin, index) => {
-                const active = origin.id === selectedOrigin.id;
-                return (
-                  <button
-                    key={origin.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setSelectedOriginId(origin.id)}
-                    className={`min-w-0 rounded-2xl border p-4 text-left transition-all sm:p-5 ${
-                      active
-                        ? "border-[#D9783B]/65 bg-gradient-to-br from-[#D9783B]/18 via-[#1C1410] to-[#1C1410] shadow-[0_0_32px_-14px_rgba(217,120,59,0.5)]"
-                        : "border-white/10 bg-[#1C1410] hover:border-white/25 hover:bg-[#221914]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B8A99A]">
-                        0{index + 1} · {origin.process}
-                      </span>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${
-                          active
-                            ? "bg-[#D9783B] text-[#120D0A]"
-                            : "border border-white/12 bg-white/[0.04] text-[#D9783B]"
-                        }`}
-                      >
-                        {origin.scaScore} SCA
-                      </span>
-                    </div>
-                    <p className="mt-2.5 text-lg font-bold leading-snug text-[#F3E6D3]">
-                      {origin.name}
-                    </p>
-                    <p className="mt-1 font-mono text-[11px] text-[#B8A99A] tabular-nums">
-                      {origin.altitude} · {origin.varietal}
-                    </p>
-                  </button>
-                );
-              })}
             </div>
 
-            {/* Active Origin Bento Dossier */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={selectedOrigin.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.28, ease: EASE_OUT }}
-                className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12"
-              >
-                {/* Left Bento Info Stack */}
-                <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
-                  <div className="rounded-3xl border border-white/10 bg-[#1C1410] p-5 sm:p-6">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#6EA078]">
+            <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+              {/* Left Vertical Origin List */}
+              <div className="min-w-0 lg:col-span-4">
+                <div
+                  role="tablist"
+                  aria-label="Orígenes de café peruano"
+                  className="border-t border-[#E3DDD2]"
+                >
+                  {ORIGINS.map((origin, idx) => {
+                    const active = origin.id === selectedOrigin.id;
+                    return (
+                      <button
+                        key={origin.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setSelectedOriginId(origin.id)}
+                        className={`w-full border-b border-l border-b-[#E3DDD2] py-6 pl-5 pr-2 text-left transition-colors ${
+                          active
+                            ? "border-l-[#8B4A2B]"
+                            : "border-l-transparent hover:border-l-[#231F1D]/25"
+                        }`}
+                      >
+                        <div
+                          className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em] text-[#78716A] tabular-nums"
+                          style={MONO_FONT}
+                        >
+                          <span>
+                            0{idx + 1} · {origin.process}
+                          </span>
+                          <span className={active ? "text-[#8B4A2B]" : ""}>
+                            SCA {origin.scaScore}
+                          </span>
+                        </div>
+                        <p
+                          className={`mt-2 text-[1.75rem] font-normal leading-tight ${
+                            active ? "text-[#231F1D]" : "text-[#231F1D]/65"
+                          }`}
+                          style={DISPLAY_FONT}
+                        >
+                          {origin.name}
+                        </p>
+                        <p
+                          className="mt-1.5 text-[11px] text-[#78716A] tabular-nums"
+                          style={MONO_FONT}
+                        >
+                          {origin.altitude} · {origin.varietal}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p
+                  className="mt-8 text-[18px] italic leading-[1.55] text-[#78716A]"
+                  style={DISPLAY_FONT}
+                >
+                  “{selectedOrigin.producerNote}”
+                </p>
+
+                <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <button
+                    type="button"
+                    onClick={() => handleJumpToBagRow(selectedOrigin.id)}
+                    className="border-b border-[#231F1D] pb-1 text-[11px] uppercase tracking-[0.16em] text-[#231F1D] transition-colors hover:border-[#8B4A2B] hover:text-[#8B4A2B]"
+                    style={MONO_FONT}
+                  >
+                    Reservar este origen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleLoadMethodAndScroll(
+                        selectedOrigin.recommendedMethod
+                      )
+                    }
+                    className="inline-flex items-center gap-1 border-b border-transparent pb-1 text-[11px] uppercase tracking-[0.16em] text-[#78716A] transition-colors hover:border-[#8B4A2B] hover:text-[#8B4A2B]"
+                    style={MONO_FONT}
+                  >
+                    Receta {recommendedMethodObj.name}
+                    <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Active Origin Spread */}
+              <div className="min-w-0 lg:col-span-8">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={selectedOrigin.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.28, ease: EASE_OUT }}
+                    className="space-y-9"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-4">
+                      <div>
+                        <p
+                          className="text-[10px] uppercase tracking-[0.22em] text-[#78716A]"
+                          style={MONO_FONT}
+                        >
                           {selectedOrigin.lotCode} · {selectedOrigin.harvest}
                         </p>
-                        <h3 className="mt-1.5 text-2xl font-bold tracking-tight text-[#F3E6D3]">
+                        <h3
+                          className="mt-2 text-3xl font-normal leading-tight text-[#231F1D] sm:text-4xl"
+                          style={DISPLAY_FONT}
+                        >
                           {selectedOrigin.name}
                         </h3>
                       </div>
-                      <div className="flex shrink-0 flex-col items-center rounded-2xl border border-[#D9783B]/40 bg-[#D9783B]/12 px-3.5 py-2 text-center">
-                        <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#D9783B]">
-                          SCA
-                        </span>
-                        <span className="text-2xl font-bold leading-none text-[#F3E6D3] tabular-nums">
-                          {selectedOrigin.scaScore}
-                        </span>
+                      <div className="text-left sm:text-right">
+                        <p
+                          className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                          style={MONO_FONT}
+                        >
+                          Puntaje en cata
+                        </p>
+                        <p
+                          className="mt-1 text-2xl font-normal text-[#8B4A2B] tabular-nums"
+                          style={MONO_FONT}
+                        >
+                          SCA {selectedOrigin.scaScore}
+                        </p>
                       </div>
                     </div>
 
-                    <p className="mt-3 text-sm leading-relaxed text-[#B8A99A]">
+                    <p className="max-w-[60ch] text-[15px] leading-[1.72] text-[#231F1D]/85">
                       {selectedOrigin.description}
                     </p>
 
-                    {/* 2x2 Micro Telemetry Sub-Tiles */}
-                    <dl className="mt-5 grid grid-cols-2 gap-2.5">
-                      <div className="rounded-2xl border border-white/8 bg-[#16100C] p-3">
-                        <dt className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
+                    <dl className="grid grid-cols-2 gap-6 border-b border-t border-[#E3DDD2] py-5 sm:grid-cols-4">
+                      <div>
+                        <dt
+                          className="text-[10px] uppercase tracking-[0.18em] text-[#78716A]"
+                          style={MONO_FONT}
+                        >
                           Altitud
                         </dt>
-                        <dd className="mt-1 font-mono text-xs font-semibold text-[#F3E6D3] tabular-nums">
+                        <dd
+                          className="mt-1.5 text-[12px] text-[#231F1D] tabular-nums"
+                          style={MONO_FONT}
+                        >
                           {selectedOrigin.altitude}
                         </dd>
                       </div>
-                      <div className="rounded-2xl border border-white/8 bg-[#16100C] p-3">
-                        <dt className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
+                      <div>
+                        <dt
+                          className="text-[10px] uppercase tracking-[0.18em] text-[#78716A]"
+                          style={MONO_FONT}
+                        >
                           Beneficio
                         </dt>
-                        <dd className="mt-1 font-mono text-xs font-semibold text-[#D9783B]">
+                        <dd className="mt-1.5 text-[14px] text-[#231F1D]">
                           {selectedOrigin.process}
                         </dd>
                       </div>
-                      <div className="col-span-2 rounded-2xl border border-white/8 bg-[#16100C] p-3">
-                        <dt className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
+                      <div>
+                        <dt
+                          className="text-[10px] uppercase tracking-[0.18em] text-[#78716A]"
+                          style={MONO_FONT}
+                        >
                           Varietal
                         </dt>
-                        <dd className="mt-1 font-mono text-xs font-semibold text-[#F3E6D3]">
+                        <dd className="mt-1.5 text-[14px] text-[#231F1D]">
                           {selectedOrigin.varietal}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt
+                          className="text-[10px] uppercase tracking-[0.18em] text-[#78716A]"
+                          style={MONO_FONT}
+                        >
+                          Tueste
+                        </dt>
+                        <dd className="mt-1.5 text-[14px] text-[#231F1D]">
+                          {selectedOrigin.roastLevel}
                         </dd>
                       </div>
                     </dl>
 
-                    {/* Tasting Notes Chips */}
-                    <div className="mt-5">
-                      <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#B8A99A]">
-                        Notas de Cata en Taza
+                    <div>
+                      <p
+                        className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                        style={MONO_FONT}
+                      >
+                        Notas de cata
                       </p>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedOrigin.tastingNotes.map((note) => (
-                          <span
-                            key={note}
-                            className="rounded-full border border-[#D9783B]/25 bg-[#D9783B]/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#F3E6D3]"
-                          >
-                            {note}
-                          </span>
-                        ))}
-                      </div>
+                      <p
+                        className="mt-2 text-xl font-normal text-[#231F1D] sm:text-2xl"
+                        style={DISPLAY_FONT}
+                      >
+                        {selectedOrigin.tastingNotes.join(" · ")}
+                      </p>
                     </div>
-                  </div>
 
-                  {/* Sensory Balance Tile */}
-                  <div className="rounded-3xl border border-white/10 bg-[#1C1410] p-5 sm:p-6">
-                    <div className="space-y-4">
+                    <div className="space-y-5 pt-1">
                       <SensoryMeter
                         label="Acidez"
                         value={selectedOrigin.sensory.acidity}
-                        barColor="#D9783B"
+                        barColor="#8B4A2B"
                         descriptor={
                           selectedOrigin.sensory.acidity >= 8.5
                             ? "brillante y jugosa"
@@ -1621,7 +1543,7 @@ export function BisettiCoffeeSite() {
                       <SensoryMeter
                         label="Cuerpo"
                         value={selectedOrigin.sensory.body}
-                        barColor="#F3E6D3"
+                        barColor="#231F1D"
                         descriptor={
                           selectedOrigin.sensory.body >= 8.0
                             ? "denso y sedoso"
@@ -1631,7 +1553,7 @@ export function BisettiCoffeeSite() {
                       <SensoryMeter
                         label="Dulzor"
                         value={selectedOrigin.sensory.sweetness}
-                        barColor="#6EA078"
+                        barColor="#78716A"
                         descriptor={
                           selectedOrigin.sensory.sweetness >= 9.0
                             ? "complejo y maduro"
@@ -1640,75 +1562,46 @@ export function BisettiCoffeeSite() {
                       />
                     </div>
 
-                    <p className="mt-4 border-t border-white/10 pt-3.5 text-xs italic text-[#B8A99A]">
-                      {selectedOrigin.producerNote}
-                    </p>
-
-                    <div className="mt-4 flex flex-wrap gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => handleSendOriginToBag(selectedOrigin)}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#D9783B] px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#120D0A] transition-colors hover:bg-[#E58A50]"
-                      >
-                        <ShoppingBag className="h-3.5 w-3.5" />
-                        Reservar grano
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleLoadMethodAndScroll(
-                            selectedOrigin.recommendedMethod
-                          )
-                        }
-                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.1em] text-[#F3E6D3] transition-colors hover:border-[#6EA078]/60 hover:text-[#6EA078]"
-                      >
-                        <Clock className="h-3.5 w-3.5" />
-                        {recommendedMethodObj.name}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Dark Roast Curve Chart Tile */}
-                <div className="min-w-0 lg:col-span-7 lg:self-stretch">
-                  <RoastCurveChart origin={selectedOrigin} />
-                </div>
-              </motion.div>
-            </AnimatePresence>
+                    <RoastCurveChart origin={selectedOrigin} />
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
           </section>
 
-          {/* 4. Working Extraction Ratio Calculator & Live Brew Timer */}
+          {/* Laboratorio — Calm Flat Dry Sand Workspace */}
           <section
             id="laboratorio"
-            className="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16"
+            className="scroll-mt-20 border-b border-t border-[#E3DDD2] bg-[#F1EDE5] py-20 lg:py-28"
           >
-            <div className="rounded-[2rem] border border-white/10 bg-[#1C1410]/55 p-4 sm:p-6 lg:p-8">
-              <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+              <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
                 <div>
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[#6EA078]/35 bg-[#6EA078]/12 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#6EA078]">
-                    02 · Utilidad Real de Barra
-                  </span>
-                  <h2 className="mt-3 text-3xl font-bold leading-tight tracking-[-0.02em] text-[#F3E6D3] sm:text-4xl">
-                    Laboratorio de{" "}
-                    <span
-                      className="font-normal italic text-[#D9783B]"
-                      style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}
-                    >
-                      Extracción
-                    </span>
+                  <p
+                    className="text-[10px] uppercase tracking-[0.24em] text-[#78716A]"
+                    style={MONO_FONT}
+                  >
+                    02 · Utilidad real de barra
+                  </p>
+                  <h2
+                    className="mt-3 text-4xl font-normal leading-[1.06] tracking-[-0.015em] text-[#231F1D] lg:text-[3rem]"
+                    style={DISPLAY_FONT}
+                  >
+                    Laboratorio de extracción
                   </h2>
                 </div>
-                <p className="max-w-[44ch] text-sm leading-relaxed text-[#B8A99A]">
-                  Elige tu método, calibra la dosis y sigue el cronómetro real
-                  etapa por etapa desde la pre-infusión hasta la decantación.
+                <p className="max-w-[40ch] text-[14px] leading-[1.7] text-[#78716A]">
+                  Elige un método, ajusta la dosis en gramos y sigue el
+                  cronómetro paso a paso desde la pre-infusión hasta la
+                  decantación.
                 </p>
               </div>
 
-              {/* Method Selector Bento Pills */}
+              {/* 4 Underlined Method Tabs */}
               <div
-                role="group"
-                aria-label="Seleccionar método de preparación"
-                className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4"
+                role="tablist"
+                aria-label="Métodos de preparación"
+                className="mt-12 grid grid-cols-2 gap-x-6 gap-y-1 border-b border-[#E3DDD2] sm:flex sm:flex-wrap sm:gap-x-12"
               >
                 {BREW_METHODS.map((method) => {
                   const active = method.id === selectedMethod.id;
@@ -1716,380 +1609,248 @@ export function BisettiCoffeeSite() {
                     <button
                       key={method.id}
                       type="button"
-                      aria-pressed={active}
+                      role="tab"
+                      aria-selected={active}
                       onClick={() => handleSelectMethod(method.id)}
-                      className={`min-w-0 rounded-2xl border p-4 text-left transition-all ${
+                      className={`-mb-px border-b py-4 text-left transition-colors ${
                         active
-                          ? "border-[#D9783B]/70 bg-gradient-to-br from-[#D9783B]/20 via-[#16100C] to-[#16100C] shadow-[0_0_28px_-12px_rgba(217,120,59,0.55)]"
-                          : "border-white/10 bg-[#16100C] hover:border-white/25"
+                          ? "border-[#8B4A2B] text-[#231F1D]"
+                          : "border-transparent text-[#78716A] hover:text-[#231F1D]"
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-base font-bold text-[#F3E6D3] sm:text-lg">
-                          {method.name}
-                        </p>
-                        {active && (
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-[#D9783B]" />
-                        )}
-                      </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] tabular-nums">
-                        <span className="text-[#B8A99A]">1:{method.ratio}</span>
-                        <span
-                          className={
-                            active ? "text-[#D9783B]" : "text-[#6EA078]"
-                          }
-                        >
-                          {formatClock(method.durationSec)}
-                        </span>
-                      </div>
+                      <span
+                        className="block text-xl font-normal sm:text-2xl"
+                        style={DISPLAY_FONT}
+                      >
+                        {method.name}
+                      </span>
+                      <span
+                        className="mt-1 block text-[10px] tracking-[0.14em] tabular-nums"
+                        style={MONO_FONT}
+                      >
+                        1:{method.ratio} · {formatClock(method.durationSec)}
+                      </span>
                     </button>
                   );
                 })}
               </div>
 
-              {/* Calculator + Timer Dashboard Grid */}
-              <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
-                {/* Left: Ratio Calculator Card */}
-                <div className="min-w-0 rounded-3xl border border-white/10 bg-[#1C1410] p-5 sm:p-6 lg:col-span-5">
-                  <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3.5">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#B8A99A]">
-                      Parámetros de Receta
-                    </span>
-                    <span className="rounded-full border border-[#6EA078]/35 bg-[#6EA078]/12 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#6EA078] tabular-nums">
-                      1:{selectedMethod.ratio}
-                    </span>
-                  </div>
-
-                  {/* Dose Controls */}
-                  <div className="mt-5">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <label
-                          htmlFor="bisetti-dose-slider"
-                          className="block font-mono text-[11px] uppercase tracking-[0.16em] text-[#F3E6D3]"
-                        >
-                          Dosis de Café
-                        </label>
-                        <p className="mt-0.5 text-xs text-[#B8A99A]">
-                          Rinde aprox. {approxCups}{" "}
-                          {approxCups === 1 ? "taza" : "tazas"}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          aria-label="Reducir dosis 1 gramo"
-                          onClick={() => handleAdjustDose(-1)}
-                          disabled={doseGrams <= 12}
-                          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-[#16100C] text-[#F3E6D3] transition-colors hover:border-[#D9783B] hover:text-[#D9783B] disabled:cursor-not-allowed disabled:opacity-35"
-                        >
-                          <Minus className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="min-w-[3.4rem] text-center text-2xl font-bold text-[#D9783B] tabular-nums sm:text-3xl">
-                          {doseGrams}g
-                        </span>
-                        <button
-                          type="button"
-                          aria-label="Aumentar dosis 1 gramo"
-                          onClick={() => handleAdjustDose(1)}
-                          disabled={doseGrams >= 45}
-                          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-[#16100C] text-[#F3E6D3] transition-colors hover:border-[#D9783B] hover:text-[#D9783B] disabled:cursor-not-allowed disabled:opacity-35"
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+              <div className="mt-12 grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-16">
+                {/* Left Parameters & Dose Slider */}
+                <div className="min-w-0 lg:col-span-5">
+                  <div className="flex items-end justify-between gap-4">
+                    <div>
+                      <label
+                        htmlFor="bisetti-dose-slider"
+                        className="block text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                        style={MONO_FONT}
+                      >
+                        Dosis de café
+                      </label>
+                      <p
+                        className="mt-2 text-3xl font-normal text-[#231F1D] tabular-nums sm:text-4xl"
+                        style={MONO_FONT}
+                      >
+                        {doseGrams}g
+                      </p>
                     </div>
 
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Reducir dosis 1 gramo"
+                        onClick={() => handleAdjustDose(-1)}
+                        disabled={doseGrams <= 12}
+                        className="flex h-9 w-9 items-center justify-center rounded-none border border-[#231F1D]/25 bg-transparent text-[#231F1D] transition-colors hover:border-[#231F1D] disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        <Minus className="h-3.5 w-3.5" strokeWidth={1.6} />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Aumentar dosis 1 gramo"
+                        onClick={() => handleAdjustDose(1)}
+                        disabled={doseGrams >= 36}
+                        className="flex h-9 w-9 items-center justify-center rounded-none border border-[#231F1D]/25 bg-transparent text-[#231F1D] transition-colors hover:border-[#231F1D] disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-6">
                     <input
                       id="bisetti-dose-slider"
                       type="range"
                       min={12}
-                      max={45}
+                      max={36}
                       step={1}
                       value={doseGrams}
                       onChange={(e) => setDoseGrams(Number(e.target.value))}
-                      className="mt-5 h-2 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-[#D9783B]"
+                      className="bisetti-ma-range"
                     />
-                    <div className="mt-2 flex justify-between font-mono text-[10px] text-[#B8A99A] tabular-nums">
+                    <div
+                      className="mt-2.5 flex justify-between text-[10px] text-[#78716A] tabular-nums"
+                      style={MONO_FONT}
+                    >
                       <span>12g</span>
-                      <span>28g</span>
-                      <span>45g</span>
+                      <span>24g</span>
+                      <span>36g</span>
                     </div>
                   </div>
 
-                  {/* Computed Metrics 2x2 Bento */}
-                  <div className="mt-6 grid grid-cols-2 gap-3">
-                    <div className="rounded-2xl border border-white/10 bg-[#16100C] p-4">
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#B8A99A]">
-                        <Droplets className="h-3.5 w-3.5 text-[#D9783B]" />
-                        Agua Total
-                      </div>
-                      <p className="mt-2 text-2xl font-bold text-[#F3E6D3] tabular-nums sm:text-3xl">
-                        {totalWaterMl}
-                        <span className="ml-1 font-mono text-xs font-normal text-[#B8A99A]">
-                          ml
-                        </span>
-                      </p>
+                  <dl className="mt-10 divide-y divide-[#E3DDD2] border-b border-t border-[#E3DDD2] text-[14px]">
+                    <div className="flex items-baseline justify-between py-3.5">
+                      <dt className="text-[#78716A]">Ratio de preparación</dt>
+                      <dd
+                        className="text-[13px] text-[#231F1D] tabular-nums"
+                        style={MONO_FONT}
+                      >
+                        1:{selectedMethod.ratio}
+                      </dd>
                     </div>
-
-                    <div className="rounded-2xl border border-[#6EA078]/25 bg-[#6EA078]/[0.08] p-4">
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#6EA078]">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        Bloom 2×
-                      </div>
-                      <p className="mt-2 text-2xl font-bold text-[#F3E6D3] tabular-nums sm:text-3xl">
-                        {bloomMl}
-                        <span className="ml-1 font-mono text-xs font-normal text-[#B8A99A]">
-                          ml
-                        </span>
-                      </p>
+                    <div className="flex items-baseline justify-between py-3.5">
+                      <dt className="text-[#78716A]">Agua total</dt>
+                      <dd
+                        className="text-[13px] text-[#231F1D] tabular-nums"
+                        style={MONO_FONT}
+                      >
+                        {totalWaterMl} ml
+                      </dd>
                     </div>
-
-                    <div className="rounded-2xl border border-white/10 bg-[#16100C] p-4">
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#B8A99A]">
-                        <Thermometer className="h-3.5 w-3.5 text-[#D9783B]" />
-                        Temp.
-                      </div>
-                      <p className="mt-2 text-xl font-bold text-[#F3E6D3] tabular-nums sm:text-2xl">
+                    <div className="flex items-baseline justify-between py-3.5">
+                      <dt className="text-[#78716A]">Pre-infusión (bloom)</dt>
+                      <dd
+                        className="text-[13px] text-[#8B4A2B] tabular-nums"
+                        style={MONO_FONT}
+                      >
+                        {bloomMl} ml
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between py-3.5">
+                      <dt className="text-[#78716A]">Temperatura</dt>
+                      <dd
+                        className="text-[13px] text-[#231F1D] tabular-nums"
+                        style={MONO_FONT}
+                      >
                         {selectedMethod.tempC}°C
-                      </p>
+                      </dd>
                     </div>
+                    <div className="flex items-baseline justify-between py-3.5">
+                      <dt className="text-[#78716A]">Rendimiento aproximado</dt>
+                      <dd className="text-[14px] text-[#231F1D]">
+                        {approxCups} {approxCups === 1 ? "taza" : "tazas"}
+                      </dd>
+                    </div>
+                  </dl>
 
-                    <div className="rounded-2xl border border-white/10 bg-[#16100C] p-4">
-                      <div className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#B8A99A]">
-                        <Flame className="h-3.5 w-3.5 text-[#B8A99A]" />
-                        Duración
-                      </div>
-                      <p className="mt-2 text-xl font-bold text-[#F3E6D3] tabular-nums sm:text-2xl">
-                        {formatClock(selectedMethod.durationSec)}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Grind & Pairing */}
-                  <div className="mt-5 space-y-2.5 rounded-2xl border border-white/8 bg-[#16100C] p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B8A99A]">
-                        Molienda
-                      </span>
-                      <span className="text-right text-xs font-semibold text-[#F3E6D3]">
-                        {selectedMethod.grind}
-                      </span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-[#B8A99A]">
-                      {selectedMethod.filterNote}
+                  <div className="mt-7 space-y-2.5 text-[13px] leading-relaxed text-[#78716A]">
+                    <p>
+                      <span className="text-[#231F1D]">Molienda:</span>{" "}
+                      {selectedMethod.grind}
                     </p>
+                    <p>{selectedMethod.filterNote}</p>
                     <button
                       type="button"
                       onClick={() =>
                         handleJumpToOrigin(selectedMethod.pairOriginId)
                       }
-                      className="inline-flex items-center gap-1.5 pt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#D9783B] transition-colors hover:text-[#E58A50]"
+                      className="inline-flex items-center gap-1 pt-1 text-[11px] uppercase tracking-[0.15em] text-[#8B4A2B] transition-colors hover:text-[#231F1D]"
+                      style={MONO_FONT}
                     >
-                      Maridaje sugerido:{" "}
+                      Maridaje:{" "}
                       {
                         ORIGINS.find(
                           (o) => o.id === selectedMethod.pairOriginId
                         )?.name
                       }
-                      <ArrowUpRight className="h-3 w-3" />
+                      <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
                     </button>
                   </div>
                 </div>
 
-                {/* Right: Live Extraction Countdown Timer Dashboard */}
-                <div className="flex min-w-0 flex-col justify-between rounded-3xl border border-white/12 bg-[#16100C] p-5 sm:p-6 lg:col-span-7">
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#B8A99A]">
-                        Cronómetro · {selectedMethod.name}
-                      </span>
+                {/* Right Countdown Timer & Stages */}
+                <div className="min-w-0 lg:col-span-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.22em] text-[#78716A]"
+                      style={MONO_FONT}
+                    >
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.14em] ${
-                          isFinished
-                            ? "bg-[#6EA078]/20 text-[#6EA078] border border-[#6EA078]/40"
-                            : isTimerActive
-                              ? "bg-[#D9783B]/20 text-[#D9783B] border border-[#D9783B]/45"
-                              : "bg-white/[0.05] text-[#B8A99A] border border-white/12"
+                        className={`inline-block h-1.5 w-1.5 rounded-none ${
+                          isTimerActive
+                            ? "bg-[#8B4A2B]"
+                            : isFinished
+                              ? "bg-[#231F1D]"
+                              : "bg-[#78716A]/50"
                         }`}
-                      >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            isTimerActive
-                              ? "animate-pulse bg-[#D9783B]"
-                              : "bg-current"
-                          }`}
-                        />
-                        {isFinished
-                          ? "Extracción lista"
-                          : isTimerActive
-                            ? "En curso"
-                            : elapsedSec > 0
-                              ? "Pausado"
-                              : "Listo"}
-                      </span>
-                    </div>
-
-                    {/* Circular Timer Ring + Current Stage Info */}
-                    <div className="mt-5 flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="relative flex h-36 w-36 shrink-0 items-center justify-center sm:h-40 sm:w-40">
-                        <svg
-                          viewBox="0 0 132 132"
-                          className="h-full w-full -rotate-90"
-                          aria-hidden="true"
-                        >
-                          <circle
-                            cx="66"
-                            cy="66"
-                            r={ringRadius}
-                            fill="none"
-                            stroke="#F3E6D3"
-                            strokeOpacity="0.1"
-                            strokeWidth="8"
-                          />
-                          <circle
-                            cx="66"
-                            cy="66"
-                            r={ringRadius}
-                            fill="none"
-                            stroke={isFinished ? "#6EA078" : "#D9783B"}
-                            strokeWidth="8"
-                            strokeLinecap="round"
-                            strokeDasharray={ringCircumference}
-                            strokeDashoffset={ringDashOffset}
-                            style={{ transition: "stroke-dashoffset 0.35s linear" }}
-                          />
-                        </svg>
-                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                          <span
-                            aria-live="polite"
-                            className="font-mono text-3xl font-bold leading-none tracking-tight text-[#F3E6D3] tabular-nums"
-                          >
-                            {formatClock(secondsLeft)}
-                          </span>
-                          <span className="mt-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-[#B8A99A] tabular-nums">
-                            {Math.round(progressPct)}%
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="min-w-0 flex-1 text-center sm:text-left">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#D9783B]">
-                          {isFinished ? "Resultado final" : "Etapa actual"}
-                        </p>
-                        <p className="mt-1.5 text-2xl font-bold leading-tight text-[#F3E6D3]">
-                          {isFinished
-                            ? "Servir y disfrutar"
-                            : activeStage.name}
-                        </p>
-                        <p className="mt-2 text-xs leading-relaxed text-[#B8A99A] sm:text-sm">
-                          {isFinished
-                            ? `${totalWaterMl} ml extraídos en ${formatClock(selectedMethod.durationSec)}. Retira el filtro y oxigena la jarra.`
-                            : activeStage.cue}
-                        </p>
-                        <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.16em] text-[#B8A99A] tabular-nums">
-                          {formatClock(elapsedSec)} transcurridos · Meta{" "}
-                          {formatClock(selectedMethod.durationSec)}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Linear Progress Bar */}
-                    <div className="mt-5 h-2 w-full overflow-hidden rounded-full bg-white/10">
-                      <div
-                        className={`h-full rounded-full transition-[width] duration-300 ease-linear ${
-                          isFinished ? "bg-[#6EA078]" : "bg-[#D9783B]"
-                        }`}
-                        style={{ width: `${progressPct}%` }}
                       />
-                    </div>
-
-                    {/* 4 Extraction Stages */}
-                    <ol className="mt-5 space-y-2">
-                      {selectedMethod.stages.map((stage, idx) => {
-                        const prevEnd =
-                          idx === 0 ? 0 : selectedMethod.stages[idx - 1].endSec;
-                        const isDone = isFinished || elapsedSec >= stage.endSec;
-                        const isCurrent =
-                          !isFinished && idx === currentStageIndex;
-                        const targetWater = stage.useBloom
-                          ? bloomMl
-                          : Math.round(totalWaterMl * stage.targetPct);
-
-                        return (
-                          <li
-                            key={stage.name}
-                            className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs transition-colors sm:px-4 ${
-                              isCurrent
-                                ? "border-[#D9783B]/50 bg-[#D9783B]/14 text-[#F3E6D3]"
-                                : isDone
-                                  ? "border-[#6EA078]/30 bg-[#6EA078]/10 text-[#F3E6D3]/90"
-                                  : "border-white/8 bg-[#1C1410]/70 text-[#B8A99A]"
-                            }`}
-                          >
-                            <div className="flex min-w-0 items-center gap-2.5">
-                              <span
-                                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px] font-semibold ${
-                                  isDone
-                                    ? "bg-[#6EA078] text-[#120D0A]"
-                                    : isCurrent
-                                      ? "bg-[#D9783B] text-[#120D0A]"
-                                      : "bg-white/10 text-[#B8A99A]"
-                                }`}
-                              >
-                                {isDone ? (
-                                  <Check className="h-3 w-3" strokeWidth={2.5} />
-                                ) : (
-                                  idx + 1
-                                )}
-                              </span>
-                              <span className="truncate font-medium">
-                                {stage.name}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
-                              <span className="text-[#B8A99A]">
-                                {formatClock(prevEnd)}–
-                                {formatClock(stage.endSec)}
-                              </span>
-                              <span
-                                className={`min-w-[5rem] text-right font-semibold ${
-                                  isDone
-                                    ? "text-[#6EA078]"
-                                    : isCurrent
-                                      ? "text-[#D9783B]"
-                                      : "text-[#F3E6D3]/75"
-                                }`}
-                              >
-                                {idx === 3 ? "Drenar" : `→ ${targetWater} ml`}
-                              </span>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ol>
+                      {isFinished
+                        ? "Extracción lista"
+                        : isTimerActive
+                          ? "En curso"
+                          : elapsedSec > 0
+                            ? "Pausado"
+                            : "Listo para verter"}
+                    </span>
+                    <span
+                      className="text-[11px] text-[#78716A] tabular-nums"
+                      style={MONO_FONT}
+                    >
+                      {formatClock(elapsedSec)} /{" "}
+                      {formatClock(selectedMethod.durationSec)}
+                    </span>
                   </div>
 
-                  {/* Working Controls */}
-                  <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+                  <p
+                    aria-live="polite"
+                    className="mt-5 text-[clamp(4rem,11vw,6.75rem)] font-normal leading-none tracking-[-0.03em] text-[#231F1D] tabular-nums"
+                    style={MONO_FONT}
+                  >
+                    {formatClock(secondsLeft)}
+                  </p>
+
+                  <div className="mt-6 h-[2px] w-full bg-[#E3DDD2]">
+                    <div
+                      className={`h-full transition-[width] duration-300 ease-linear ${
+                        isFinished ? "bg-[#231F1D]" : "bg-[#8B4A2B]"
+                      }`}
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+
+                  <div className="mt-6">
+                    <p
+                      className="text-2xl font-normal text-[#231F1D] sm:text-[1.85rem]"
+                      style={DISPLAY_FONT}
+                    >
+                      {isFinished ? "Servir y disfrutar" : activeStage.name}
+                    </p>
+                    <p className="mt-1.5 max-w-[54ch] text-[14px] leading-[1.68] text-[#78716A]">
+                      {isFinished
+                        ? `${totalWaterMl} ml extraídos en ${formatClock(selectedMethod.durationSec)}. Retira el filtro y remueve suavemente la jarra.`
+                        : activeStage.cue}
+                    </p>
+                  </div>
+
+                  <div className="mt-7 flex flex-wrap gap-3">
                     <button
                       type="button"
                       onClick={handleStartOrPause}
-                      className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-3.5 font-mono text-xs font-semibold uppercase tracking-[0.16em] transition-colors ${
+                      className={`inline-flex items-center justify-center gap-2 rounded-none px-7 py-3.5 text-[11px] uppercase tracking-[0.18em] text-[#FAF8F4] transition-colors ${
                         isTimerActive
-                          ? "border border-[#D9783B]/60 bg-[#D9783B]/20 text-[#F3E6D3] hover:bg-[#D9783B]/30"
-                          : "bg-[#D9783B] text-[#120D0A] shadow-[0_10px_28px_-8px_rgba(217,120,59,0.55)] hover:bg-[#E58A50]"
+                          ? "bg-[#8B4A2B] hover:bg-[#231F1D]"
+                          : "bg-[#231F1D] hover:bg-[#8B4A2B]"
                       }`}
+                      style={MONO_FONT}
                     >
                       {isTimerActive ? (
                         <>
-                          <Pause className="h-4 w-4" />
+                          <Pause className="h-3.5 w-3.5" strokeWidth={1.7} />
                           Pausar
                         </>
                       ) : (
                         <>
-                          <Play className="h-4 w-4" />
+                          <Play className="h-3.5 w-3.5" strokeWidth={1.7} />
                           {isFinished ? "Iniciar de nuevo" : "Iniciar"}
                         </>
                       )}
@@ -2098,458 +1859,581 @@ export function BisettiCoffeeSite() {
                     <button
                       type="button"
                       onClick={handleResetTimer}
-                      className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-5 py-3.5 font-mono text-xs uppercase tracking-[0.16em] text-[#F3E6D3] transition-colors hover:border-white/30 hover:bg-white/[0.08] sm:min-w-[156px]"
+                      className="inline-flex items-center justify-center gap-2 rounded-none border border-[#231F1D]/30 bg-transparent px-6 py-3.5 text-[11px] uppercase tracking-[0.18em] text-[#231F1D] transition-colors hover:border-[#231F1D]"
+                      style={MONO_FONT}
                     >
-                      <RotateCcw className="h-4 w-4" />
+                      <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
                       Reiniciar
                     </button>
                   </div>
+
+                  {/* Minimalist 4-Stage Pour List */}
+                  <ol className="mt-10 border-t border-[#E3DDD2]">
+                    {selectedMethod.stages.map((stage, idx) => {
+                      const prevEnd =
+                        idx === 0 ? 0 : selectedMethod.stages[idx - 1].endSec;
+                      const stageDuration = Math.max(1, stage.endSec - prevEnd);
+                      const isDone = isFinished || elapsedSec >= stage.endSec;
+                      const isCurrent =
+                        !isFinished && idx === currentStageIndex;
+                      const stagePct = isDone
+                        ? 100
+                        : isCurrent
+                          ? Math.min(
+                              100,
+                              Math.max(
+                                0,
+                                ((elapsedSec - prevEnd) / stageDuration) * 100
+                              )
+                            )
+                          : 0;
+                      const targetWater = stage.useBloom
+                        ? bloomMl
+                        : Math.round(totalWaterMl * stage.targetPct);
+
+                      return (
+                        <li
+                          key={stage.name}
+                          className={`border-b border-l border-b-[#E3DDD2] py-4 pl-4 pr-1 transition-colors ${
+                            isCurrent
+                              ? "border-l-[#8B4A2B] text-[#231F1D]"
+                              : isDone
+                                ? "border-l-[#231F1D]/40 text-[#231F1D]/70"
+                                : "border-l-transparent text-[#78716A]"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span
+                                className="flex w-5 shrink-0 items-center text-[10px] tabular-nums"
+                                style={MONO_FONT}
+                              >
+                                {isDone ? (
+                                  <Check
+                                    className="h-3.5 w-3.5 text-[#8B4A2B]"
+                                    strokeWidth={1.8}
+                                  />
+                                ) : (
+                                  `0${idx + 1}`
+                                )}
+                              </span>
+                              <span className="truncate text-[14px]">
+                                {stage.name}
+                              </span>
+                            </div>
+
+                            <div
+                              className="flex items-center gap-4 text-[11px] tabular-nums"
+                              style={MONO_FONT}
+                            >
+                              <span className="text-[#78716A]">
+                                {formatClock(prevEnd)}–
+                                {formatClock(stage.endSec)}
+                              </span>
+                              <span
+                                className={`min-w-[4.75rem] text-right ${
+                                  isCurrent ? "text-[#8B4A2B]" : ""
+                                }`}
+                              >
+                                {idx === 3 ? "Drenar" : `→ ${targetWater} ml`}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="mt-2.5 h-[2px] w-full bg-[#E3DDD2]">
+                            <div
+                              className="h-full bg-[#8B4A2B] transition-[width] duration-300 ease-linear"
+                              style={{ width: `${stagePct}%` }}
+                            />
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* 5. Bag & Grind Selector + Live Reservation Ledger */}
+          {/* Grano — Clean Horizontal Hairline Rows */}
           <section
             id="grano"
-            className="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16"
+            className="scroll-mt-20 mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28"
           >
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: "some" }}
-              transition={{ duration: 0.45, ease: EASE_OUT }}
-              className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
-            >
+            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
               <div>
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#D9783B]/30 bg-[#D9783B]/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#D9783B]">
-                  03 · Despacho de Tostaduría
-                </span>
-                <h2 className="mt-3 text-3xl font-bold leading-tight tracking-[-0.02em] text-[#F3E6D3] sm:text-4xl">
-                  Grano y{" "}
-                  <span
-                    className="font-normal italic text-[#D9783B]"
-                    style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}
-                  >
-                    molienda al momento
-                  </span>
+                <p
+                  className="text-[10px] uppercase tracking-[0.24em] text-[#78716A]"
+                  style={MONO_FONT}
+                >
+                  03 · Despacho de tostaduría
+                </p>
+                <h2
+                  className="mt-3 text-4xl font-normal leading-[1.06] tracking-[-0.015em] text-[#231F1D] lg:text-[3rem]"
+                  style={DISPLAY_FONT}
+                >
+                  Grano y molienda al momento
                 </h2>
               </div>
-              <p className="max-w-[44ch] text-sm leading-relaxed text-[#B8A99A]">
-                Armamos tu reserva con tueste semanal en Av. Pedro de Osma.
-                Elige origen, peso y molienda según tu método en casa.
+              <p className="max-w-[40ch] text-[14px] leading-[1.7] text-[#78716A]">
+                Tueste semanal para recojo en Av. Pedro de Osma 116. Escoge
+                peso y molienda para cada origen antes de agregarlo a tu pedido.
               </p>
-            </motion.div>
+            </div>
 
-            <div className="mt-7 grid grid-cols-1 gap-4 lg:grid-cols-12">
-              {/* Left Configurator Bento Card */}
-              <div className="min-w-0 space-y-6 rounded-3xl border border-white/10 bg-[#1C1410] p-5 sm:p-6 lg:col-span-7">
-                {/* 1. Origin */}
-                <div>
-                  <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#B8A99A]">
-                    1. Elige el Origen
-                  </p>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                    {ORIGINS.map((origin) => {
-                      const active = origin.id === bagOriginId;
-                      return (
-                        <button
-                          key={origin.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setBagOriginId(origin.id)}
-                          className={`min-w-0 rounded-2xl border p-3.5 text-left transition-all ${
-                            active
-                              ? "border-[#D9783B]/70 bg-[#D9783B]/15 text-[#F3E6D3]"
-                              : "border-white/10 bg-[#16100C] text-[#F3E6D3] hover:border-white/25"
-                          }`}
-                        >
-                          <span className="block font-mono text-[10px] uppercase tracking-[0.12em] text-[#D9783B]">
-                            {origin.process} · {origin.scaScore}
-                          </span>
-                          <span className="mt-1 block text-base font-bold leading-snug">
-                            {origin.regionShort}
-                          </span>
-                          <span className="mt-1 block font-mono text-[11px] text-[#B8A99A] tabular-nums">
-                            desde S/ {origin.prices["250g"]}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+            <div className="mt-14 border-t border-[#E3DDD2]">
+              {ORIGINS.map((origin) => {
+                const config = bagConfigs[origin.id];
+                const price = origin.prices[config.weight];
+                const isHighlighted = highlightedBagOrigin === origin.id;
 
-                {/* 2. Weight */}
-                <div>
-                  <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#B8A99A]">
-                    2. Peso de la Bolsa
-                  </p>
-                  <div className="grid grid-cols-3 gap-2.5">
-                    {WEIGHT_OPTIONS.map((w) => {
-                      const active = w === bagWeight;
-                      return (
-                        <button
-                          key={w}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setBagWeight(w)}
-                          className={`rounded-2xl border px-3 py-3 text-center transition-all ${
-                            active
-                              ? "border-[#D9783B] bg-[#D9783B] text-[#120D0A] shadow-[0_8px_24px_-10px_rgba(217,120,59,0.65)]"
-                              : "border-white/10 bg-[#16100C] text-[#F3E6D3] hover:border-white/25"
-                          }`}
-                        >
-                          <span className="block text-lg font-bold leading-none tabular-nums">
-                            {w}
-                          </span>
-                          <span
-                            className={`mt-1.5 block font-mono text-[11px] tabular-nums ${
-                              active ? "text-[#120D0A]/80" : "text-[#B8A99A]"
-                            }`}
-                          >
-                            S/ {bagOrigin.prices[w]}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 3. Grind */}
-                <div>
-                  <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#B8A99A]">
-                    3. Molienda al Momento
-                  </p>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {GRIND_OPTIONS.map((grind) => {
-                      const active = grind === bagGrind;
-                      return (
-                        <button
-                          key={grind}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setBagGrind(grind)}
-                          className={`rounded-2xl border px-4 py-3 text-left font-mono text-[11px] uppercase tracking-[0.12em] transition-all ${
-                            active
-                              ? "border-[#6EA078]/65 bg-[#6EA078]/18 text-[#F3E6D3]"
-                              : "border-white/10 bg-[#16100C] text-[#B8A99A] hover:border-white/25 hover:text-[#F3E6D3]"
-                          }`}
-                        >
-                          {grind}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Quantity & Add */}
-                <div className="flex flex-col gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center">
-                  <div className="flex items-center justify-between rounded-full border border-white/15 bg-[#16100C] p-1 sm:justify-start">
-                    <button
-                      type="button"
-                      aria-label="Restar una bolsa"
-                      onClick={() => setBagQty((q) => Math.max(1, q - 1))}
-                      disabled={bagQty <= 1}
-                      className="flex h-10 w-10 items-center justify-center rounded-full text-[#F3E6D3] transition-colors hover:bg-white/10 disabled:opacity-35"
-                    >
-                      <Minus className="h-4 w-4" />
-                    </button>
-                    <span className="min-w-[2.8rem] text-center font-mono text-sm font-bold text-[#F3E6D3] tabular-nums">
-                      {bagQty}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label="Sumar una bolsa"
-                      onClick={() => setBagQty((q) => Math.min(10, q + 1))}
-                      disabled={bagQty >= 10}
-                      className="flex h-10 w-10 items-center justify-center rounded-full text-[#F3E6D3] transition-colors hover:bg-white/10 disabled:opacity-35"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleAddReservation}
-                    className={`inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full px-5 font-mono text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
-                      justAddedKey ===
-                      `${bagOrigin.id}__${bagWeight}__${bagGrind}`
-                        ? "bg-[#6EA078] text-[#120D0A]"
-                        : "bg-[#D9783B] text-[#120D0A] shadow-[0_10px_26px_-10px_rgba(217,120,59,0.65)] hover:bg-[#E58A50]"
+                return (
+                  <article
+                    key={origin.id}
+                    className={`grid grid-cols-1 gap-6 border-b border-l border-b-[#E3DDD2] py-9 pl-4 pr-0 transition-colors lg:grid-cols-12 lg:items-center lg:gap-8 lg:pl-5 ${
+                      isHighlighted
+                        ? "border-l-[#8B4A2B]"
+                        : "border-l-transparent"
                     }`}
                   >
-                    {justAddedKey ===
-                    `${bagOrigin.id}__${bagWeight}__${bagGrind}` ? (
-                      <>
-                        <Check className="h-4 w-4" strokeWidth={2.4} />
-                        Agregado a la reserva
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingBag className="h-4 w-4" />
-                        Reservar bolsa · S/ {bagLineSubtotal}
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Right Column: Roaster Spec Label + Reservation List */}
-              <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
-                {/* Matte Espresso Bag Label Preview */}
-                <div className="relative overflow-hidden rounded-3xl border border-[#D9783B]/35 bg-gradient-to-br from-[#231812] via-[#1C1410] to-[#16100C] p-5 sm:p-6">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#D9783B]/18 blur-2xl"
-                  />
-                  <div className="relative flex items-start justify-between gap-2 border-b border-white/10 pb-4">
-                    <div>
-                      <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-[#D9783B]">
-                        Tostaduría Bisetti · Lima
+                    <div className="min-w-0 lg:col-span-4">
+                      <p
+                        className="text-[10px] uppercase tracking-[0.18em] text-[#78716A] tabular-nums"
+                        style={MONO_FONT}
+                      >
+                        {origin.lotCode} · {origin.process} · SCA{" "}
+                        {origin.scaScore}
                       </p>
-                      <h3 className="mt-1 text-2xl font-bold leading-tight text-[#F3E6D3]">
-                        {bagOrigin.name}
+                      <h3
+                        className="mt-1.5 text-[1.85rem] font-normal leading-tight text-[#231F1D]"
+                        style={DISPLAY_FONT}
+                      >
+                        {origin.name}
                       </h3>
+                      <p className="mt-1.5 text-[13px] text-[#78716A]">
+                        {origin.tastingNotes.join(", ")}
+                      </p>
                     </div>
-                    <span className="shrink-0 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 font-mono text-[10px] font-semibold text-[#F3E6D3] tabular-nums">
-                      {bagWeight}
-                    </span>
-                  </div>
 
-                  <dl className="relative mt-4 grid grid-cols-2 gap-y-3 border-b border-white/10 pb-4 font-mono text-[11px]">
-                    <div>
-                      <dt className="text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
-                        Lote
-                      </dt>
-                      <dd className="mt-0.5 text-[#F3E6D3]">
-                        {bagOrigin.lotCode}
-                      </dd>
-                    </div>
-                    <div className="text-right">
-                      <dt className="text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
-                        Puntaje SCA
-                      </dt>
-                      <dd className="mt-0.5 font-semibold text-[#D9783B] tabular-nums">
-                        {bagOrigin.scaScore} pts
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
-                        Molienda
-                      </dt>
-                      <dd className="mt-0.5 text-[#F3E6D3]">{bagGrind}</dd>
-                    </div>
-                    <div className="text-right">
-                      <dt className="text-[9px] uppercase tracking-[0.16em] text-[#B8A99A]">
-                        Proceso
-                      </dt>
-                      <dd className="mt-0.5 text-[#6EA078]">
-                        {bagOrigin.process}
-                      </dd>
-                    </div>
-                  </dl>
+                    <div className="min-w-0 space-y-3 lg:col-span-5">
+                      {/* Weight selector */}
+                      <div
+                        role="group"
+                        aria-label={`Peso para ${origin.name}`}
+                        className="inline-flex divide-x divide-[#E3DDD2] border border-[#E3DDD2]"
+                      >
+                        {WEIGHT_OPTIONS.map((w) => {
+                          const active = config.weight === w;
+                          return (
+                            <button
+                              key={w}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() =>
+                                handleUpdateBagConfig(origin.id, { weight: w })
+                              }
+                              className={`rounded-none px-4 py-2 text-[11px] tracking-[0.08em] transition-colors tabular-nums ${
+                                active
+                                  ? "bg-[#231F1D] text-[#FAF8F4]"
+                                  : "bg-[#FAF8F4] text-[#78716A] hover:text-[#231F1D]"
+                              }`}
+                              style={MONO_FONT}
+                            >
+                              {w}
+                            </button>
+                          );
+                        })}
+                      </div>
 
-                  <div className="relative mt-4 flex items-baseline justify-between gap-2">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#B8A99A]">
-                      Total ({bagQty} {bagQty === 1 ? "bolsa" : "bolsas"})
-                    </span>
-                    <span className="text-3xl font-bold text-[#F3E6D3] tabular-nums">
-                      S/ {bagLineSubtotal}
-                    </span>
-                  </div>
-                </div>
+                      {/* Grind selector */}
+                      <div
+                        role="group"
+                        aria-label={`Molienda para ${origin.name}`}
+                        className="flex flex-wrap gap-1.5"
+                      >
+                        {GRIND_OPTIONS.map((grind) => {
+                          const active = config.grind === grind;
+                          return (
+                            <button
+                              key={grind}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() =>
+                                handleUpdateBagConfig(origin.id, { grind })
+                              }
+                              className={`rounded-none border px-2.5 py-1.5 text-[10px] uppercase tracking-[0.1em] transition-colors ${
+                                active
+                                  ? "border-[#8B4A2B] bg-[#F1EDE5] text-[#8B4A2B]"
+                                  : "border-[#E3DDD2] bg-transparent text-[#78716A] hover:border-[#231F1D]/40 hover:text-[#231F1D]"
+                              }`}
+                              style={MONO_FONT}
+                            >
+                              {grind}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                {/* Live Reservation List Bento Card */}
-                <div className="flex-1 rounded-3xl border border-white/10 bg-[#1C1410] p-5 sm:p-6">
-                  <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#F3E6D3]">
-                      Lista de Reserva ({reservationTotals.count})
-                    </span>
-                    {reservations.length > 0 && (
+                    <div className="flex items-center justify-between gap-4 lg:col-span-3 lg:flex-col lg:items-end lg:justify-center lg:gap-3">
+                      <p
+                        className="text-xl font-normal text-[#231F1D] tabular-nums"
+                        style={MONO_FONT}
+                      >
+                        S/ {price}
+                      </p>
                       <button
                         type="button"
-                        onClick={handleClearReservations}
-                        className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#B8A99A] transition-colors hover:text-[#D9783B]"
+                        onClick={() => handleAddBag(origin)}
+                        className="rounded-none bg-[#231F1D] px-6 py-2.5 text-[11px] uppercase tracking-[0.18em] text-[#FAF8F4] transition-colors hover:bg-[#8B4A2B]"
+                        style={MONO_FONT}
                       >
-                        Vaciar
+                        Agregar
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
 
-                  {reservations.length === 0 ? (
-                    <p className="py-7 text-center text-sm text-[#B8A99A]">
-                      Aún no agregaste bolsas. Configura tu café y presiona{" "}
-                      <span className="font-semibold text-[#F3E6D3]">
-                        Reservar bolsa
-                      </span>
-                      .
+            {reservationTotals.count > 0 && (
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#E3DDD2] pb-5">
+                <p
+                  className="text-[11px] uppercase tracking-[0.16em] text-[#78716A] tabular-nums"
+                  style={MONO_FONT}
+                >
+                  {reservationTotals.count}{" "}
+                  {reservationTotals.count === 1 ? "bolsa" : "bolsas"} ·{" "}
+                  {formatTotalWeight(reservationTotals.grams)} · Subtotal S/{" "}
+                  {reservationTotals.price}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen(true)}
+                  className="border-b border-[#231F1D] pb-0.5 text-[11px] uppercase tracking-[0.18em] text-[#231F1D] transition-colors hover:border-[#8B4A2B] hover:text-[#8B4A2B]"
+                  style={MONO_FONT}
+                >
+                  Abrir pedido
+                </button>
+              </div>
+            )}
+          </section>
+        </main>
+
+        {/* Quiet Ruled Colophon Footer (pb-24 clears ShowcaseFloatingBar) */}
+        <footer
+          id="barranco"
+          className="scroll-mt-20 border-t border-[#E3DDD2] bg-[#F1EDE5] pb-24 pt-16"
+        >
+          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:gap-12">
+              <div className="md:col-span-5">
+                <p
+                  className="text-[10px] uppercase tracking-[0.24em] text-[#78716A]"
+                  style={MONO_FONT}
+                >
+                  Tostaduría Bisetti · Est. 1958
+                </p>
+                <h2
+                  className="mt-3 text-3xl font-normal leading-tight text-[#231F1D] sm:text-[2.15rem]"
+                  style={DISPLAY_FONT}
+                >
+                  Una casa de café con memoria barranquina.
+                </h2>
+                <p className="mt-4 max-w-[38ch] text-[14px] leading-[1.7] text-[#78716A]">
+                  Tueste de origen único en lotes reducidos, calibración diaria
+                  en barra y trato directo con familias cafetaleras del Perú.
+                </p>
+              </div>
+
+              <div className="md:col-span-3">
+                <p
+                  className="text-[10px] uppercase tracking-[0.22em] text-[#78716A]"
+                  style={MONO_FONT}
+                >
+                  Dirección
+                </p>
+                <p className="mt-4 text-[14px] leading-[1.8] text-[#231F1D]">
+                  Av. Pedro de Osma 116
+                  <br />
+                  Barranco, Lima — Perú
+                </p>
+                <p
+                  className="mt-3 text-[10px] uppercase tracking-[0.18em] text-[#8B4A2B]"
+                  style={MONO_FONT}
+                >
+                  Frente al Parque
+                </p>
+              </div>
+
+              <div className="md:col-span-4">
+                <p
+                  className="text-[10px] uppercase tracking-[0.22em] text-[#78716A]"
+                  style={MONO_FONT}
+                >
+                  Horarios de atención
+                </p>
+                <dl className="mt-4 divide-y divide-[#E3DDD2] border-b border-t border-[#E3DDD2] text-[13px]">
+                  <div className="flex items-baseline justify-between py-2.5">
+                    <dt className="text-[#78716A]">Lun – Vie</dt>
+                    <dd
+                      className="text-[#231F1D] tabular-nums"
+                      style={MONO_FONT}
+                    >
+                      8:00 a 20:00
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between py-2.5">
+                    <dt className="text-[#78716A]">Sábados</dt>
+                    <dd
+                      className="text-[#231F1D] tabular-nums"
+                      style={MONO_FONT}
+                    >
+                      8:30 a 20:30
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between py-2.5">
+                    <dt className="text-[#78716A]">Domingos</dt>
+                    <dd
+                      className="text-[#231F1D] tabular-nums"
+                      style={MONO_FONT}
+                    >
+                      9:00 a 18:00
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <div className="mt-14 flex flex-col gap-3 border-t border-[#E3DDD2] pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <div
+                className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                style={MONO_FONT}
+              >
+                {NAV_LINKS.map((link) => (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    className="transition-colors hover:text-[#231F1D]"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+                <a
+                  href="#barranco"
+                  className="transition-colors hover:text-[#231F1D]"
+                >
+                  Barranco
+                </a>
+              </div>
+              <p
+                className="text-[10px] uppercase tracking-[0.16em] text-[#78716A]"
+                style={MONO_FONT}
+              >
+                Concepto de rediseño funcional — Caso de estudio de portafolio
+              </p>
+            </div>
+          </div>
+        </footer>
+
+        {/* Flat Slide-Over Reservation Drawer */}
+        <AnimatePresence>
+          {drawerOpen && (
+            <div className="fixed inset-0 z-50">
+              <motion.div
+                key="drawer-backdrop"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setDrawerOpen(false)}
+                className="fixed inset-0 bg-[#231F1D]/25"
+                aria-hidden="true"
+              />
+
+              <motion.aside
+                key="drawer-panel"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Pedido para recojo en Barranco"
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={{ duration: 0.28, ease: EASE_OUT }}
+                className="fixed bottom-0 right-0 top-0 flex w-full max-w-md flex-col border-l border-[#E3DDD2] bg-[#FAF8F4] text-[#231F1D]"
+              >
+                <div className="flex items-center justify-between border-b border-[#E3DDD2] px-6 py-5">
+                  <div>
+                    <p
+                      className="text-[10px] uppercase tracking-[0.22em] text-[#78716A]"
+                      style={MONO_FONT}
+                    >
+                      Pedido ({reservationTotals.count})
                     </p>
+                    <p
+                      className="mt-1 text-xl font-normal text-[#231F1D]"
+                      style={DISPLAY_FONT}
+                    >
+                      Recojo en Barranco
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Cerrar pedido"
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex h-8 w-8 items-center justify-center rounded-none text-[#231F1D] transition-colors hover:text-[#8B4A2B]"
+                  >
+                    <X className="h-4 w-4" strokeWidth={1.6} />
+                  </button>
+                </div>
+
+                <div className="thin-scroll flex-1 overflow-y-auto px-6 py-4">
+                  {reservations.length === 0 ? (
+                    <div className="py-16 text-center">
+                      <p
+                        className="text-2xl font-normal text-[#231F1D]"
+                        style={DISPLAY_FONT}
+                      >
+                        Tu pedido está vacío.
+                      </p>
+                      <p className="mt-2 text-[14px] text-[#78716A]">
+                        Elige un origen, peso y molienda en la sección Grano.
+                      </p>
+                    </div>
                   ) : (
-                    <>
-                      <ul className="mt-1 divide-y divide-white/10">
-                        {reservations.map((item) => (
-                          <li
-                            key={item.key}
-                            className="flex items-start justify-between gap-3 py-3"
-                          >
+                    <ul className="divide-y divide-[#E3DDD2]">
+                      {reservations.map((item) => (
+                        <li key={item.key} className="py-5">
+                          <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <p className="text-sm font-bold leading-tight text-[#F3E6D3]">
+                              <p
+                                className="text-[1.35rem] font-normal leading-tight text-[#231F1D]"
+                                style={DISPLAY_FONT}
+                              >
                                 {item.originName}
                               </p>
-                              <p className="mt-1 font-mono text-[11px] text-[#B8A99A] tabular-nums">
-                                {item.quantity} × {item.weight} · {item.grind}
+                              <p
+                                className="mt-1 text-[10px] uppercase tracking-[0.14em] text-[#78716A]"
+                                style={MONO_FONT}
+                              >
+                                {item.weight} · {item.grind}
                               </p>
                             </div>
-                            <div className="flex shrink-0 items-center gap-2.5">
-                              <span className="font-mono text-sm font-semibold text-[#F3E6D3] tabular-nums">
-                                S/ {item.unitPrice * item.quantity}
+                            <p
+                              className="shrink-0 text-[13px] text-[#231F1D] tabular-nums"
+                              style={MONO_FONT}
+                            >
+                              S/ {item.unitPrice * item.quantity}
+                            </p>
+                          </div>
+
+                          <div className="mt-4 flex items-center justify-between gap-3">
+                            <div className="inline-flex items-center border border-[#E3DDD2]">
+                              <button
+                                type="button"
+                                aria-label={`Restar una bolsa de ${item.originName}`}
+                                onClick={() =>
+                                  handleChangeReservationQty(item.key, -1)
+                                }
+                                className="flex h-8 w-8 items-center justify-center rounded-none text-[#231F1D] transition-colors hover:bg-[#F1EDE5]"
+                              >
+                                <Minus className="h-3 w-3" strokeWidth={1.6} />
+                              </button>
+                              <span
+                                className="min-w-[2.25rem] text-center text-[11px] text-[#231F1D] tabular-nums"
+                                style={MONO_FONT}
+                              >
+                                {item.quantity}
                               </span>
                               <button
                                 type="button"
-                                aria-label={`Quitar ${item.originName} ${item.weight}`}
+                                aria-label={`Sumar una bolsa de ${item.originName}`}
                                 onClick={() =>
-                                  handleRemoveReservation(item.key)
+                                  handleChangeReservationQty(item.key, 1)
                                 }
-                                className="flex h-7 w-7 items-center justify-center rounded-full border border-white/12 bg-white/[0.03] text-[#B8A99A] transition-colors hover:border-[#D9783B]/60 hover:text-[#D9783B]"
+                                className="flex h-8 w-8 items-center justify-center rounded-none text-[#231F1D] transition-colors hover:bg-[#F1EDE5]"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Plus className="h-3 w-3" strokeWidth={1.6} />
                               </button>
                             </div>
-                          </li>
-                        ))}
-                      </ul>
 
-                      <div className="mt-2 border-t border-white/10 pt-3.5">
-                        <div className="flex items-baseline justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-[#B8A99A]">
-                          <span>
-                            Peso ({formatTotalWeight(reservationTotals.grams)})
-                          </span>
-                          <span className="text-xl font-bold normal-case tracking-normal text-[#D9783B] tabular-nums">
-                            S/ {reservationTotals.price}
-                          </span>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={handleConfirmReservation}
-                          className="mt-4 w-full rounded-full bg-[#6EA078] px-4 py-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-[#120D0A] transition-colors hover:bg-[#7FB089]"
-                        >
-                          Confirmar reserva para recojo
-                        </button>
-                      </div>
-                    </>
+                            <button
+                              type="button"
+                              aria-label={`Quitar ${item.originName} ${item.weight}`}
+                              onClick={() => handleRemoveReservation(item.key)}
+                              className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-[#78716A] transition-colors hover:text-[#8B4A2B]"
+                              style={MONO_FONT}
+                            >
+                              <Trash2 className="h-3 w-3" strokeWidth={1.5} />
+                              Quitar
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
                   )}
 
                   {confirmedOrderCode && (
                     <div
                       role="status"
-                      className="mt-4 rounded-2xl border border-[#6EA078]/45 bg-[#6EA078]/12 p-3.5"
+                      className="mt-4 border-l border-[#8B4A2B] bg-[#F1EDE5] p-4"
                     >
-                      <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6EA078]">
-                        <Check className="h-4 w-4 shrink-0" />
+                      <p
+                        className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[#8B4A2B]"
+                        style={MONO_FONT}
+                      >
+                        <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
                         Reserva registrada · {confirmedOrderCode}
-                      </div>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#F3E6D3]/85">
+                      </p>
+                      <p className="mt-2 text-[13px] leading-relaxed text-[#231F1D]/85">
                         Tu pedido ({formatTotalWeight(reservationTotals.grams)})
-                        queda apartado como demostración local para recojo en Av.
-                        Pedro de Osma 116, Barranco.
+                        queda apartado como demostración local para recojo en
+                        Av. Pedro de Osma 116, Barranco.
                       </p>
                     </div>
                   )}
                 </div>
-              </div>
-            </div>
-          </section>
-        </main>
 
-        {/* 6. Barranco House Bento Footer (pb-24 clearance for ShowcaseFloatingBar) */}
-        <footer
-          id="barranco"
-          className="relative z-10 scroll-mt-24 mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6"
-        >
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
-            <div className="rounded-3xl border border-white/10 bg-[#1C1410] p-6 md:col-span-5">
-              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#D9783B]">
-                Tostaduría Bisetti · Est. 1958
-              </p>
-              <h2 className="mt-2.5 text-2xl font-bold leading-tight tracking-tight text-[#F3E6D3] sm:text-3xl">
-                Una casa de café con{" "}
-                <span
-                  className="font-normal italic text-[#D9783B]"
-                  style={{ fontFamily: "var(--font-playfair), Georgia, serif" }}
-                >
-                  memoria barranquina.
-                </span>
-              </h2>
-              <p className="mt-3 max-w-[38ch] text-sm leading-relaxed text-[#B8A99A]">
-                Tueste de origen único en lotes reducidos, calibración diaria en
-                barra y trato directo con productores peruanos de altura.
-              </p>
-            </div>
+                {reservations.length > 0 && (
+                  <div className="border-t border-[#E3DDD2] bg-[#F1EDE5] px-6 py-6">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span
+                        className="text-[10px] uppercase tracking-[0.18em] text-[#78716A] tabular-nums"
+                        style={MONO_FONT}
+                      >
+                        Subtotal · {formatTotalWeight(reservationTotals.grams)}
+                      </span>
+                      <span
+                        className="text-xl font-normal text-[#231F1D] tabular-nums"
+                        style={MONO_FONT}
+                      >
+                        S/ {reservationTotals.price}
+                      </span>
+                    </div>
 
-            <div className="flex flex-col justify-between rounded-3xl border border-white/10 bg-[#1C1410] p-6 md:col-span-3">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#B8A99A]">
-                  Dirección
-                </p>
-                <p className="mt-3 text-sm font-medium leading-relaxed text-[#F3E6D3]">
-                  Av. Pedro de Osma 116
-                  <br />
-                  Barranco, Lima — Perú
-                </p>
-              </div>
-              <p className="mt-4 inline-flex w-fit items-center gap-1.5 rounded-full border border-[#D9783B]/30 bg-[#D9783B]/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#D9783B]">
-                <MapPin className="h-3 w-3" />
-                Frente al Parque
-              </p>
-            </div>
+                    <button
+                      type="button"
+                      onClick={handleConfirmReservation}
+                      className="mt-5 w-full rounded-none bg-[#231F1D] px-5 py-3.5 text-[11px] uppercase tracking-[0.18em] text-[#FAF8F4] transition-colors hover:bg-[#8B4A2B]"
+                      style={MONO_FONT}
+                    >
+                      Confirmar reserva para recojo
+                    </button>
 
-            <div className="rounded-3xl border border-white/10 bg-[#1C1410] p-6 md:col-span-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#B8A99A]">
-                Horarios de Atención
-              </p>
-              <dl className="mt-3 space-y-2 text-sm text-[#F3E6D3]">
-                <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-2">
-                  <dt className="font-mono text-xs text-[#B8A99A]">
-                    Lun – Vie
-                  </dt>
-                  <dd className="tabular-nums">8:00 a 20:00</dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-2">
-                  <dt className="font-mono text-xs text-[#B8A99A]">Sábados</dt>
-                  <dd className="tabular-nums">8:30 a 20:30</dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-4">
-                  <dt className="font-mono text-xs text-[#B8A99A]">Domingos</dt>
-                  <dd className="tabular-nums">9:00 a 18:00</dd>
-                </div>
-              </dl>
+                    <button
+                      type="button"
+                      onClick={handleClearReservations}
+                      className="mt-3 w-full text-center text-[10px] uppercase tracking-[0.18em] text-[#78716A] transition-colors hover:text-[#231F1D]"
+                      style={MONO_FONT}
+                    >
+                      Vaciar pedido
+                    </button>
+                  </div>
+                )}
+              </motion.aside>
             </div>
-          </div>
-
-          <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-white/10 bg-[#16100C] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#B8A99A]">
-              {NAV_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className="transition-colors hover:text-[#F3E6D3]"
-                >
-                  {link.label}
-                </a>
-              ))}
-              <a
-                href="#barranco"
-                className="transition-colors hover:text-[#F3E6D3]"
-              >
-                Barranco
-              </a>
-            </div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#B8A99A]/80">
-              Concepto de rediseño funcional — Caso de estudio de portafolio
-            </p>
-          </div>
-        </footer>
+          )}
+        </AnimatePresence>
       </div>
     </MotionConfig>
   );

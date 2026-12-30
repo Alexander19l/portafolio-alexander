@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -109,39 +107,6 @@ export function ProcessSection() {
             </motion.div>
           ))}
         </div>
-
-        {/* Live Lima Proposals callout */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.65, ease: EASE }}
-          className="mt-12 flex flex-col md:flex-row md:items-center justify-between gap-6 border border-white/20 bg-white/[0.04] p-7 sm:p-9"
-        >
-          <div className="max-w-2xl">
-            <p className="font-mono text-[10px] tracking-[0.2em] uppercase text-white/55">
-              Archivo comercial · 10 distritos de Lima
-            </p>
-            <h3
-              className="mt-2 text-2xl sm:text-3xl font-normal"
-              style={{ fontFamily: "var(--font-instrument), Georgia, serif" }}
-            >
-              Propuestas web personalizadas para empresas reales de Lima
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-white/70">
-              Explora las 10 muestras iniciales de rediseño creadas para
-              negocios de Lince, Jesús María, Pueblo Libre, San Borja, Breña,
-              Magdalena, Surquillo, Surco, La Molina y San Miguel.
-            </p>
-          </div>
-          <Link
-            href="/propuestas"
-            className="inline-flex shrink-0 items-center justify-center gap-2 bg-white px-7 py-3.5 text-[11px] font-bold tracking-[0.16em] uppercase text-[#111111] transition hover:bg-[#E7E4DC]"
-          >
-            <span>Ver propuestas</span>
-            <ArrowUpRight className="h-4 w-4" />
-          </Link>
-        </motion.div>
       </div>
     </section>
   );

@@ -2,11 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import dynamic from "next/dynamic";
 import { Suspense } from "react";
-import {
-  PROSPECTS,
-  getAdjacentProspects,
-  getProspectBySlug,
-} from "@/data/prospects";
+import { PROSPECTS, getProspectBySlug } from "@/data/prospects";
 import { ProposalFloatingBar } from "@/components/ProposalFloatingBar";
 
 const PROPOSAL_COMPONENTS: Record<string, React.ComponentType> = {
@@ -77,6 +73,7 @@ export async function generateMetadata({
   return {
     title: `${prospect.name} (${prospect.district}) — Propuesta Web | Alexander`,
     description: prospect.summary,
+    robots: { index: false, follow: false },
   };
 }
 
@@ -93,13 +90,11 @@ export default async function PropuestaDetailPage({
     notFound();
   }
 
-  const { prev, next } = getAdjacentProspects(slug);
-
   return (
     <main className="min-h-screen w-full overflow-x-clip">
       <ProposalComponent />
       <Suspense fallback={null}>
-        <ProposalFloatingBar prospect={prospect} prev={prev} next={next} />
+        <ProposalFloatingBar prospect={prospect} />
       </Suspense>
     </main>
   );

@@ -62,9 +62,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Estudio privado cerca al Parque Castilla enfocado en visagismo y cita previa.",
     summary:
       "Rediseño editorial oscuro de alto contraste para una barbería privada en Lince. Permite explorar servicios de visagismo, rituales de barba y agendar una cita real por barbero, fecha y horario con ticket de confirmación inmediato.",
-    designStyle: "Editorial Nocturno de Alto Contraste",
+    designStyle: "Minimalismo Monocromático de Galería",
     designChoice:
-      "Elegí un carbón mate (#141414) con tipografía serif itálica de aire clásico (Instrument Serif + Cormorant) en lugar de la clásica estética barber con neones rojos y azules. La fotografía en penumbra y las líneas de 1px transmiten privacidad, precisión artesanal y el carácter exclusivo de un estudio con cita previa.",
+      "Eliminé dorados, degradados y penumbras artificiales para tratar el estudio como una galería fotográfica en blanco y negro estricto (#FFFFFF, #F4F4F2, #0A0A0A). La tipografía grotesca ligera, las láminas de visagismo monocromáticas y la inversión total B&N en botones transmiten silencio y precisión.",
     planning: [
       {
         phase: "01",
@@ -74,12 +74,12 @@ export const PROJECTS: ProjectItem[] = [
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Portada dramática con acceso directo a reserva, carta de rituales sin ruido visual, galería filtrable de acabados y módulo de citas paso a paso.",
+        detail: "Portada asimétrica de galería con fotografía limpia sin velos, carta tabular de rituales con acordeones, láminas de proporción en B&N y reserva paso a paso.",
       },
       {
         phase: "03",
         title: "Interacción",
-        detail: "Selector de servicio + asesoría de visagismo, filtro de estilos (Clásico / Fade / Barba), elección de barbero y ticket digital al confirmar.",
+        detail: "Selector de servicio + asesoría de visagismo, filtro de estilos (Clásico / Fade / Barba), elección de barbero y ticket digital con código de barras monocromático.",
       },
       {
         phase: "04",
@@ -88,12 +88,12 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Carbón Mate", hex: "#141414" },
-      { name: "Hueso Tibio", hex: "#F2EFE9" },
-      { name: "Latón Envejecido", hex: "#B08D57" },
-      { name: "Pizarra", hex: "#2A2927" },
+      { name: "Blanco Galería", hex: "#FFFFFF" },
+      { name: "Piedra Plinto", hex: "#F4F4F2" },
+      { name: "Carbón Puro", hex: "#0A0A0A" },
+      { name: "Grafito Medio", hex: "#666662" },
     ],
-    fonts: { display: "Instrument Serif", body: "DM Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Plus Jakarta Sans", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
       "Selector de servicio y cálculo de duración/tarifa",
       "Agenda por barbero, fecha y bloque horario con ticket de confirmación",
@@ -102,7 +102,7 @@ export const PROJECTS: ProjectItem[] = [
     heroImage: "/images/projects/cirujanos-barber-studio.webp",
     previewImage: "/images/previews/cirujanos-barber-studio.webp",
     featuredInHero: "center",
-    designTags: ["Editorial Oscuro", "Serif Itálica", "Cero Neón"],
+    designTags: ["Monocromo B&N", "Galería Plana", "Cero Degradados"],
   },
   {
     slug: "alore-diseno-floral",
@@ -218,9 +218,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Referente histórico del café de especialidad peruano con granos de origen único.",
     summary:
       "Sitio con alma de prensa tostadora clásica para un ícono de Barranco. Incluye explorador sensorial de orígenes peruanos (Cajamarca, Junín, Villa Rica), un temporizador y calculadora real de extracción (V60, Chemex, AeroPress) y selector de bolsas.",
-    designStyle: "Dark Espresso Bento Grid & Dashboard",
+    designStyle: "Minimalismo Japonés Ma (Papel Washi)",
     designChoice:
-      "Transformé la típica cafetería clara en un dashboard bento en carbón espresso (#120D0A), tarjetas redondeadas (#1C1410) y cobre tostado (#D9783B). Una barra flotante tipo cápsula, KPIs tabulares (SCA 87.2) y el gráfico de curva de tueste sobre fondo oscuro ponen el rigor del laboratorio al frente.",
+      "Descarté el tablero oscuro con brillos y tarjetas redondeadas para adoptar la quietud del papel washi (#FAF8F4), arena seca (#F1EDE5), tinta sumi (#231F1D) y arcilla tostada (#8B4A2B). El espacio negativo asimétrico, la fotografía sin textos encima y la curva de tueste sobre papel plano devuelven protagonismo al ritual del café.",
     planning: [
       {
         phase: "01",
@@ -230,7 +230,7 @@ export const PROJECTS: ProjectItem[] = [
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Portada de herencia desde 1958, atlas interactivo de 3 regiones cafetaleras, laboratorio de extracción funcional y vitrina de bolsas.",
+        detail: "Portada asimétrica despejada con herencia desde 1958, selector vertical de 3 valles peruanos, laboratorio de extracción sobre papel arena y fila limpia de bolsas.",
       },
       {
         phase: "03",
@@ -244,12 +244,12 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Espresso Carbón", hex: "#120D0A" },
-      { name: "Tarjeta Moca", hex: "#1C1410" },
-      { name: "Cobre Tostado", hex: "#D9783B" },
-      { name: "Verde Pergamino", hex: "#6EA078" },
+      { name: "Papel Washi", hex: "#FAF8F4" },
+      { name: "Arena Seca", hex: "#F1EDE5" },
+      { name: "Tinta Sumi", hex: "#231F1D" },
+      { name: "Arcilla Tostada", hex: "#8B4A2B" },
     ],
-    fonts: { display: "Space Grotesk", body: "DM Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Cormorant Garamond", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
       "Explorador sensorial de granos (Cajamarca, Junín, Villa Rica)",
       "Calculadora de ratio y cronómetro real de extracción",
@@ -257,7 +257,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     heroImage: "/images/projects/tostaduria-bisetti.webp",
     previewImage: "/images/previews/tostaduria-bisetti.webp",
-    designTags: ["Dark Bento Grid", "Dashboard Cobre", "Herramienta Real"],
+    designTags: ["Minimalismo Ma", "Papel Washi", "Espacio Negativo"],
   },
   {
     slug: "el-pan-de-la-chola",
@@ -320,9 +320,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Librería cultural y galería de arte cerca al Puente de los Suspiros, curada por sellos independientes.",
     summary:
       "Archivo literario vivo con catálogo buscable y filtrable por género, un recomendador de lecturas según estado de ánimo e interés, y calendario de conversatorios y presentaciones en Barranco con registro de asistencia.",
-    designStyle: "Indie Zine Broadsheet & Barra Lateral Fija",
+    designStyle: "Minimalismo Tipográfico Suizo (Archivo)",
     designChoice:
-      "Aposté por una estructura completamente distinta: barra lateral izquierda fija en negro tinta (#0B0B0B), cabecera bermellón de periódico independiente (#C81E1E), cinta marquee amarilla faja (#F5E663) y papel blanco puro para destacar la curaduría humana de Barranco.",
+      "Reemplacé los bloques rojos y amarillos por una retícula matemática suiza de 12 columnas sobre papel de archivo (#F8F8F6), tinta objetiva (#121212) y filetes de 1px (#DCDCD8). Un punto rojo señalizador (#B91C1C) marca únicamente folios y filtros activos para que cada libro y título respiren con rigor catalográfico.",
     planning: [
       {
         phase: "01",
@@ -332,7 +332,7 @@ export const PROJECTS: ProjectItem[] = [
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Cabecera tipo colofón de revista, estantería filtrable con notas de librero, recomendador guiado y agenda cultural de la semana.",
+        detail: "Cabecera suiza de una sola línea, portada editorial limpia en 12 columnas, catálogo con fichas tipográficas sobrias, matriz de recomendación y horario tabulado.",
       },
       {
         phase: "03",
@@ -346,12 +346,12 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Bermellón Editorial", hex: "#C81E1E" },
-      { name: "Tinta Negra", hex: "#0B0B0B" },
-      { name: "Amarillo Faja", hex: "#F5E663" },
-      { name: "Papel Periódico", hex: "#FFFFFF" },
+      { name: "Papel Archivo", hex: "#F8F8F6" },
+      { name: "Tinta Objetiva", hex: "#121212" },
+      { name: "Filete Retícula", hex: "#DCDCD8" },
+      { name: "Rojo Señal", hex: "#B91C1C" },
     ],
-    fonts: { display: "Newsreader", body: "Space Grotesk", mono: "JetBrains Mono" },
+    fonts: { display: "Space Grotesk", body: "Newsreader", mono: "JetBrains Mono" },
     interactiveHighlights: [
       "Buscador y filtro instantáneo de títulos curados",
       "Recomendador literario según ánimo y ritmo de lectura",
@@ -359,7 +359,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     heroImage: "/images/projects/libreria-la-rebelde.webp",
     previewImage: "/images/previews/libreria-la-rebelde.webp",
-    designTags: ["Sidebar Fija", "Broadsheet Zine", "Marquee Editorial"],
+    designTags: ["Estilo Suizo", "Retícula 12 Col", "Archivo Plano"],
   },
   {
     slug: "el-cacaotal",

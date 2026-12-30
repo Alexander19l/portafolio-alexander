@@ -96,13 +96,13 @@ export function PortfolioHero() {
             <span>Explorar 17 proyectos</span>
             <ArrowDownRight className="h-4 w-4" />
           </a>
-          <Link
-            href="/propuestas"
+          <a
+            href="#contacto"
             className="inline-flex w-full sm:w-auto items-center justify-center gap-2 border border-white/35 bg-black/30 px-6 py-3.5 text-[11px] font-semibold tracking-[0.16em] uppercase text-white backdrop-blur-sm transition hover:bg-white/15 active:scale-[0.98]"
           >
-            <span>Ver propuestas Lima</span>
+            <span>Cotizar proyecto</span>
             <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
+          </a>
         </motion.div>
 
         <motion.p
@@ -156,18 +156,18 @@ export function PortfolioHero() {
           >
             <Link
               href="/proyectos/cirujanos-barber-studio"
-              className="group block overflow-hidden border border-white/30 bg-[#141414] shadow-[0_32px_80px_rgba(0,0,0,0.75)] transition-transform duration-300 hover:-translate-y-3"
+              className="group block overflow-hidden border border-white/30 bg-[#0A0A0A] shadow-[0_32px_80px_rgba(0,0,0,0.75)] transition-transform duration-300 hover:-translate-y-3"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-white/15 bg-[#1B1A19] px-4 py-2.5 text-[9px] font-mono tracking-[0.14em] uppercase text-[#F2EFE9]">
+              <div className="flex items-center justify-between gap-2 border-b border-white/15 bg-[#111111] px-4 py-2.5 text-[9px] font-mono tracking-[0.14em] uppercase text-white">
                 <span className="truncate">
                   01 · Cirujanos Barber Studio{" "}
                   <span className="hidden sm:inline">· Lince</span>
                 </span>
-                <span className="shrink-0 text-[#B08D57] group-hover:translate-x-0.5 transition">
+                <span className="shrink-0 text-white/80 group-hover:translate-x-0.5 transition">
                   Ver en vivo ↗
                 </span>
               </div>
-              <div className="aspect-[16/10] w-full overflow-hidden bg-[#141414]">
+              <div className="aspect-[16/10] w-full overflow-hidden bg-[#FFFFFF]">
                 <img
                   src="/images/previews/cirujanos-barber-studio.webp"
                   alt="Vista previa funcional de Cirujanos Barber Studio"
