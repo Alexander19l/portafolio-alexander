@@ -7,7 +7,7 @@
 - **Dirección / cobertura:** Av. Flora Tristán 364, La Molina
 - **Horario / atención:** Atención a empresas, edificios e instituciones
 - **Muestra funcional en vivo:** https://portafolio-alexander-theta.vercel.app/propuestas/gps-group
-- **Estado de prospección:** Propuesta diseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
+- **Estado de prospección:** Propuesta rediseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
 
 ## Resumen del negocio
 Operador corporativo en La Molina especializado en seguridad privada, limpieza profesional, saneamiento ambiental y gestión de personal para sedes empresariales.
@@ -23,16 +23,21 @@ Operador corporativo en La Molina especializado en seguridad privada, limpieza p
 2. **Oportunidad de fortalecer el enfoque B2B:** Separar visualmente las 4 líneas de negocio con un estimador de solicitud rápida facilita las cotizaciones de gerencias y administraciones.
 
 ## Dirección de diseño propuesta
-- **Referencia:** Corporativo Arquitectónico (inspirado en Swiss Grid)
-- **Justificación:** Retícula modular limpia, concreto arquitectónico, azul petróleo corporativo y datos en monoespaciada que responden a lo que busca un gerente de administración o compras.
-- **Funcionalidad interactiva incluida:** Calculadora de cobertura corporativa según líneas de servicio (seguridad, limpieza, saneamiento, personal), cantidad de sedes y turnos.
+- **Referencia:** Centro de Operaciones & Radar (Digital China + Ready)
+- **Justificación:** Respeta la identidad oficial de GPS Group (azul medianoche #082032, emblema dorado #C9B26B y acento rojo #CA2017) e integra sus 8 logotipos institucionales reales sobre un radar táctico de Lima a 60fps.
+- **Funcionalidad interactiva incluida:** Radar operativo interactivo de Lima, muro de 8 clientes corporativos, 4 pestañas de comando y calculadora de cobertura GPS-XXXX.
 - **Tipografías:** Display `Space Grotesk` · Cuerpo `DM Sans` · Mono `JetBrains Mono`
 
 ### Paleta
-- Concreto Claro: `#F0F1EF`
-- Azul Petróleo: `#14262E`
-- Verde Operativo: `#3B6659`
-- Gris Plano: `#5A6266`
+- Medianoche GPS: `#082032`
+- Oro Emblema: `#C9B26B`
+- Rojo Señal: `#CA2017`
+- Acero Limpio: `#F3F5F8`
+
+### Recursos reales y video integrados
+- **Video en portada:** `/videos/propuesta-gps.mp4` (loop H.264 960×540)
+- **Animación principal:** Radar operativo de Lima a 60fps (sin armas ni gráficos violentos)
+- **Imágenes reales locales (10):** `/images/propuestas/real/gps-group/logo.png`, `/images/propuestas/real/gps-group/seccion1.webp`, `/images/propuestas/real/gps-group/cl-ychicawa.webp`, `/images/propuestas/real/gps-group/cl-country.webp`, `/images/propuestas/real/gps-group/cl-ramsey.webp`, `/images/propuestas/real/gps-group/cl-sissa.webp`, `/images/propuestas/real/gps-group/cl-adex.webp`, `/images/propuestas/real/gps-group/cl-jockey.webp`, `/images/propuestas/real/gps-group/cl-promperu.webp`, `/images/propuestas/real/gps-group/cl-sunass.webp`
 
 ## Borrador de correo comercial
 

@@ -2,12 +2,12 @@
 
 - **Sector:** Oftalmología veterinaria
 - **Sitio web actual:** https://www.ophthalmopetperu.com
-- **Correo público verificado:** `informes@ophthalmopetperu.com` (alternativo: `citas@ophthalmopetperu.com`)
+- **Correo público verificado:** `informes@ophthalmopetperu.com` (alt: `citas@ophthalmopetperu.com`)
 - **Teléfono / WhatsApp:** +51 998 708 811
 - **Dirección / cobertura:** Av. Juan de Aliaga 733, Magdalena del Mar
 - **Horario / atención:** Atención especializada previa cita
 - **Muestra funcional en vivo:** https://portafolio-alexander-theta.vercel.app/propuestas/ophthalmo-pet
-- **Estado de prospección:** Propuesta diseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
+- **Estado de prospección:** Propuesta rediseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
 
 ## Resumen del negocio
 Centro especializado en oftalmología veterinaria en Magdalena del Mar enfocado en diagnóstico preciso y cuidado ocular para perros y gatos.
@@ -23,16 +23,21 @@ Centro especializado en oftalmología veterinaria en Magdalena del Mar enfocado 
 2. **Falta de triaje ocular para tutores:** Ante un ojo rojo, lagrimeo o golpe, los dueños de mascotas necesitan saber de inmediato si corresponde atención prioritaria o consulta programada.
 
 ## Dirección de diseño propuesta
-- **Referencia:** Diagnóstico Veterinario Sereno (inspirado en Ocuvet)
-- **Justificación:** Inspirado en un atlas médico contemporáneo: fondo arena pálida, verde bosque clínico y tipografía nítida que transmite precisión médica sin perder calidez hacia las familias.
-- **Funcionalidad interactiva incluida:** Triaje visual rápido de urgencia ocular para tutores (especie + síntoma principal → nivel de prioridad y recomendación de cita).
+- **Referencia:** Óptica Oscura de Precisión (Moon UltraLight + Wayside)
+- **Justificación:** Recupera la identidad real de Ophthalmo Pet (lima #B7C72C, magenta #C55292, carbón óptico #1F1F1F y su logotipo de ojo), sumando video macro y retícula animada de lámpara de hendidura a 60fps.
+- **Funcionalidad interactiva incluida:** Riel de lentes diagnósticos, comparador Perros/Gatos y triaje visual de urgencia ocular con pasos previos a la consulta.
 - **Tipografías:** Display `Newsreader` · Cuerpo `DM Sans` · Mono `JetBrains Mono`
 
 ### Paleta
-- Crema Atlas: `#F5F2EB`
-- Verde Óptica: `#213832`
-- Ámbar Iris: `#B07D3E`
-- Gris Clínica: `#5C6460`
+- Carbón Óptico: `#1F1F1F`
+- Lima Ophthalmo: `#B7C72C`
+- Magenta Alerta: `#C55292`
+- Cian Iris: `#68CCD1`
+
+### Recursos reales y video integrados
+- **Video en portada:** `/videos/propuesta-ophthalmo.mp4` (loop H.264 960×540)
+- **Animación principal:** Retícula animada de lámpara de hendidura a 60fps
+- **Imágenes reales locales (1):** `/images/propuestas/real/ophthalmo-pet/logo.png`
 
 ## Borrador de correo comercial
 

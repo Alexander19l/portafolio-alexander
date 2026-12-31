@@ -7,7 +7,7 @@
 - **Dirección / cobertura:** Av. Cuba 254 Dpto 402, Jesús María
 - **Horario / atención:** Atención a empresas y personas naturales
 - **Muestra funcional en vivo:** https://portafolio-alexander-theta.vercel.app/propuestas/estudio-jibaja
-- **Estado de prospección:** Propuesta diseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
+- **Estado de prospección:** Propuesta rediseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
 
 ## Resumen del negocio
 Estudio contable en Jesús María enfocado en orden tributario, gestión de planillas, formalización y reconstrucción contable para empresas y profesionales.
@@ -26,16 +26,21 @@ Estudio contable en Jesús María enfocado en orden tributario, gestión de plan
 2. **Correo de ejemplo en el código público:** Se detectó un placeholder genérico ('luisperez@email.com') visible en la estructura de formulario, afectando la percepción de cuidado técnico.
 
 ## Dirección de diseño propuesta
-- **Referencia:** Editorial Financiero Sobrio (inspirado en Vértice)
-- **Justificación:** Para un estudio contable la claridad tipográfica comunica rigor. Se eligió papel crema, tinta grafito y acento verde oliva oscuro con una retícula limpia tipo informe anual.
-- **Funcionalidad interactiva incluida:** Estimador orientativo por régimen tributario (NRUS, RER, MYPE Tributario, General) y número de trabajadores en planilla.
+- **Referencia:** Fintech Editorial con Video Real (Ready + Slite)
+- **Justificación:** Construida con el verde agua (#14AB9E) y cobalto corporativo (#083480) reales del estudio, su video animado oficial, fotografía de Jhonny, sus 5 logotipos de clientes y planes Mype a precio fijo (S/ 150, S/ 200, S/ 350).
+- **Funcionalidad interactiva incluida:** Marquesina de clientes reales, comparador Mensual/Anual de planes Mype y estimador orientativo por régimen tributario y planilla.
 - **Tipografías:** Display `Cormorant Garamond` · Cuerpo `DM Sans` · Mono `JetBrains Mono`
 
 ### Paleta
-- Papel Archivo: `#F6F3EC`
-- Tinta Carbón: `#1A1B1A`
-- Oliva Reserva: `#2F4538`
-- Latón Mate: `#9E7C47`
+- Cobalto Jibaja: `#083480`
+- Turquesa Menta: `#14AB9E`
+- Cielo Técnico: `#F4F9FD`
+- Azul Ejecutivo: `#2E5AA6`
+
+### Recursos reales y video integrados
+- **Video en portada:** `/videos/propuesta-jibaja.mp4` (video institucional real del cliente)
+- **Animación principal:** Cuadrícula contable animada a 60fps + video institucional real
+- **Imágenes reales locales (10):** `/images/propuestas/real/estudio-jibaja/logo.png`, `/images/propuestas/real/estudio-jibaja/jhonny.webp`, `/images/propuestas/real/estudio-jibaja/cliente-1.webp`, `/images/propuestas/real/estudio-jibaja/cliente-2.webp`, `/images/propuestas/real/estudio-jibaja/profile.webp`, `/images/propuestas/real/estudio-jibaja/cl-cofeco.webp`, `/images/propuestas/real/estudio-jibaja/cl-grafica.webp`, `/images/propuestas/real/estudio-jibaja/cl-lavanderia.webp`, `/images/propuestas/real/estudio-jibaja/cl-combo.webp`, `/images/propuestas/real/estudio-jibaja/cl-montaltruck.webp`
 
 ## Borrador de correo comercial
 

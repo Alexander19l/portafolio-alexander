@@ -7,7 +7,7 @@
 - **Dirección / cobertura:** Jr. Francisco Lazo 1885, Lince
 - **Horario / atención:** Atención previa cita en Lince
 - **Muestra funcional en vivo:** https://portafolio-alexander-theta.vercel.app/propuestas/climedent
-- **Estado de prospección:** Propuesta diseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
+- **Estado de prospección:** Propuesta rediseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
 
 ## Resumen del negocio
 Clínica odontológica en el corazón de Lince con un catálogo amplio que cubre desde prevención y odontopediatría hasta rehabilitación oral e implantes.
@@ -31,16 +31,21 @@ Clínica odontológica en el corazón de Lince con un catálogo amplio que cubre
 2. **Sin flujo guiado de cita por especialidad:** Las 12 especialidades aparecen mezcladas sin un selector rápido que ayude al paciente a elegir el motivo de consulta y coordinar turno en pocos pasos.
 
 ## Dirección de diseño propuesta
-- **Referencia:** Estética Clínica Editorial (inspirada en Dentive)
-- **Justificación:** Una clínica dental genera confianza desde la calma, el orden y la luz. Se reemplazó la sobrecarga informativa por tonos hueso, piedra cálida y azul clínico profundo, con lectura inmediata de especialidades.
-- **Funcionalidad interactiva incluida:** Triaje y reserva guiada por especialidad (Estética, Rehabilitación, Prevención, Infantil u Ortodoncia) con resumen instantáneo de cita para Lince.
+- **Referencia:** Clínica Cobalt & Cyan en Video (VOUS Church + Moon UltraLight)
+- **Justificación:** Rescata la identidad real de Climedent (azul cobalto #0164B3, cian #1DC1DD y su logotipo oficial), combinando video en portada, selector visual de especialidades con fotografías clínicas reales y un lienzo interactivo que ordena las 12 áreas de atención.
+- **Funcionalidad interactiva incluida:** Selector visual de 5 áreas con fotografía real, buscador de 12 tratamientos y reserva guiada por especialidad con código de cita para Lince.
 - **Tipografías:** Display `Instrument Serif` · Cuerpo `DM Sans` · Mono `JetBrains Mono`
 
 ### Paleta
-- Marfil Clínico: `#F7F5F0`
-- Pizarra Naval: `#1B2A38`
-- Arena Piedra: `#DDD4C6`
-- Salvia Suave: `#5C736C`
+- Cobalto Climedent: `#0164B3`
+- Cian Clínico: `#1DC1DD`
+- Azul Naval: `#062B52`
+- Niebla Clara: `#F4F7FA`
+
+### Recursos reales y video integrados
+- **Video en portada:** `/videos/propuesta-climedent.mp4` (loop H.264 960×540)
+- **Animación principal:** Lienzo animado de ondas y retícula clínica a 60fps
+- **Imágenes reales locales (6):** `/images/propuestas/real/climedent/logo.png`, `/images/propuestas/real/climedent/atencion.webp`, `/images/propuestas/real/climedent/coronas.webp`, `/images/propuestas/real/climedent/carillas.webp`, `/images/propuestas/real/climedent/ortodoncia.webp`, `/images/propuestas/real/climedent/extracciones.webp`
 
 ## Borrador de correo comercial
 

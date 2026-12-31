@@ -2,12 +2,12 @@
 
 - **Sector:** Mecánica y flotas
 - **Sitio web actual:** https://rstautomotriz.pe
-- **Correo público verificado:** `rsilvat@rstautomotriz.pe` (alternativo: `ramon.silva@rstautomotriz.pe`)
+- **Correo público verificado:** `rsilvat@rstautomotriz.pe` (alt: `ramon.silva@rstautomotriz.pe`)
 - **Teléfono / WhatsApp:** 956 580 080 / 988 468 934
 - **Dirección / cobertura:** Av. Víctor Alzamora 256, Barrio Médico, Surquillo
 - **Horario / atención:** Atención particular y flotas empresariales
 - **Muestra funcional en vivo:** https://portafolio-alexander-theta.vercel.app/propuestas/rst-automotriz
-- **Estado de prospección:** Propuesta diseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
+- **Estado de prospección:** Propuesta rediseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
 
 ## Resumen del negocio
 Taller automotriz integral en Barrio Médico (Surquillo) con servicios de motor, mantenimiento, caja de cambios, aire acondicionado, planchado y flotas.
@@ -26,16 +26,21 @@ Taller automotriz integral en Barrio Médico (Surquillo) con servicios de motor,
 2. **Barras de contacto duplicadas y sin cotizador:** El encabezado repite datos de contacto y carece de un selector práctico para solicitar diagnóstico rápido o convenios de flota.
 
 ## Dirección de diseño propuesta
-- **Referencia:** Taller Técnico Oscuro (inspirado en Rider Lab + Cirujanos)
-- **Justificación:** Carbón mate, acero satinado y señalización ámbar de taller industrial proyectan orden mecánico, honestidad en presupuestos y capacidad para atender flotas.
-- **Funcionalidad interactiva incluida:** Estimador de orden de servicio y atención para flotas según tipo de cliente (particular o empresa), sistema del vehículo y cantidad de unidades.
+- **Referencia:** Taller Naval & Ámbar Multimarca (SVZ Design + Superlist)
+- **Justificación:** Mantiene los colores oficiales de RST Automotriz (azul naval #072257, ámbar #D9A300 y logotipo hexagonal real) junto al collage real de marcas europeas y asiáticas, eliminando las barras duplicadas de la web actual.
+- **Funcionalidad interactiva incluida:** Conmutador hero Particular ↔ Flotas, selector de 8 sistemas mecánicos y orden de trabajo interactiva RST-XXXX para 1–25 unidades.
 - **Tipografías:** Display `Space Grotesk` · Cuerpo `DM Sans` · Mono `JetBrains Mono`
 
 ### Paleta
-- Asfalto Taller: `#151618`
-- Acero Claro: `#E8E7E2`
-- Rojo Señal: `#C23B2B`
-- Grafito Bahía: `#2A2C30`
+- Azul RST: `#072257`
+- Ámbar Bahía: `#D9A300`
+- Acero Claro: `#F2F4F8`
+- Verde WhatsApp: `#25D366`
+
+### Recursos reales y video integrados
+- **Video en portada:** `/videos/propuesta-rst.mp4` (loop H.264 960×540)
+- **Animación principal:** Lienzo técnico de telemetría y tacómetro a 60fps
+- **Imágenes reales locales (2):** `/images/propuestas/real/rst-automotriz/logo.png`, `/images/propuestas/real/rst-automotriz/marcas.webp`
 
 ## Borrador de correo comercial
 

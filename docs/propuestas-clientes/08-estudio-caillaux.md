@@ -7,7 +7,7 @@
 - **Dirección / cobertura:** Calle Mar Coral 164, Urb. Neptuno, Santiago de Surco
 - **Horario / atención:** Atención confidencial previa cita
 - **Muestra funcional en vivo:** https://portafolio-alexander-theta.vercel.app/propuestas/estudio-caillaux
-- **Estado de prospección:** Propuesta diseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
+- **Estado de prospección:** Propuesta rediseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
 
 ## Resumen del negocio
 Estudio jurídico en Urb. Neptuno (Santiago de Surco) orientado a asesoría legal integral, confidencialidad y acompañamiento multidisciplinario.
@@ -23,16 +23,21 @@ Estudio jurídico en Urb. Neptuno (Santiago de Surco) orientado a asesoría lega
 2. **Capitalización inconsistente en navegación:** El menú mezcla estilos ('Servicio · artículos · CONTÁCTANOS'), afectando la sobriedad visual que exige un estudio legal.
 
 ## Dirección de diseño propuesta
-- **Referencia:** Monografía Editorial Jurídica (inspirada en Vértice + Squarespace)
-- **Justificación:** Travertino pálido, carbón profundo y serif editorial de gran formato crean una presencia serena y distinguida digna de un despacho jurídico en Surco.
-- **Funcionalidad interactiva incluida:** Generador confidencial de resumen de consulta legal (tipo de cliente, área de interés y urgencia) listo para coordinar primera reunión.
+- **Referencia:** Monografía Legal Soberana (Michael Kors + Hsu McCullough)
+- **Justificación:** Integra la identidad real de Estudio Caillaux (marino soberano #0B2E4E, cobalto #2C76BB, obsidiana #0A0E14, emblema oficial y los 4 retratos reales del equipo legal) con navegación en mayúsculas uniformes.
+- **Funcionalidad interactiva incluida:** Monografía interactiva del equipo con cajón biográfico, índice de 4 áreas legales, artículos con visor modal y dossier privado CAX-XXXX.
 - **Tipografías:** Display `Instrument Serif` · Cuerpo `DM Sans` · Mono `JetBrains Mono`
 
 ### Paleta
-- Travertino: `#F2EFE9`
-- Obsidiana: `#141413`
-- Bronce Opaco: `#8B7355`
-- Piedra Humo: `#6B6760`
+- Marino Soberano: `#0B2E4E`
+- Cobalto Judicial: `#2C76BB`
+- Obsidiana: `#0A0E14`
+- Esmeralda Regla: `#1DB844`
+
+### Recursos reales y video integrados
+- **Video en portada:** `/videos/propuesta-caillaux.mp4` (loop H.264 960×540)
+- **Animación principal:** Paralaje editorial y barra de lectura en esmeralda
+- **Imágenes reales locales (6):** `/images/propuestas/real/estudio-caillaux/logo.png`, `/images/propuestas/real/estudio-caillaux/estudio.webp`, `/images/propuestas/real/estudio-caillaux/abog-jorge.webp`, `/images/propuestas/real/estudio-caillaux/abog-juan.webp`, `/images/propuestas/real/estudio-caillaux/abog-sandra.webp`, `/images/propuestas/real/estudio-caillaux/abog-gilmar.webp`
 
 ## Borrador de correo comercial
 

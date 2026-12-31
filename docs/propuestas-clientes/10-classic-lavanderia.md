@@ -7,7 +7,7 @@
 - **Dirección / cobertura:** Cobertura delivery en San Miguel (tienda física: Av. Ricardo Tizón y Bueno 580, Jesús María)
 - **Horario / atención:** Recojo y entrega a domicilio en San Miguel
 - **Muestra funcional en vivo:** https://portafolio-alexander-theta.vercel.app/propuestas/classic-lavanderia
-- **Estado de prospección:** Propuesta diseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
+- **Estado de prospección:** Propuesta rediseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
 
 ## Resumen del negocio
 Lavandería boutique con lavado al seco, cuidado de prendas delicadas y servicio de recojo y entrega a domicilio con cobertura en San Miguel.
@@ -23,16 +23,21 @@ Lavandería boutique con lavado al seco, cuidado de prendas delicadas y servicio
 2. **Sin cotizador rápido de recojo:** Los clientes en San Miguel que desean enviar sacos, camisas o edredones ganarían claridad con un estimador instantáneo de prendas antes de coordinar por WhatsApp.
 
 ## Dirección de diseño propuesta
-- **Referencia:** Atelier Textil Minimalista (inspirado en Altamar Ceramics)
-- **Justificación:** Blanco algodón, lino pálido, tinta azul noche y tipografía delicada que evocan prendas recién planchadas en vez de una plantilla pesada de Wix.
-- **Funcionalidad interactiva incluida:** Estimador de recojo a domicilio por prendas y edredones en San Miguel con cálculo referencial de subtotal y franja horaria.
+- **Referencia:** Couture Noir & Oro (Michael Kors + April Ford)
+- **Justificación:** Preserva el negro terciopelo (#0B0B0D) y dorado sastre (#FFCB5D) de la marca junto a sus fotografías reales de alta costura y tienda en Jesús María, reemplazando Wix por velocidad y editorialidad.
+- **Funcionalidad interactiva incluida:** Atelier interactivo de 6 especialidades con carga directa al estimador, 9 contadores de prendas, barra de recojo gratis y código CLP-XXXX.
 - **Tipografías:** Display `Cormorant Garamond` · Cuerpo `DM Sans` · Mono `JetBrains Mono`
 
 ### Paleta
-- Algodón Puro: `#F8F7F4`
-- Azul Sastre: `#1E293B`
-- Arena Lino: `#DFD7CA`
-- Latón Percha: `#9E845E`
+- Negro Terciopelo: `#0B0B0D`
+- Oro Couture: `#FFCB5D`
+- Verde Atelier: `#018885`
+- Seda Marfil: `#F9F8F5`
+
+### Recursos reales y video integrados
+- **Video en portada:** `/videos/propuesta-classic.mp4` (loop H.264 960×540)
+- **Animación principal:** Líneas doradas de atelier en paralaje con video en bucle
+- **Imágenes reales locales (3):** `/images/propuestas/real/classic-lavanderia/hero-couture.webp`, `/images/propuestas/real/classic-lavanderia/tienda.webp`, `/images/propuestas/real/classic-lavanderia/delicadas.webp`
 
 ## Borrador de correo comercial
 

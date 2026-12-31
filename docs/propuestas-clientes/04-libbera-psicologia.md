@@ -7,7 +7,7 @@
 - **Dirección / cobertura:** Jr. Gozzoli Norte 654 - 101, San Borja
 - **Horario / atención:** Atención presencial y virtual los 365 días
 - **Muestra funcional en vivo:** https://portafolio-alexander-theta.vercel.app/propuestas/libbera-psicologia
-- **Estado de prospección:** Propuesta diseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
+- **Estado de prospección:** Propuesta rediseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
 
 ## Resumen del negocio
 Centro psicológico especializado en San Borja con atención presencial y virtual todos los días del año, abordando ansiedad, DBT, alimentación y adicciones.
@@ -24,16 +24,21 @@ Centro psicológico especializado en San Borja con atención presencial y virtua
 2. **Separación poco clara entre modalidades:** Conviene diferenciar visualmente desde el primer pantallazo las citas presenciales en San Borja, las sesiones virtuales y el internamiento en sede Mala.
 
 ## Dirección de diseño propuesta
-- **Referencia:** Bienestar Botánico Calmado (inspirado en Alore)
-- **Justificación:** Quien busca ayuda psicológica necesita silencio visual y contención. Salvia apagada, lino cálido y espacio en blanco generoso reducen la fricción emocional antes de dar el primer paso.
-- **Funcionalidad interactiva incluida:** Selector confidencial de modalidad (presencial San Borja / virtual / evaluación sede Mala) y área clínica para orientar la primera consulta.
+- **Referencia:** Bienestar Sereno en Ondas Vivas (Slite + Superlist)
+- **Justificación:** Integra la paleta real de Libbera (azul profundo #23264A, turquesa #0E83A4/#57BFDC, bígaro #5A5CA6 y verde lima #B8D25A), un lienzo de respiración a 60fps, su logotipo oficial, foto grupal y retratos de 4 psicólogos reales.
+- **Funcionalidad interactiva incluida:** Conmutador de modalidad (San Borja / Virtual / Sede Mala), matriz de 8 programas y asistente confidencial de orientación en 3 pasos.
 - **Tipografías:** Display `Fraunces` · Cuerpo `DM Sans` · Mono `JetBrains Mono`
 
 ### Paleta
-- Lino Sereno: `#F5F3EE`
-- Salvia Calma: `#5A6E5E`
-- Arcilla Suave: `#B88E78`
-- Tierra Oscura: `#2A2E2A`
+- Azul Calma: `#23264A`
+- Turquesa Vida: `#57BFDC`
+- Bígaro Suave: `#5A5CA6`
+- Lima Hoja: `#B8D25A`
+
+### Recursos reales y video integrados
+- **Video en portada:** No aplica
+- **Animación principal:** Lienzo de ondas de respiración a 60fps (sin video de fondo)
+- **Imágenes reales locales (6):** `/images/propuestas/real/libbera-psicologia/logo.png`, `/images/propuestas/real/libbera-psicologia/equipo.webp`, `/images/propuestas/real/libbera-psicologia/doc-ayrton.webp`, `/images/propuestas/real/libbera-psicologia/doc-andrea.webp`, `/images/propuestas/real/libbera-psicologia/doc-claudia.webp`, `/images/propuestas/real/libbera-psicologia/doc-erick.webp`
 
 ## Borrador de correo comercial
 

@@ -7,7 +7,7 @@
 - **Dirección / cobertura:** Jr. Joaquín Bernal, Breña · RUC 20550009057
 - **Horario / atención:** Lun–Vie 08:00–18:00 · Sáb 08:00–14:00
 - **Muestra funcional en vivo:** https://portafolio-alexander-theta.vercel.app/propuestas/imprenta-peruana
-- **Estado de prospección:** Propuesta diseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
+- **Estado de prospección:** Propuesta rediseñada y publicada · Pendiente de envío por correo (reenvío de respuestas interesadas → `dokicg15@gmail.com`)
 
 ## Resumen del negocio
 Operador gráfico industrial en Breña (Jagasher) con líneas offset, ingeniería de empaques, etiquetas en rollo y producción digital para empresas.
@@ -25,16 +25,21 @@ Operador gráfico industrial en Breña (Jagasher) con líneas offset, ingenierí
 2. **Oportunidad de mostrar capacidad técnica:** Sus líneas industriales (offset, empaques y etiquetas en rollo) ganarían mucha fuerza con una retícula técnica moderna orientada a jefaturas de compras.
 
 ## Dirección de diseño propuesta
-- **Referencia:** Swiss Industrial Brutalist (inspirado en Rider Lab + Vertical)
-- **Justificación:** Una planta gráfica B2B luce más competente cuando parece un catálogo técnico impreso: tipografía grotesca nítida, acento cian/ámbar de registro y líneas de corte precisas.
-- **Funcionalidad interactiva incluida:** Cotizador B2B de tirajes según línea (empaques, offset, etiquetas en rollo, digital exprés), cantidad de unidades y tipo de acabado.
+- **Referencia:** Estudio Gráfico CMYK Industrial (DONÜTS + Digital China)
+- **Justificación:** Plantea la planta de Breña como un taller de ingeniería de color: tinta clave #0B1220, papel bond #F4F5F7 y planchas sólidas CMYK con video en bucle y marcas de registro en movimiento.
+- **Funcionalidad interactiva incluida:** Explorador interactivo de registro CMYK por planchas/papel y cotizador B2B de tirajes (100 a 25,000 unidades) con acabados y envío.
 - **Tipografías:** Display `Space Grotesk` · Cuerpo `DM Sans` · Mono `JetBrains Mono`
 
 ### Paleta
-- Papel Bond: `#F2F1EC`
-- Tinta Key: `#141414`
-- Naranja Registro: `#D65028`
-- Acero Offset: `#4D5A66`
+- Tinta Key: `#0B1220`
+- Cian Prensa: `#00A8E8`
+- Magenta ISO: `#E6007E`
+- Amarillo Proceso: `#FFD500`
+
+### Recursos reales y video integrados
+- **Video en portada:** `/videos/propuesta-imprenta.mp4` (loop H.264 960×540)
+- **Animación principal:** Lienzo industrial de marcas de registro CMYK a 60fps
+- **Imagen de estudio:** `/images/propuestas/imprenta-peruana.webp`
 
 ## Borrador de correo comercial
 
