@@ -75,11 +75,11 @@ export const PROSPECTS: ProspectItem[] = [
     ],
     summary:
       "Clínica odontológica en el corazón de Lince con un catálogo amplio que cubre desde prevención y odontopediatría hasta rehabilitación oral e implantes.",
-    designReference: "Estética Clínica Editorial (inspirada en Dentive)",
+    designReference: "Clínica Cobalt & Cyan en Video (VOUS Church + Moon UltraLight)",
     designRationale:
-      "Una clínica dental genera confianza desde la calma, el orden y la luz. Se reemplazó la sobrecarga informativa por tonos hueso, piedra cálida y azul clínico profundo, con lectura inmediata de especialidades.",
+      "Rescata la identidad real de Climedent (azul cobalto #0164B3, cian #1DC1DD y su logotipo oficial), combinando video en portada, selector visual de especialidades con fotografías clínicas reales y un lienzo interactivo que ordena las 12 áreas de atención.",
     interactiveFeature:
-      "Triaje y reserva guiada por especialidad (Estética, Rehabilitación, Prevención, Infantil u Ortodoncia) con resumen instantáneo de cita para Lince.",
+      "Selector visual de 5 áreas con fotografía real, buscador de 12 tratamientos y reserva guiada por especialidad con código de cita para Lince.",
     findings: [
       {
         title: "Correo genérico en la cabecera",
@@ -93,10 +93,10 @@ export const PROSPECTS: ProspectItem[] = [
       },
     ],
     palette: [
-      { name: "Marfil Clínico", hex: "#F7F5F0" },
-      { name: "Pizarra Naval", hex: "#1B2A38" },
-      { name: "Arena Piedra", hex: "#DDD4C6" },
-      { name: "Salvia Suave", hex: "#5C736C" },
+      { name: "Cobalto Climedent", hex: "#0164B3" },
+      { name: "Cian Clínico", hex: "#1DC1DD" },
+      { name: "Azul Naval", hex: "#062B52" },
+      { name: "Niebla Clara", hex: "#F4F7FA" },
     ],
     fonts: {
       display: "Instrument Serif",
@@ -150,11 +150,11 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
     ],
     summary:
       "Estudio contable en Jesús María enfocado en orden tributario, gestión de planillas, formalización y reconstrucción contable para empresas y profesionales.",
-    designReference: "Editorial Financiero Sobrio (inspirado en Vértice)",
+    designReference: "Fintech Editorial con Video Real (Ready + Slite)",
     designRationale:
-      "Para un estudio contable la claridad tipográfica comunica rigor. Se eligió papel crema, tinta grafito y acento verde oliva oscuro con una retícula limpia tipo informe anual.",
+      "Construida con el verde agua (#14AB9E) y cobalto corporativo (#083480) reales del estudio, su video animado oficial, fotografía de Jhonny, sus 5 logotipos de clientes y planes Mype a precio fijo (S/ 150, S/ 200, S/ 350).",
     interactiveFeature:
-      "Estimador orientativo por régimen tributario (NRUS, RER, MYPE Tributario, General) y número de trabajadores en planilla.",
+      "Marquesina de clientes reales, comparador Mensual/Anual de planes Mype y estimador orientativo por régimen tributario y planilla.",
     findings: [
       {
         title: "Mensaje de error HTML visible en la web",
@@ -168,10 +168,10 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
       },
     ],
     palette: [
-      { name: "Papel Archivo", hex: "#F6F3EC" },
-      { name: "Tinta Carbón", hex: "#1A1B1A" },
-      { name: "Oliva Reserva", hex: "#2F4538" },
-      { name: "Latón Mate", hex: "#9E7C47" },
+      { name: "Cobalto Jibaja", hex: "#083480" },
+      { name: "Turquesa Menta", hex: "#14AB9E" },
+      { name: "Cielo Técnico", hex: "#F4F9FD" },
+      { name: "Azul Ejecutivo", hex: "#2E5AA6" },
     ],
     fonts: {
       display: "Cormorant Garamond",
@@ -225,11 +225,11 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
     ],
     summary:
       "Firma contable de Pueblo Libre especializada en outsourcing contable, gestión de planillas, declaraciones y regularización para pymes peruanas.",
-    designReference: "Despacho Patrimonial (inspirado en Ebanistería + Editorial Suizo)",
+    designReference: "Despacho Burdeos & Índigo (Monograph + SVZ Design)",
     designRationale:
-      "Madera nogal, marfil cálido y tipografía serif clásica reemplazan la plantilla Divi recargada, transmitiendo trayectoria, precisión y cercanía ejecutiva.",
+      "Adopta la identidad oficial del estudio (burdeos #5F2A35, índigo #3B2997, escudo real y fotografía del equipo) junto a sus 8 logotipos de clientes reales y corrige la errata del título HTML original.",
     interactiveFeature:
-      "Calculadora de alcance de outsourcing contable y planillas según volumen de comprobantes mensuales y cantidad de colaboradores.",
+      "Muro cinético de 8 clientes corporativos, acordeón de áreas de práctica y calculadora interactiva de alcance contable y planillas.",
     findings: [
       {
         title: "Error ortográfico literal en el título HTML",
@@ -243,10 +243,10 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
       },
     ],
     palette: [
-      { name: "Crema Lino", hex: "#F4EFE6" },
-      { name: "Nogal Profundo", hex: "#33251B" },
-      { name: "Cuero Tostado", hex: "#8F5A38" },
-      { name: "Grafito Suave", hex: "#5A554E" },
+      { name: "Burdeos Polo", hex: "#5F2A35" },
+      { name: "Índigo Ejecutivo", hex: "#3B2997" },
+      { name: "Alabastro", hex: "#F8F6F6" },
+      { name: "Carbón Pizarra", hex: "#1E1819" },
     ],
     fonts: {
       display: "Playfair Display",
@@ -296,11 +296,11 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
     ],
     summary:
       "Centro psicológico especializado en San Borja con atención presencial y virtual todos los días del año, abordando ansiedad, DBT, alimentación y adicciones.",
-    designReference: "Bienestar Botánico Calmado (inspirado en Alore)",
+    designReference: "Bienestar Sereno en Ondas Vivas (Slite + Superlist)",
     designRationale:
-      "Quien busca ayuda psicológica necesita silencio visual y contención. Salvia apagada, lino cálido y espacio en blanco generoso reducen la fricción emocional antes de dar el primer paso.",
+      "Integra la paleta real de Libbera (azul profundo #23264A, turquesa #0E83A4/#57BFDC, bígaro #5A5CA6 y verde lima #B8D25A), un lienzo de respiración a 60fps, su logotipo oficial, foto grupal y retratos de 4 psicólogos reales.",
     interactiveFeature:
-      "Selector confidencial de modalidad (presencial San Borja / virtual / evaluación sede Mala) y área clínica para orientar la primera consulta.",
+      "Conmutador de modalidad (San Borja / Virtual / Sede Mala), matriz de 8 programas y asistente confidencial de orientación en 3 pasos.",
     findings: [
       {
         title: "Menú excesivamente denso",
@@ -314,10 +314,10 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
       },
     ],
     palette: [
-      { name: "Lino Sereno", hex: "#F5F3EE" },
-      { name: "Salvia Calma", hex: "#5A6E5E" },
-      { name: "Arcilla Suave", hex: "#B88E78" },
-      { name: "Tierra Oscura", hex: "#2A2E2A" },
+      { name: "Azul Calma", hex: "#23264A" },
+      { name: "Turquesa Vida", hex: "#57BFDC" },
+      { name: "Bígaro Suave", hex: "#5A5CA6" },
+      { name: "Lima Hoja", hex: "#B8D25A" },
     ],
     fonts: {
       display: "Fraunces",
@@ -368,11 +368,11 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
     ],
     summary:
       "Operador gráfico industrial en Breña (Jagasher) con líneas offset, ingeniería de empaques, etiquetas en rollo y producción digital para empresas.",
-    designReference: "Swiss Industrial Brutalist (inspirado en Rider Lab + Vertical)",
+    designReference: "Estudio Gráfico CMYK Industrial (DONÜTS + Digital China)",
     designRationale:
-      "Una planta gráfica B2B luce más competente cuando parece un catálogo técnico impreso: tipografía grotesca nítida, acento cian/ámbar de registro y líneas de corte precisas.",
+      "Plantea la planta de Breña como un taller de ingeniería de color: tinta clave #0B1220, papel bond #F4F5F7 y planchas sólidas CMYK con video en bucle y marcas de registro en movimiento.",
     interactiveFeature:
-      "Cotizador B2B de tirajes según línea (empaques, offset, etiquetas en rollo, digital exprés), cantidad de unidades y tipo de acabado.",
+      "Explorador interactivo de registro CMYK por planchas/papel y cotizador B2B de tirajes (100 a 25,000 unidades) con acabados y envío.",
     findings: [
       {
         title: "Sin pre-cotizador B2B en la landing",
@@ -386,10 +386,10 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
       },
     ],
     palette: [
-      { name: "Papel Bond", hex: "#F2F1EC" },
-      { name: "Tinta Key", hex: "#141414" },
-      { name: "Naranja Registro", hex: "#D65028" },
-      { name: "Acero Offset", hex: "#4D5A66" },
+      { name: "Tinta Key", hex: "#0B1220" },
+      { name: "Cian Prensa", hex: "#00A8E8" },
+      { name: "Magenta ISO", hex: "#E6007E" },
+      { name: "Amarillo Proceso", hex: "#FFD500" },
     ],
     fonts: {
       display: "Space Grotesk",
@@ -439,11 +439,11 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
     ],
     summary:
       "Centro especializado en oftalmología veterinaria en Magdalena del Mar enfocado en diagnóstico preciso y cuidado ocular para perros y gatos.",
-    designReference: "Diagnóstico Veterinario Sereno (inspirado en Ocuvet)",
+    designReference: "Óptica Oscura de Precisión (Moon UltraLight + Wayside)",
     designRationale:
-      "Inspirado en un atlas médico contemporáneo: fondo arena pálida, verde bosque clínico y tipografía nítida que transmite precisión médica sin perder calidez hacia las familias.",
+      "Recupera la identidad real de Ophthalmo Pet (lima #B7C72C, magenta #C55292, carbón óptico #1F1F1F y su logotipo de ojo), sumando video macro y retícula animada de lámpara de hendidura a 60fps.",
     interactiveFeature:
-      "Triaje visual rápido de urgencia ocular para tutores (especie + síntoma principal → nivel de prioridad y recomendación de cita).",
+      "Riel de lentes diagnósticos, comparador Perros/Gatos y triaje visual de urgencia ocular con pasos previos a la consulta.",
     findings: [
       {
         title: "Entidades HTML sin decodificar",
@@ -457,10 +457,10 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
       },
     ],
     palette: [
-      { name: "Crema Atlas", hex: "#F5F2EB" },
-      { name: "Verde Óptica", hex: "#213832" },
-      { name: "Ámbar Iris", hex: "#B07D3E" },
-      { name: "Gris Clínica", hex: "#5C6460" },
+      { name: "Carbón Óptico", hex: "#1F1F1F" },
+      { name: "Lima Ophthalmo", hex: "#B7C72C" },
+      { name: "Magenta Alerta", hex: "#C55292" },
+      { name: "Cian Iris", hex: "#68CCD1" },
     ],
     fonts: {
       display: "Newsreader",
@@ -513,11 +513,11 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
     ],
     summary:
       "Taller automotriz integral en Barrio Médico (Surquillo) con servicios de motor, mantenimiento, caja de cambios, aire acondicionado, planchado y flotas.",
-    designReference: "Taller Técnico Oscuro (inspirado en Rider Lab + Cirujanos)",
+    designReference: "Taller Naval & Ámbar Multimarca (SVZ Design + Superlist)",
     designRationale:
-      "Carbón mate, acero satinado y señalización ámbar de taller industrial proyectan orden mecánico, honestidad en presupuestos y capacidad para atender flotas.",
+      "Mantiene los colores oficiales de RST Automotriz (azul naval #072257, ámbar #D9A300 y logotipo hexagonal real) junto al collage real de marcas europeas y asiáticas, eliminando las barras duplicadas de la web actual.",
     interactiveFeature:
-      "Estimador de orden de servicio y atención para flotas según tipo de cliente (particular o empresa), sistema del vehículo y cantidad de unidades.",
+      "Conmutador hero Particular ↔ Flotas, selector de 8 sistemas mecánicos y orden de trabajo interactiva RST-XXXX para 1–25 unidades.",
     findings: [
       {
         title: "Título SEO genérico",
@@ -531,10 +531,10 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
       },
     ],
     palette: [
-      { name: "Asfalto Taller", hex: "#151618" },
-      { name: "Acero Claro", hex: "#E8E7E2" },
-      { name: "Rojo Señal", hex: "#C23B2B" },
-      { name: "Grafito Bahía", hex: "#2A2C30" },
+      { name: "Azul RST", hex: "#072257" },
+      { name: "Ámbar Bahía", hex: "#D9A300" },
+      { name: "Acero Claro", hex: "#F2F4F8" },
+      { name: "Verde WhatsApp", hex: "#25D366" },
     ],
     fonts: {
       display: "Space Grotesk",
@@ -583,11 +583,11 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
     ],
     summary:
       "Estudio jurídico en Urb. Neptuno (Santiago de Surco) orientado a asesoría legal integral, confidencialidad y acompañamiento multidisciplinario.",
-    designReference: "Monografía Editorial Jurídica (inspirada en Vértice + Squarespace)",
+    designReference: "Monografía Legal Soberana (Michael Kors + Hsu McCullough)",
     designRationale:
-      "Travertino pálido, carbón profundo y serif editorial de gran formato crean una presencia serena y distinguida digna de un despacho jurídico en Surco.",
+      "Integra la identidad real de Estudio Caillaux (marino soberano #0B2E4E, cobalto #2C76BB, obsidiana #0A0E14, emblema oficial y los 4 retratos reales del equipo legal) con navegación en mayúsculas uniformes.",
     interactiveFeature:
-      "Generador confidencial de resumen de consulta legal (tipo de cliente, área de interés y urgencia) listo para coordinar primera reunión.",
+      "Monografía interactiva del equipo con cajón biográfico, índice de 4 áreas legales, artículos con visor modal y dossier privado CAX-XXXX.",
     findings: [
       {
         title: "Título HTML sin optimizar",
@@ -601,10 +601,10 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
       },
     ],
     palette: [
-      { name: "Travertino", hex: "#F2EFE9" },
-      { name: "Obsidiana", hex: "#141413" },
-      { name: "Bronce Opaco", hex: "#8B7355" },
-      { name: "Piedra Humo", hex: "#6B6760" },
+      { name: "Marino Soberano", hex: "#0B2E4E" },
+      { name: "Cobalto Judicial", hex: "#2C76BB" },
+      { name: "Obsidiana", hex: "#0A0E14" },
+      { name: "Esmeralda Regla", hex: "#1DB844" },
     ],
     fonts: {
       display: "Instrument Serif",
@@ -653,11 +653,11 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
     ],
     summary:
       "Operador corporativo en La Molina especializado en seguridad privada, limpieza profesional, saneamiento ambiental y gestión de personal para sedes empresariales.",
-    designReference: "Corporativo Arquitectónico (inspirado en Swiss Grid)",
+    designReference: "Centro de Operaciones & Radar (Digital China + Ready)",
     designRationale:
-      "Retícula modular limpia, concreto arquitectónico, azul petróleo corporativo y datos en monoespaciada que responden a lo que busca un gerente de administración o compras.",
+      "Respeta la identidad oficial de GPS Group (azul medianoche #082032, emblema dorado #C9B26B y acento rojo #CA2017) e integra sus 8 logotipos institucionales reales sobre un radar táctico de Lima a 60fps.",
     interactiveFeature:
-      "Calculadora de cobertura corporativa según líneas de servicio (seguridad, limpieza, saneamiento, personal), cantidad de sedes y turnos.",
+      "Radar operativo interactivo de Lima, muro de 8 clientes corporativos, 4 pestañas de comando y calculadora de cobertura GPS-XXXX.",
     findings: [
       {
         title: "Presentación WordPress tradicional",
@@ -671,10 +671,10 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
       },
     ],
     palette: [
-      { name: "Concreto Claro", hex: "#F0F1EF" },
-      { name: "Azul Petróleo", hex: "#14262E" },
-      { name: "Verde Operativo", hex: "#3B6659" },
-      { name: "Gris Plano", hex: "#5A6266" },
+      { name: "Medianoche GPS", hex: "#082032" },
+      { name: "Oro Emblema", hex: "#C9B26B" },
+      { name: "Rojo Señal", hex: "#CA2017" },
+      { name: "Acero Limpio", hex: "#F3F5F8" },
     ],
     fonts: {
       display: "Space Grotesk",
@@ -724,11 +724,11 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
     ],
     summary:
       "Lavandería boutique con lavado al seco, cuidado de prendas delicadas y servicio de recojo y entrega a domicilio con cobertura en San Miguel.",
-    designReference: "Atelier Textil Minimalista (inspirado en Altamar Ceramics)",
+    designReference: "Couture Noir & Oro (Michael Kors + April Ford)",
     designRationale:
-      "Blanco algodón, lino pálido, tinta azul noche y tipografía delicada que evocan prendas recién planchadas en vez de una plantilla pesada de Wix.",
+      "Preserva el negro terciopelo (#0B0B0D) y dorado sastre (#FFCB5D) de la marca junto a sus fotografías reales de alta costura y tienda en Jesús María, reemplazando Wix por velocidad y editorialidad.",
     interactiveFeature:
-      "Estimador de recojo a domicilio por prendas y edredones en San Miguel con cálculo referencial de subtotal y franja horaria.",
+      "Atelier interactivo de 6 especialidades con carga directa al estimador, 9 contadores de prendas, barra de recojo gratis y código CLP-XXXX.",
     findings: [
       {
         title: "Construida en Wix con carga pesada",
@@ -742,10 +742,10 @@ Instagram: https://www.instagram.com/alexander_19lk/`,
       },
     ],
     palette: [
-      { name: "Algodón Puro", hex: "#F8F7F4" },
-      { name: "Azul Sastre", hex: "#1E293B" },
-      { name: "Arena Lino", hex: "#DFD7CA" },
-      { name: "Latón Percha", hex: "#9E845E" },
+      { name: "Negro Terciopelo", hex: "#0B0B0D" },
+      { name: "Oro Couture", hex: "#FFCB5D" },
+      { name: "Verde Atelier", hex: "#018885" },
+      { name: "Seda Marfil", hex: "#F9F8F5" },
     ],
     fonts: {
       display: "Cormorant Garamond",

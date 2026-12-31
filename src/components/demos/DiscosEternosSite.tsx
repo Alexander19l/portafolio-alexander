@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
   ArrowDown,
   Calendar,
@@ -12,6 +13,7 @@ import {
   MapPin,
   Menu,
   Minus,
+  Moon,
   PackageCheck,
   Pause,
   Phone,
@@ -22,6 +24,7 @@ import {
   SkipBack,
   SkipForward,
   SlidersHorizontal,
+  Sun,
   Trash2,
   Volume2,
   VolumeX,
@@ -37,6 +40,7 @@ type GenreCategory =
 type GenreFilter = 'Todos' | GenreCategory;
 type DeliveryOptionId = 'barranco' | 'lima' | 'provincias';
 type AudioMode = 'idle' | 'active' | 'silent';
+type ThemeMode = 'kraft' | 'vinyl';
 type SleeveConditionId = 'm' | 'nm' | 'vg_plus' | 'vg';
 type DiscConditionId = 'nm' | 'vg_plus' | 'vg' | 'g';
 type AppraisalGenreId = 'rock70' | 'postpunk80' | 'tropical' | 'otros';
@@ -140,12 +144,60 @@ interface WindowWithWebAudio extends Window {
 interface SynthEngine {
   ctx: AudioContext;
   masterGain: GainNode;
+  analyser: AnalyserNode | null;
   filter: BiquadFilterNode;
   crackleSource: AudioBufferSourceNode | null;
   crackleGain: GainNode | null;
   stepTimer: number | null;
   stepIndex: number;
 }
+
+const DE_EASE = [0.22, 1, 0.36, 1] as const;
+
+const THEME_VARS: Record<ThemeMode, React.CSSProperties> = {
+  kraft: {
+    '--de-bg': '#ECE7DC',
+    '--de-surface': '#F7F4EE',
+    '--de-ink': '#111111',
+    '--de-muted': '#524E48',
+    '--de-border': '#CBC4B6',
+    '--de-rule': '#111111',
+    '--de-band': '#111111',
+    '--de-band-ink': '#ECE7DC',
+    '--de-band-strong': '#F7F4EE',
+    '--de-band-muted': '#CBC4B6',
+    '--de-selected-bg': '#111111',
+    '--de-selected-ink': '#F7F4EE',
+    '--de-selected-muted': '#CBC4B6',
+    '--de-platter-ring': '#CBC4B6',
+    '--de-disc': '#111111',
+    '--de-disc-border': '#111111',
+    '--de-disc-rim': 'rgba(247, 244, 238, 0.25)',
+    '--de-disc-groove': 'rgba(203, 196, 182, 0.18)',
+    '--de-backdrop': 'rgba(17, 17, 17, 0.72)',
+  } as React.CSSProperties,
+  vinyl: {
+    '--de-bg': '#111111',
+    '--de-surface': '#1A1A1D',
+    '--de-ink': '#F4EFE6',
+    '--de-muted': '#B5AFA4',
+    '--de-border': '#323238',
+    '--de-rule': '#4E4E56',
+    '--de-band': '#09090B',
+    '--de-band-ink': '#EAE4D8',
+    '--de-band-strong': '#F4EFE6',
+    '--de-band-muted': '#A8A298',
+    '--de-selected-bg': '#F4EFE6',
+    '--de-selected-ink': '#111111',
+    '--de-selected-muted': '#4A463F',
+    '--de-platter-ring': '#26262B',
+    '--de-disc': '#0B0B0D',
+    '--de-disc-border': '#383840',
+    '--de-disc-rim': 'rgba(244, 239, 230, 0.3)',
+    '--de-disc-groove': 'rgba(244, 239, 230, 0.14)',
+    '--de-backdrop': 'rgba(0, 0, 0, 0.78)',
+  } as React.CSSProperties,
+};
 
 const FONT_DISPLAY: React.CSSProperties = {
   fontFamily: 'var(--font-archivo), sans-serif',
@@ -1233,8 +1285,449 @@ function SleeveArtwork({
   }
 }
 
+interface AnalogSoundwaveCanvasProps {
+  analyserRef: React.RefObject<AnalyserNode | null>;
+  isPlaying: boolean;
+  isMuted: boolean;
+  volume: number;
+  bpm: number;
+  synthStyle: DemoTrack['synthStyle'];
+  trackKey: string;
+  mode: ThemeMode;
+  variant: 'hero' | 'booth';
+}
+
+function AnalogSoundwaveCanvas({
+  analyserRef,
+  isPlaying,
+  isMuted,
+  volume,
+  bpm,
+  synthStyle,
+  trackKey,
+  mode,
+  variant,
+}: AnalogSoundwaveCanvasProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stateRef = useRef({ isPlaying, isMuted, volume, bpm, synthStyle, mode });
+
+  useEffect(() => {
+    stateRef.current = { isPlaying, isMuted, volume, bpm, synthStyle, mode };
+  }, [bpm, isMuted, isPlaying, mode, synthStyle, volume]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    const canvas = canvasRef.current;
+    if (!container || !canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const motionQuery =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+    let reducedMotion = motionQuery?.matches ?? false;
+    let width = Math.max(1, container.clientWidth);
+    let height = Math.max(1, container.clientHeight);
+    let rafId: number | null = null;
+    let timeData: Uint8Array<ArrayBuffer> | null = null;
+    let freqData: Uint8Array<ArrayBuffer> | null = null;
+    let phase = 0;
+    let lastTimestamp = performance.now();
+
+    const resize = () => {
+      const nextWidth = Math.max(1, Math.floor(container.clientWidth));
+      const nextHeight = Math.max(1, Math.floor(container.clientHeight));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = nextWidth;
+      height = nextHeight;
+      canvas.width = Math.round(nextWidth * dpr);
+      canvas.height = Math.round(nextHeight * dpr);
+      canvas.style.width = `${nextWidth}px`;
+      canvas.style.height = `${nextHeight}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const draw = (currentPhase: number) => {
+      const snap = stateRef.current;
+      const isDark = snap.mode === 'vinyl';
+      const midY = height / 2;
+      const maxAmp = height * (variant === 'booth' ? 0.37 : 0.36);
+
+      const gridStroke = isDark
+        ? 'rgba(244, 239, 230, 0.08)'
+        : 'rgba(17, 17, 17, 0.09)';
+      const midStroke = isDark
+        ? 'rgba(244, 239, 230, 0.22)'
+        : 'rgba(17, 17, 17, 0.24)';
+      const secondaryStroke = isDark
+        ? 'rgba(244, 239, 230, 0.40)'
+        : 'rgba(17, 17, 17, 0.34)';
+      const tertiaryStroke = isDark
+        ? 'rgba(181, 175, 164, 0.24)'
+        : 'rgba(82, 78, 72, 0.26)';
+      const barStroke = isDark
+        ? 'rgba(244, 239, 230, 0.16)'
+        : 'rgba(17, 17, 17, 0.15)';
+      const accent = '#D94E1F';
+      const accentUnder = isDark
+        ? 'rgba(217, 78, 31, 0.28)'
+        : 'rgba(217, 78, 31, 0.20)';
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Subtle analog graticule lines
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = midStroke;
+      ctx.beginPath();
+      ctx.moveTo(0, midY);
+      ctx.lineTo(width, midY);
+      ctx.stroke();
+
+      if (variant === 'booth') {
+        ctx.save();
+        ctx.setLineDash([3, 5]);
+        ctx.strokeStyle = gridStroke;
+        ctx.beginPath();
+        ctx.moveTo(0, height * 0.24);
+        ctx.lineTo(width, height * 0.24);
+        ctx.moveTo(0, height * 0.76);
+        ctx.lineTo(width, height * 0.76);
+        ctx.stroke();
+        ctx.restore();
+
+        // Bottom ruler ticks
+        const rulerStep = Math.max(16, Math.round(width / 32));
+        ctx.strokeStyle = gridStroke;
+        ctx.beginPath();
+        for (let x = rulerStep; x < width; x += rulerStep) {
+          const tall = (x / rulerStep) % 4 === 0 ? 6 : 3;
+          ctx.moveTo(x, height - tall);
+          ctx.lineTo(x, height);
+        }
+        ctx.stroke();
+      }
+
+      // Safely read Web Audio AnalyserNode when available
+      const analyser = analyserRef.current;
+      let hasLiveAudio = false;
+      let liveRms = 0;
+
+      if (analyser && snap.isPlaying) {
+        try {
+          if (!timeData || timeData.length !== analyser.fftSize) {
+            timeData = new Uint8Array(new ArrayBuffer(analyser.fftSize));
+          }
+          if (!freqData || freqData.length !== analyser.frequencyBinCount) {
+            freqData = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+          }
+          analyser.getByteTimeDomainData(timeData);
+          analyser.getByteFrequencyData(freqData);
+          let sumSq = 0;
+          for (let i = 0; i < timeData.length; i += 1) {
+            const dev = (timeData[i] - 128) / 128;
+            sumSq += dev * dev;
+          }
+          liveRms = Math.sqrt(sumSq / timeData.length);
+          hasLiveAudio = liveRms > 0.004;
+        } catch {
+          hasLiveAudio = false;
+        }
+      }
+
+      const beatRate = snap.bpm / 60;
+      const beatPulse = snap.isPlaying
+        ? 0.72 + 0.28 * Math.pow(0.5 + 0.5 * Math.sin(currentPhase * beatRate * 2.1), 3)
+        : 1;
+      const effectiveGain = snap.isPlaying
+        ? snap.isMuted
+          ? 0.22
+          : Math.max(0.36, snap.volume * 0.95) * beatPulse
+        : 0.14;
+
+      const styleParams =
+        snap.synthStyle === 'fuzz'
+          ? { f1: 2.3, f2: 5.9, f3: 9.7, clip: 1.75 }
+          : snap.synthStyle === 'postpunk'
+            ? { f1: 3.1, f2: 6.8, f3: 12.1, clip: 1.32 }
+            : snap.synthStyle === 'synth87'
+              ? { f1: 2.7, f2: 4.1, f3: 8.2, clip: 1.05 }
+              : { f1: 1.9, f2: 3.8, f3: 6.1, clip: 1.12 };
+
+      // Vertical groove ticks driven by spectrum or harmonic envelope
+      const tickCount = variant === 'booth' ? 52 : 28;
+      for (let i = 0; i < tickCount; i += 1) {
+        const t = i / Math.max(1, tickCount - 1);
+        const x = t * width;
+        const winEnv = Math.sin(t * Math.PI);
+        let energy = 0;
+
+        if (hasLiveAudio && freqData) {
+          const binIdx = Math.min(
+            freqData.length - 1,
+            Math.floor(t * freqData.length * 0.65),
+          );
+          energy = (freqData[binIdx] / 255) * (snap.isMuted ? 0.25 : 1);
+        } else if (snap.isPlaying) {
+          energy =
+            Math.abs(
+              Math.sin(t * Math.PI * styleParams.f2 + currentPhase * 2.4) * 0.65 +
+                Math.cos(t * Math.PI * styleParams.f3 - currentPhase * 1.7) * 0.35,
+            ) *
+            effectiveGain *
+            winEnv;
+        } else {
+          energy =
+            (0.08 + 0.05 * Math.sin(t * Math.PI * 5 + currentPhase * 0.55)) *
+            winEnv;
+        }
+
+        const tickH = Math.max(2, energy * maxAmp * 1.08);
+        ctx.strokeStyle =
+          snap.isPlaying && !snap.isMuted && energy > 0.52 ? accent : barStroke;
+        ctx.lineWidth = variant === 'booth' ? 1.5 : 1.25;
+        ctx.beginPath();
+        ctx.moveTo(x, midY - tickH);
+        ctx.lineTo(x, midY + tickH);
+        ctx.stroke();
+      }
+
+      const sampleAt = (t: number, harmonicShift: number, speedScale: number): number => {
+        const win = Math.pow(Math.sin(t * Math.PI), 0.78);
+        const synthRaw =
+          Math.sin(t * Math.PI * 2 * styleParams.f1 + currentPhase * speedScale + harmonicShift) *
+            0.56 +
+          Math.sin(
+            t * Math.PI * 2 * styleParams.f2 -
+              currentPhase * speedScale * 0.72 +
+              harmonicShift * 1.4,
+          ) *
+            0.29 +
+          Math.sin(
+            t * Math.PI * 2 * styleParams.f3 +
+              currentPhase * speedScale * 1.38 -
+              harmonicShift * 0.6,
+          ) *
+            0.15;
+
+        const shapedSynth =
+          snap.synthStyle === 'fuzz'
+            ? Math.tanh(synthRaw * styleParams.clip) / Math.tanh(styleParams.clip)
+            : synthRaw;
+
+        let sample = shapedSynth * effectiveGain;
+
+        if (hasLiveAudio && timeData && harmonicShift === 0) {
+          const tdIdx = Math.min(
+            timeData.length - 1,
+            Math.floor(t * (timeData.length - 1)),
+          );
+          const liveVal = ((timeData[tdIdx] - 128) / 128) * Math.min(1.6, 1 + liveRms * 1.4);
+          sample = liveVal * 0.58 + sample * 0.42;
+        }
+
+        return midY + Math.max(-1, Math.min(1, sample)) * maxAmp * win;
+      };
+
+      const stepPx = variant === 'booth' ? 2.5 : 3;
+
+      const strokeTrace = (
+        color: string,
+        lineWidth: number,
+        harmonicShift: number,
+        speedScale: number,
+      ) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += stepPx) {
+          const t = x / width;
+          const y = sampleAt(t, harmonicShift, speedScale);
+          if (x === 0) {
+            ctx.moveTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+      };
+
+      // Tertiary & secondary analog echo traces (ink / chalk)
+      strokeTrace(tertiaryStroke, 1, 2.05, 0.72);
+      strokeTrace(secondaryStroke, 1.15, 1.05, 1.08);
+
+      // Primary signal trace (#D94E1F signal orange + crisp subtle under-trace)
+      strokeTrace(accentUnder, variant === 'booth' ? 4.2 : 3.2, 0, 1.65);
+      strokeTrace(accent, variant === 'booth' ? 1.9 : 1.65, 0, 1.65);
+
+      // Moving stylus tracking dot in booth when playing
+      if (variant === 'booth') {
+        const needleT = snap.isPlaying
+          ? 0.14 + 0.72 * (0.5 + 0.5 * Math.sin(currentPhase * 0.24))
+          : 0.5;
+        const needleX = needleT * width;
+        const needleY = sampleAt(needleT, 0, 1.65);
+
+        ctx.strokeStyle = isDark
+          ? 'rgba(244, 239, 230, 0.22)'
+          : 'rgba(17, 17, 17, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(needleX, 0);
+        ctx.lineTo(needleX, height);
+        ctx.stroke();
+
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(needleX, needleY, snap.isPlaying ? 3.2 : 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTimestamp) / 1000));
+      lastTimestamp = now;
+      const snap = stateRef.current;
+      phase += dt * (snap.isPlaying ? 1.65 * (snap.bpm / 110) : 0.45);
+      draw(phase);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const startOrRender = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (reducedMotion) {
+        draw(0.85);
+      } else {
+        lastTimestamp = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    resize();
+    startOrRender();
+
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (reducedMotion) draw(0.85);
+    });
+    ro.observe(container);
+
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      reducedMotion = event.matches;
+      startOrRender();
+    };
+    motionQuery?.addEventListener('change', onMotionChange);
+
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      ro.disconnect();
+      motionQuery?.removeEventListener('change', onMotionChange);
+    };
+  }, [analyserRef, trackKey, variant]);
+
+  return (
+    <div
+      ref={containerRef}
+      className={
+        variant === 'booth'
+          ? 'relative h-[82px] w-full overflow-hidden sm:h-[96px]'
+          : 'relative h-10 w-full overflow-hidden'
+      }
+      aria-hidden="true"
+    >
+      <canvas ref={canvasRef} className="block h-full w-full" />
+    </div>
+  );
+}
+
+interface ThemeModeToggleProps {
+  mode: ThemeMode;
+  onChange: (next: ThemeMode) => void;
+  layoutId: string;
+  compactOnMobile?: boolean;
+  fullWidth?: boolean;
+}
+
+function ThemeModeToggle({
+  mode,
+  onChange,
+  layoutId,
+  compactOnMobile = false,
+  fullWidth = false,
+}: ThemeModeToggleProps) {
+  const options: readonly {
+    id: ThemeMode;
+    label: string;
+    shortLabel: string;
+    Icon: typeof Sun;
+  }[] = [
+    { id: 'kraft', label: 'Día Kraft', shortLabel: 'Día', Icon: Sun },
+    { id: 'vinyl', label: 'Noche Vinilo', shortLabel: 'Noche', Icon: Moon },
+  ];
+
+  return (
+    <div
+      role="group"
+      aria-label="Cambiar modo de iluminación"
+      className={`inline-flex items-center border border-[var(--de-rule)] bg-[var(--de-surface)] p-0.5 transition-colors duration-300 ${
+        fullWidth ? 'w-full' : 'shrink-0'
+      }`}
+      style={FONT_MONO}
+    >
+      {options.map(({ id, label, shortLabel, Icon }) => {
+        const active = mode === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={active}
+            aria-label={label}
+            onClick={() => onChange(id)}
+            className={`relative inline-flex cursor-pointer items-center justify-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#D94E1F] ${
+              fullWidth
+                ? 'flex-1 px-3 py-2'
+                : compactOnMobile
+                  ? 'h-7 w-7 sm:h-auto sm:w-auto sm:px-2.5 sm:py-1.5 xl:px-3'
+                  : 'px-2.5 py-1.5'
+            } ${active ? 'text-[var(--de-selected-ink)]' : 'text-[var(--de-muted)] hover:text-[var(--de-ink)]'}`}
+          >
+            {active && (
+              <motion.span
+                layoutId={layoutId}
+                transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                className="absolute inset-0 bg-[var(--de-selected-bg)]"
+                aria-hidden="true"
+              />
+            )}
+            <Icon className="relative z-10 h-3 w-3 shrink-0" aria-hidden="true" />
+            {compactOnMobile ? (
+              <>
+                <span className="relative z-10 hidden sm:inline xl:hidden">
+                  {shortLabel}
+                </span>
+                <span className="relative z-10 hidden whitespace-nowrap xl:inline">
+                  {label}
+                </span>
+              </>
+            ) : (
+              <span className="relative z-10 whitespace-nowrap">{label}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function DiscosEternosSite() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [themeMode, setThemeMode] = useState<ThemeMode>('kraft');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGenre, setSelectedGenre] = useState<GenreFilter>('Todos');
 
@@ -1268,6 +1761,7 @@ export function DiscosEternosSite() {
   const [openFaqId, setOpenFaqId] = useState<string | null>('faq-1');
 
   const synthRef = useRef<SynthEngine | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
   const noiseBufferRef = useRef<AudioBuffer | null>(null);
   const activeTrackRef = useRef<DemoTrack>(DEMO_TRACKS[0]);
   const addedTimerRef = useRef<number | null>(null);
@@ -1313,6 +1807,7 @@ export function DiscosEternosSite() {
       // Ignore close errors
     }
     synthRef.current = null;
+    analyserRef.current = null;
     noiseBufferRef.current = null;
   }, []);
 
@@ -1344,7 +1839,19 @@ export function DiscosEternosSite() {
 
       filter.connect(shaper);
       shaper.connect(masterGain);
-      masterGain.connect(ctx.destination);
+
+      let analyser: AnalyserNode | null = null;
+      try {
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.78;
+        masterGain.connect(analyser);
+        analyser.connect(ctx.destination);
+      } catch {
+        analyser = null;
+        masterGain.connect(ctx.destination);
+      }
+      analyserRef.current = analyser;
 
       let crackleSource: AudioBufferSourceNode | null = null;
       let crackleGain: GainNode | null = null;
@@ -1375,6 +1882,7 @@ export function DiscosEternosSite() {
       const engine: SynthEngine = {
         ctx,
         masterGain,
+        analyser,
         filter,
         crackleSource,
         crackleGain,
@@ -1739,153 +2247,183 @@ export function DiscosEternosSite() {
   };
 
   return (
-    <div
-      className="min-h-screen w-full overflow-x-clip bg-[#ECE7DC] text-[#111111] selection:bg-[#D94E1F] selection:text-[#111111]"
-      style={FONT_BODY}
-    >
-      {/* Top catalog strip */}
+    <MotionConfig reducedMotion="user">
       <div
-        className="border-b border-[#111111] bg-[#111111] text-[#ECE7DC]"
-        style={FONT_MONO}
+        data-mode={themeMode}
+        className="min-h-screen w-full overflow-x-clip bg-[var(--de-bg)] text-[var(--de-ink)] transition-colors duration-300 selection:bg-[#D94E1F] selection:text-[#111111]"
+        style={{ ...FONT_BODY, ...THEME_VARS[themeMode] }}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 text-[10px] tracking-[0.14em] uppercase sm:px-6 lg:px-8">
-          <span className="truncate">
-            SELLO INDEPENDIENTE · DE-001 A DE-008
-            <span className="hidden sm:inline"> · JR. DOMEYER 248, BARRANCO</span>
-          </span>
-          <span className="hidden shrink-0 text-[#D94E1F] sm:inline">
-            MIÉ A DOM · 12:00 – 20:00 H
-          </span>
-        </div>
-      </div>
-
-      {/* Flat sticky header */}
-      <header className="sticky top-0 z-30 border-b border-[#CBC4B6] bg-[#ECE7DC]">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <a
-            href="#inicio"
-            className="flex min-w-0 items-center gap-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E1F]"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#111111] bg-[#111111] text-[#D94E1F]">
-              <Disc3 className="h-5 w-5" aria-hidden="true" />
+        {/* Top catalog strip */}
+        <div
+          className="border-b border-[var(--de-rule)] bg-[var(--de-band)] text-[var(--de-band-ink)] transition-colors duration-300"
+          style={FONT_MONO}
+        >
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 text-[10px] tracking-[0.14em] uppercase sm:px-6 lg:px-8">
+            <span className="truncate">
+              SELLO INDEPENDIENTE · DE-001 A DE-008
+              <span className="hidden sm:inline"> · JR. DOMEYER 248, BARRANCO</span>
             </span>
-            <span className="min-w-0">
-              <span
-                className="block whitespace-nowrap text-[13px] font-black uppercase tracking-[0.03em] text-[#111111] sm:text-base sm:tracking-[0.04em]"
-                style={FONT_DISPLAY}
-              >
-                DISCOS ETERNOS
-              </span>
-              <span
-                className="block truncate text-[10px] uppercase tracking-[0.16em] text-[#524E48]"
-                style={FONT_MONO}
-              >
-                BARRANCO · LIMA
-              </span>
+            <span className="hidden shrink-0 text-[#D94E1F] sm:inline">
+              MIÉ A DOM · 12:00 – 20:00 H
             </span>
-          </a>
-
-          <nav
-            aria-label="Navegación principal"
-            className="hidden items-center gap-6 lg:flex"
-            style={FONT_MONO}
-          >
-            {NAV_LINKS.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="text-xs font-medium uppercase tracking-[0.12em] text-[#111111] transition-colors hover:text-[#D94E1F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D94E1F]"
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setCartOpen(true)}
-              aria-label={`Abrir batea de reserva, ${cartCount} ${cartCount === 1 ? 'disco' : 'discos'}`}
-              className="inline-flex cursor-pointer items-center gap-1.5 sm:gap-2 border border-[#111111] bg-[#D94E1F] px-2.5 sm:px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.08em] sm:tracking-[0.1em] text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#F7F4EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
-              style={FONT_MONO}
-            >
-              <ShoppingBag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="tabular-nums">
-                <span className="hidden sm:inline">Batea </span>({cartCount})
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-expanded={mobileMenuOpen}
-              aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-[#111111] bg-[#F7F4EE] text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#F7F4EE] lg:hidden"
-            >
-              {mobileMenuOpen ? (
-                <X className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Menu className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
           </div>
         </div>
 
-        {/* Mobile navigation drawer */}
-        {mobileMenuOpen && (
-          <div className="border-t border-[#111111] bg-[#F7F4EE] lg:hidden">
+        {/* Flat sticky header */}
+        <header className="sticky top-0 z-30 border-b border-[var(--de-border)] bg-[var(--de-bg)]/95 backdrop-blur-sm transition-colors duration-300">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6 lg:px-8">
+            <a
+              href="#inicio"
+              className="flex min-w-0 items-center gap-2 sm:gap-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E1F]"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--de-rule)] bg-[var(--de-band)] text-[#D94E1F] sm:h-9 sm:w-9">
+                <Disc3 className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span
+                  className="block whitespace-nowrap text-[12px] font-black uppercase tracking-[0.02em] text-[var(--de-ink)] min-[410px]:text-[13px] sm:text-base sm:tracking-[0.04em]"
+                  style={FONT_DISPLAY}
+                >
+                  DISCOS ETERNOS
+                </span>
+                <span
+                  className="block truncate text-[9px] uppercase tracking-[0.14em] text-[var(--de-muted)] sm:text-[10px] sm:tracking-[0.16em]"
+                  style={FONT_MONO}
+                >
+                  BARRANCO · LIMA
+                </span>
+              </span>
+            </a>
+
             <nav
-              aria-label="Menú móvil"
-              className="flex flex-col divide-y divide-[#CBC4B6] px-4 py-1"
+              aria-label="Navegación principal"
+              className="hidden items-center gap-4 lg:flex xl:gap-6"
               style={FONT_MONO}
             >
               {NAV_LINKS.map((item) => (
                 <a
                   key={item.href}
                   href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#111111] hover:text-[#D94E1F]"
+                  className="text-xs font-medium uppercase tracking-[0.1em] text-[var(--de-ink)] transition-colors hover:text-[#D94E1F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D94E1F] xl:tracking-[0.12em]"
                 >
-                  <span>
-                    <span className="mr-2 text-[#D94E1F]">{item.index}</span>
-                    {item.label}
-                  </span>
-                  <ArrowDown className="h-3.5 w-3.5 -rotate-90 text-[#524E48]" aria-hidden="true" />
+                  {item.label}
                 </a>
               ))}
             </nav>
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <ThemeModeToggle
+                mode={themeMode}
+                onChange={setThemeMode}
+                layoutId="de-header-theme-pill"
+                compactOnMobile
+              />
+
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                aria-label={`Abrir batea de reserva, ${cartCount} ${cartCount === 1 ? 'disco' : 'discos'}`}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 border border-[var(--de-rule)] bg-[#D94E1F] px-2 text-[11px] font-bold uppercase tracking-[0.06em] text-[#111111] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E1F] sm:h-auto sm:gap-2 sm:px-3.5 sm:py-2 sm:tracking-[0.1em]"
+                style={FONT_MONO}
+              >
+                <ShoppingBag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="tabular-nums">
+                  <span className="hidden sm:inline">Batea </span>({cartCount})
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-expanded={mobileMenuOpen}
+                aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-[var(--de-rule)] bg-[var(--de-surface)] text-[var(--de-ink)] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)] sm:h-9 sm:w-9 lg:hidden"
+              >
+                {mobileMenuOpen ? (
+                  <X className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Menu className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
-        )}
-      </header>
+
+          {/* Mobile navigation drawer */}
+          <AnimatePresence initial={false}>
+            {mobileMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.24, ease: DE_EASE }}
+                className="overflow-hidden border-t border-[var(--de-rule)] bg-[var(--de-surface)] lg:hidden"
+              >
+                <div className="border-b border-[var(--de-border)] px-4 py-3">
+                  <ThemeModeToggle
+                    mode={themeMode}
+                    onChange={setThemeMode}
+                    layoutId="de-drawer-theme-pill"
+                    fullWidth
+                  />
+                </div>
+                <nav
+                  aria-label="Menú móvil"
+                  className="flex flex-col divide-y divide-[var(--de-border)] px-4 py-1"
+                  style={FONT_MONO}
+                >
+                  {NAV_LINKS.map((item) => (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex items-center justify-between py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--de-ink)] hover:text-[#D94E1F]"
+                    >
+                      <span>
+                        <span className="mr-2 text-[#D94E1F]">{item.index}</span>
+                        {item.label}
+                      </span>
+                      <ArrowDown className="h-3.5 w-3.5 -rotate-90 text-[var(--de-muted)]" aria-hidden="true" />
+                    </a>
+                  ))}
+                </nav>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </header>
 
       <main>
         {/* 1. ANALOG RECORD-SLEEVE SPLIT HERO */}
         <section
           id="inicio"
-          className="border-b border-[#CBC4B6] bg-[#ECE7DC]"
+          className="border-b border-[var(--de-border)] bg-[var(--de-bg)] transition-colors duration-300"
         >
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
             <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
               {/* Left editorial sleeve copy */}
-              <div className="min-w-0 lg:col-span-7">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, ease: DE_EASE }}
+                className="min-w-0 lg:col-span-7"
+              >
                 <div
-                  className="mb-6 inline-flex flex-wrap items-center gap-2.5 border border-[#CBC4B6] bg-[#F7F4EE] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#111111]"
+                  className="mb-6 inline-flex flex-wrap items-center gap-2.5 border border-[var(--de-border)] bg-[var(--de-surface)] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--de-ink)] transition-colors duration-300"
                   style={FONT_MONO}
                 >
                   <span className="h-2 w-2 shrink-0 bg-[#D94E1F]" aria-hidden="true" />
                   <span>Archivo analógico · Barranco</span>
-                  <span className="text-[#CBC4B6]">|</span>
-                  <span className="text-[#524E48]">Prensados de 180g</span>
+                  <span className="text-[var(--de-border)]">|</span>
+                  <span className="text-[var(--de-muted)]">Prensados de 180g</span>
                 </div>
 
                 <h1
-                  className="text-[2.15rem] font-black leading-[1.05] tracking-[-0.015em] text-[#111111] sm:text-5xl lg:text-[3.45rem]"
+                  className="text-[2.15rem] font-black leading-[1.05] tracking-[-0.015em] text-[var(--de-ink)] sm:text-5xl lg:text-[3.45rem]"
                   style={FONT_DISPLAY}
                 >
                   Prensados de culto que no desaparecen en el algoritmo.
                 </h1>
 
-                <p className="mt-6 max-w-xl text-base leading-relaxed text-[#524E48] sm:text-lg">
+                <p className="mt-6 max-w-xl text-base leading-relaxed text-[var(--de-muted)] sm:text-lg">
                   Reediciones numeradas en 180 gramos de rock peruano,
                   psicodelia de los setenta y post-punk limeño de los ochenta.
                   Transferencia directa desde cinta maestra y venta en batea
@@ -1895,7 +2433,7 @@ export function DiscosEternosSite() {
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                   <a
                     href="#cabina"
-                    className="inline-flex items-center justify-center gap-2.5 border border-[#111111] bg-[#111111] px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-[#F7F4EE] transition-colors hover:border-[#111111] hover:bg-[#D94E1F] hover:text-[#111111] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+                    className="inline-flex items-center justify-center gap-2.5 border border-[var(--de-rule)] bg-[var(--de-selected-bg)] px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-[var(--de-selected-ink)] transition-colors hover:border-[var(--de-rule)] hover:bg-[#D94E1F] hover:text-[#111111] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E1F]"
                     style={FONT_MONO}
                   >
                     <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -1903,7 +2441,7 @@ export function DiscosEternosSite() {
                   </a>
                   <a
                     href="#batea"
-                    className="inline-flex items-center justify-center gap-2.5 border border-[#111111] bg-[#F7F4EE] px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#F7F4EE] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+                    className="inline-flex items-center justify-center gap-2.5 border border-[var(--de-rule)] bg-[var(--de-surface)] px-6 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-[var(--de-ink)] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D94E1F]"
                     style={FONT_MONO}
                   >
                     <span>Explorar batea</span>
@@ -1911,16 +2449,16 @@ export function DiscosEternosSite() {
                   </a>
                 </div>
 
-                {/* Compact live turntable readout strip */}
-                <div className="mt-10 border border-[#111111] bg-[#F7F4EE]">
+                {/* Compact live turntable readout strip + audio-reactive waveform */}
+                <div className="mt-10 border border-[var(--de-rule)] bg-[var(--de-surface)] transition-colors duration-300">
                   <div
-                    className="flex items-center justify-between gap-2 border-b border-[#CBC4B6] bg-[#111111] px-3.5 py-2 text-[10px] uppercase tracking-[0.14em] text-[#ECE7DC]"
+                    className="flex items-center justify-between gap-2 border-b border-[var(--de-border)] bg-[var(--de-band)] px-3.5 py-2 text-[10px] uppercase tracking-[0.14em] text-[var(--de-band-ink)]"
                     style={FONT_MONO}
                   >
                     <span className="flex items-center gap-2">
                       <span
-                        className={`h-2 w-2 shrink-0 ${
-                          isPlaying ? 'bg-[#D94E1F]' : 'bg-[#CBC4B6]'
+                        className={`h-2 w-2 shrink-0 transition-colors ${
+                          isPlaying ? 'bg-[#D94E1F]' : 'bg-[var(--de-band-muted)]'
                         }`}
                         aria-hidden="true"
                       />
@@ -1930,16 +2468,32 @@ export function DiscosEternosSite() {
                       {activeTrack.catalogCode} · 33⅓ RPM
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 divide-y divide-[#CBC4B6] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+
+                  {/* Mini Chiara Luzzana-inspired live groove oscilloscope */}
+                  <div className="border-b border-[var(--de-border)] bg-[var(--de-bg)] px-2 py-1 transition-colors duration-300">
+                    <AnalogSoundwaveCanvas
+                      analyserRef={analyserRef}
+                      isPlaying={isPlaying}
+                      isMuted={isMuted}
+                      volume={volume}
+                      bpm={activeTrack.bpm}
+                      synthStyle={activeTrack.synthStyle}
+                      trackKey={activeTrack.id}
+                      mode={themeMode}
+                      variant="hero"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 divide-y divide-[var(--de-border)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                     <div className="min-w-0 p-3.5">
                       <span
-                        className="block text-[10px] uppercase tracking-[0.12em] text-[#524E48]"
+                        className="block text-[10px] uppercase tracking-[0.12em] text-[var(--de-muted)]"
                         style={FONT_MONO}
                       >
                         Pista cargada
                       </span>
                       <span
-                        className="mt-1 block truncate text-sm font-bold text-[#111111]"
+                        className="mt-1 block truncate text-sm font-bold text-[var(--de-ink)]"
                         style={FONT_HEADING}
                       >
                         {activeTrack.title}
@@ -1947,13 +2501,13 @@ export function DiscosEternosSite() {
                     </div>
                     <div className="min-w-0 p-3.5">
                       <span
-                        className="block text-[10px] uppercase tracking-[0.12em] text-[#524E48]"
+                        className="block text-[10px] uppercase tracking-[0.12em] text-[var(--de-muted)]"
                         style={FONT_MONO}
                       >
                         Catálogo / Audio
                       </span>
                       <span
-                        className="mt-1 block truncate text-xs font-semibold tabular-nums text-[#111111]"
+                        className="mt-1 block truncate text-xs font-semibold tabular-nums text-[var(--de-ink)]"
                         style={FONT_MONO}
                       >
                         08 LPs · {formatTime(elapsedSec)} / {formatTime(activeTrack.durationSec)}
@@ -1962,13 +2516,13 @@ export function DiscosEternosSite() {
                     <div className="flex items-center justify-between gap-2 p-3.5">
                       <div className="min-w-0">
                         <span
-                          className="block text-[10px] uppercase tracking-[0.12em] text-[#524E48]"
+                          className="block text-[10px] uppercase tracking-[0.12em] text-[var(--de-muted)]"
                           style={FONT_MONO}
                         >
                           Estado
                         </span>
                         <span
-                          className="mt-1 block text-xs font-semibold text-[#111111]"
+                          className="mt-1 block text-xs font-semibold text-[var(--de-ink)]"
                           style={FONT_MONO}
                         >
                           {isPlaying ? 'Girando' : 'En espera'}
@@ -1978,7 +2532,7 @@ export function DiscosEternosSite() {
                         type="button"
                         onClick={handleTogglePlay}
                         aria-label={isPlaying ? 'Pausar lectura' : 'Iniciar lectura de muestra'}
-                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-[#111111] bg-[#D94E1F] text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#F7F4EE]"
+                        className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-[var(--de-rule)] bg-[#D94E1F] text-[#111111] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]"
                       >
                         {isPlaying ? (
                           <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
@@ -1989,12 +2543,17 @@ export function DiscosEternosSite() {
                     </div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
 
               {/* Right 12" LP sleeve photograph (ZERO overlays on photo!) */}
-              <div className="min-w-0 lg:col-span-5">
-                <figure className="border border-[#111111] bg-[#F7F4EE] p-3">
-                  <div className="aspect-square w-full overflow-hidden border border-[#CBC4B6] bg-[#ECE7DC]">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.62, delay: 0.08, ease: DE_EASE }}
+                className="min-w-0 lg:col-span-5"
+              >
+                <figure className="border border-[var(--de-rule)] bg-[var(--de-surface)] p-3 transition-colors duration-300">
+                  <div className="aspect-square w-full overflow-hidden border border-[var(--de-border)] bg-[var(--de-bg)]">
                     <img
                       src={HERO_IMAGE}
                       alt="Tornamesa analógica reproduciendo un vinilo frente a bateas de madera en Discos Eternos, Barranco"
@@ -2002,10 +2561,10 @@ export function DiscosEternosSite() {
                     />
                   </div>
                   <figcaption
-                    className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#CBC4B6] pt-2.5 text-[10px] uppercase tracking-[0.14em]"
+                    className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--de-border)] pt-2.5 text-[10px] uppercase tracking-[0.14em]"
                     style={FONT_MONO}
                   >
-                    <span className="font-semibold text-[#111111]">
+                    <span className="font-semibold text-[var(--de-ink)]">
                       Cabina de prueba · Jr. Domeyer 248
                     </span>
                     <span className="font-semibold text-[#D94E1F]">
@@ -2013,7 +2572,7 @@ export function DiscosEternosSite() {
                     </span>
                   </figcaption>
                 </figure>
-              </div>
+              </motion.div>
             </div>
           </div>
         </section>
@@ -2021,51 +2580,70 @@ export function DiscosEternosSite() {
         {/* 2. CABINA DE ESCUCHA 33⅓ RPM (Web Audio API Synthesis) */}
         <section
           id="cabina"
-          className="border-b border-[#CBC4B6] bg-[#F7F4EE] py-16 sm:py-24"
+          className="border-b border-[var(--de-border)] bg-[var(--de-surface)] py-16 transition-colors duration-300 sm:py-24"
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-10 flex flex-col gap-4 border-b border-[#111111] pb-6 md:flex-row md:items-end md:justify-between">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.5, ease: DE_EASE }}
+              className="mb-10 flex flex-col gap-4 border-b border-[var(--de-rule)] pb-6 md:flex-row md:items-end md:justify-between"
+            >
               <div className="min-w-0">
                 <p
-                  className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#524E48]"
+                  className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--de-muted)]"
                   style={FONT_MONO}
                 >
                   <span className="mr-2 font-bold text-[#D94E1F]">01 /</span>
                   Cabina de escucha 33⅓ RPM
                 </p>
                 <h2
-                  className="mt-2 text-2xl font-black leading-[1.1] tracking-[-0.015em] text-[#111111] sm:text-4xl"
+                  className="mt-2 text-2xl font-black leading-[1.1] tracking-[-0.015em] text-[var(--de-ink)] sm:text-4xl"
                   style={FONT_DISPLAY}
                 >
                   Tornamesa interactiva de prueba
                 </h2>
               </div>
 
-              <div
-                className="inline-flex w-fit items-center gap-2 border border-[#111111] bg-[#ECE7DC] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#111111]"
-                style={FONT_MONO}
-              >
-                <span
-                  className={`h-2 w-2 shrink-0 ${
-                    isPlaying ? 'bg-[#D94E1F]' : 'bg-[#524E48]'
-                  }`}
-                  aria-hidden="true"
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ThemeModeToggle
+                  mode={themeMode}
+                  onChange={setThemeMode}
+                  layoutId="de-booth-theme-pill"
                 />
-                <span>
-                  {isPlaying
-                    ? audioMode === 'silent'
-                      ? 'Modo visual silencioso · 33⅓ RPM'
-                      : 'Síntesis Web Audio activa · 33⅓ RPM'
-                    : 'Listo en bandeja · Pulsa reproducir'}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Left: Turntable Plinth + Flat Concentric Vinyl Disc + Tonearm */}
-              <div className="flex min-w-0 flex-col border border-[#111111] bg-[#ECE7DC] lg:col-span-7">
                 <div
-                  className="flex flex-wrap items-center justify-between gap-2 border-b border-[#111111] bg-[#111111] px-4 py-2.5 text-[10px] uppercase tracking-[0.14em] text-[#ECE7DC]"
+                  className="inline-flex w-fit items-center gap-2 border border-[var(--de-rule)] bg-[var(--de-bg)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--de-ink)] transition-colors duration-300"
+                  style={FONT_MONO}
+                >
+                  <span
+                    className={`h-2 w-2 shrink-0 ${
+                      isPlaying ? 'bg-[#D94E1F]' : 'bg-[var(--de-muted)]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {isPlaying
+                      ? audioMode === 'silent'
+                        ? 'Modo visual silencioso · 33⅓ RPM'
+                        : 'Síntesis Web Audio activa · 33⅓ RPM'
+                      : 'Listo en bandeja · Pulsa reproducir'}
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.52, ease: DE_EASE }}
+              className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+            >
+              {/* Left: Turntable Plinth + Flat Concentric Vinyl Disc + Tonearm + Live Oscilloscope */}
+              <div className="flex min-w-0 flex-col border border-[var(--de-rule)] bg-[var(--de-bg)] transition-colors duration-300 lg:col-span-7">
+                <div
+                  className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--de-rule)] bg-[var(--de-band)] px-4 py-2.5 text-[10px] uppercase tracking-[0.14em] text-[var(--de-band-ink)]"
                   style={FONT_MONO}
                 >
                   <span>DE-DECK MKII · TRACCIÓN DIRECTA</span>
@@ -2075,38 +2653,38 @@ export function DiscosEternosSite() {
                 </div>
 
                 {/* Turntable platter surface */}
-                <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-[#ECE7DC] px-4 py-10 sm:px-8 sm:py-12">
+                <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-[var(--de-bg)] px-4 py-10 transition-colors duration-300 sm:px-8 sm:py-12">
                   {/* Flat corner chassis screws */}
                   <span
                     aria-hidden="true"
-                    className="absolute left-3 top-3 h-2 w-2 border border-[#111111] bg-[#F7F4EE]"
+                    className="absolute left-3 top-3 h-2 w-2 border border-[var(--de-rule)] bg-[var(--de-surface)]"
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute right-3 top-3 h-2 w-2 border border-[#111111] bg-[#F7F4EE]"
+                    className="absolute right-3 top-3 h-2 w-2 border border-[var(--de-rule)] bg-[var(--de-surface)]"
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-3 left-3 h-2 w-2 border border-[#111111] bg-[#F7F4EE]"
+                    className="absolute bottom-3 left-3 h-2 w-2 border border-[var(--de-rule)] bg-[var(--de-surface)]"
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute bottom-3 right-3 h-2 w-2 border border-[#111111] bg-[#F7F4EE]"
+                    className="absolute bottom-3 right-3 h-2 w-2 border border-[var(--de-rule)] bg-[var(--de-surface)]"
                   />
 
                   {/* Speed indicator */}
                   <div
-                    className="absolute bottom-4 left-4 hidden items-center gap-2 border border-[#111111] bg-[#F7F4EE] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#111111] sm:flex"
+                    className="absolute bottom-4 left-4 hidden items-center gap-2 border border-[var(--de-rule)] bg-[var(--de-surface)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--de-ink)] sm:flex"
                     style={FONT_MONO}
                   >
                     <span
                       className={`h-1.5 w-1.5 ${
-                        isPlaying ? 'bg-[#D94E1F]' : 'bg-[#CBC4B6]'
+                        isPlaying ? 'bg-[#D94E1F]' : 'bg-[var(--de-border)]'
                       }`}
                     />
                     <span>33⅓</span>
-                    <span className="text-[#CBC4B6]">/</span>
-                    <span className="text-[#524E48]">45</span>
+                    <span className="text-[var(--de-border)]">/</span>
+                    <span className="text-[var(--de-muted)]">45</span>
                   </div>
 
                   {/* Flat concentric spinning vinyl disc & articulated tonearm */}
@@ -2115,42 +2693,53 @@ export function DiscosEternosSite() {
                       {/* Platter ring */}
                       <div
                         aria-hidden="true"
-                        className="absolute -inset-2.5 rounded-full border-2 border-[#111111] bg-[#CBC4B6]"
+                        className="absolute -inset-2.5 rounded-full border-2 border-[var(--de-rule)] bg-[var(--de-platter-ring)] transition-colors duration-300"
                       />
 
-                      {/* Vinyl Disc — flat solid #111111 with concentric border rings */}
+                      {/* Vinyl Disc */}
                       <div
-                        className={`relative h-full w-full rounded-full border-2 border-[#111111] bg-[#111111] ${
+                        className={`relative h-full w-full rounded-full border-2 ${
                           isPlaying ? 'animate-vinyl' : 'animate-vinyl-paused'
                         }`}
+                        style={{
+                          backgroundColor: 'var(--de-disc)',
+                          borderColor: 'var(--de-disc-border)',
+                        }}
                       >
                         <div
                           aria-hidden="true"
-                          className="absolute inset-[4%] rounded-full border border-[#CBC4B6]/20"
+                          className="absolute inset-[4%] rounded-full border"
+                          style={{ borderColor: 'var(--de-disc-groove)' }}
                         />
                         <div
                           aria-hidden="true"
-                          className="absolute inset-[8%] rounded-full border border-[#CBC4B6]/15"
+                          className="absolute inset-[8%] rounded-full border"
+                          style={{ borderColor: 'var(--de-disc-groove)' }}
                         />
                         <div
                           aria-hidden="true"
-                          className="absolute inset-[12%] rounded-full border border-[#F7F4EE]/25"
+                          className="absolute inset-[12%] rounded-full border"
+                          style={{ borderColor: 'var(--de-disc-rim)' }}
                         />
                         <div
                           aria-hidden="true"
-                          className="absolute inset-[16%] rounded-full border border-[#CBC4B6]/15"
+                          className="absolute inset-[16%] rounded-full border"
+                          style={{ borderColor: 'var(--de-disc-groove)' }}
                         />
                         <div
                           aria-hidden="true"
-                          className="absolute inset-[20%] rounded-full border border-[#CBC4B6]/20"
+                          className="absolute inset-[20%] rounded-full border"
+                          style={{ borderColor: 'var(--de-disc-groove)' }}
                         />
                         <div
                           aria-hidden="true"
-                          className="absolute inset-[24%] rounded-full border border-[#F7F4EE]/22"
+                          className="absolute inset-[24%] rounded-full border"
+                          style={{ borderColor: 'var(--de-disc-rim)' }}
                         />
                         <div
                           aria-hidden="true"
-                          className="absolute inset-[28%] rounded-full border border-[#CBC4B6]/15"
+                          className="absolute inset-[28%] rounded-full border"
+                          style={{ borderColor: 'var(--de-disc-groove)' }}
                         />
                         {/* Subtle flat strobe tick on rim so rotation reads clearly */}
                         <span
@@ -2158,7 +2747,7 @@ export function DiscosEternosSite() {
                           className="absolute left-1/2 top-[5.5%] h-1.5 w-8 -translate-x-1/2 bg-[#D94E1F]"
                         />
 
-                        {/* Center paper label */}
+                        {/* Center paper label (authentic printed color) */}
                         <div
                           className="absolute left-1/2 top-1/2 flex h-[40%] w-[40%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-[#111111] p-2 text-center"
                           style={{
@@ -2190,11 +2779,11 @@ export function DiscosEternosSite() {
                       {/* Spindle cap */}
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#111111] bg-[#F7F4EE]"
+                        className="pointer-events-none absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[var(--de-rule)] bg-[var(--de-surface)]"
                       />
                     </div>
 
-                    {/* Articulated Tonearm (flat solid materials) */}
+                    {/* Articulated Tonearm */}
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute -right-1 -top-2 h-[186px] w-[62px] origin-[31px_22px] transition-transform duration-700 ease-out sm:-right-3 sm:h-[224px]"
@@ -2202,14 +2791,14 @@ export function DiscosEternosSite() {
                         transform: isPlaying ? 'rotate(24deg)' : 'rotate(2deg)',
                       }}
                     >
-                      <div className="absolute left-1/2 top-0 h-11 w-11 -translate-x-1/2 rounded-full border-2 border-[#111111] bg-[#F7F4EE]">
-                        <div className="absolute inset-2 rounded-full border border-[#111111] bg-[#CBC4B6]" />
+                      <div className="absolute left-1/2 top-0 h-11 w-11 -translate-x-1/2 rounded-full border-2 border-[var(--de-rule)] bg-[var(--de-surface)]">
+                        <div className="absolute inset-2 rounded-full border border-[var(--de-rule)] bg-[var(--de-platter-ring)]" />
                         <div className="absolute left-1/2 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#D94E1F]" />
                       </div>
-                      <div className="absolute -top-2 left-1/2 h-4 w-6 -translate-x-1/2 border border-[#111111] bg-[#524E48]" />
-                      <div className="absolute left-1/2 top-9 h-[118px] w-2 -translate-x-1/2 border-x border-[#111111] bg-[#CBC4B6] sm:h-[146px]" />
+                      <div className="absolute -top-2 left-1/2 h-4 w-6 -translate-x-1/2 border border-[var(--de-rule)] bg-[var(--de-muted)]" />
+                      <div className="absolute left-1/2 top-9 h-[118px] w-2 -translate-x-1/2 border-x border-[var(--de-rule)] bg-[var(--de-platter-ring)] sm:h-[146px]" />
                       <div
-                        className="absolute left-1/2 top-[148px] h-7 w-4 -translate-x-1/2 border border-[#111111] bg-[#111111] sm:top-[178px]"
+                        className="absolute left-1/2 top-[148px] h-7 w-4 -translate-x-1/2 border border-[var(--de-rule)] bg-[var(--de-band)] sm:top-[178px]"
                         style={{ transform: 'translateX(-50%) rotate(16deg)' }}
                       >
                         <div className="absolute -bottom-1 left-1/2 h-2 w-1.5 -translate-x-1/2 bg-[#D94E1F]" />
@@ -2218,31 +2807,71 @@ export function DiscosEternosSite() {
                   </div>
                 </div>
 
+                {/* Chiara Luzzana-inspired audio-reactive analog oscilloscope strip */}
+                <div className="border-t border-[var(--de-rule)] bg-[var(--de-surface)] px-4 pb-3 pt-2.5 transition-colors duration-300 sm:px-5">
+                  <div
+                    className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[9px] font-semibold uppercase tracking-[0.14em]"
+                    style={FONT_MONO}
+                  >
+                    <span className="flex items-center gap-2 text-[var(--de-muted)]">
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 ${
+                          isPlaying ? 'bg-[#D94E1F]' : 'bg-[var(--de-border)]'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>Osciloscopio de surco · Señal analógica en vivo</span>
+                    </span>
+                    <span className="tabular-nums text-[var(--de-ink)]">
+                      {isPlaying
+                        ? isMuted
+                          ? 'MUTE · AGUJA EN SURCO'
+                          : audioMode === 'silent'
+                            ? 'MODO VISUAL · SIN AUDIO'
+                            : 'EN VIVO · 44.1 KHZ'
+                        : 'REPOSO · SURCO DE ENTRADA'}
+                    </span>
+                  </div>
+                  <div className="border border-[var(--de-border)] bg-[var(--de-bg)] px-2 py-1 transition-colors duration-300">
+                    <AnalogSoundwaveCanvas
+                      analyserRef={analyserRef}
+                      isPlaying={isPlaying}
+                      isMuted={isMuted}
+                      volume={volume}
+                      bpm={activeTrack.bpm}
+                      synthStyle={activeTrack.synthStyle}
+                      trackKey={activeTrack.id}
+                      mode={themeMode}
+                      variant="booth"
+                    />
+                  </div>
+                </div>
+
                 {/* Transport controls & scrub bar */}
-                <div className="border-t border-[#111111] bg-[#F7F4EE] p-4 sm:p-5">
+                <div className="border-t border-[var(--de-border)] bg-[var(--de-surface)] p-4 transition-colors duration-300 sm:p-5">
                   <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className="bg-[#111111] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#D94E1F]"
+                          className="bg-[var(--de-band)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#D94E1F]"
                           style={FONT_MONO}
                         >
                           {activeTrack.catalogCode}
                         </span>
                         <span
-                          className="text-[10px] uppercase tracking-[0.14em] text-[#524E48]"
+                          className="text-[10px] uppercase tracking-[0.14em] text-[var(--de-muted)]"
                           style={FONT_MONO}
                         >
                           {activeTrack.subtitle} · {activeTrack.keyLabel}
                         </span>
                       </div>
                       <h3
-                        className="mt-2 text-lg font-bold text-[#111111] sm:text-xl"
+                        className="mt-2 text-lg font-bold text-[var(--de-ink)] sm:text-xl"
                         style={FONT_HEADING}
                       >
                         {activeTrack.title}
                       </h3>
-                      <p className="mt-0.5 text-xs leading-relaxed text-[#524E48]">
+                      <p className="mt-0.5 text-xs leading-relaxed text-[var(--de-muted)]">
                         {activeTrack.artist} ({activeTrack.year}) —{' '}
                         {activeTrack.description}
                       </p>
@@ -2252,7 +2881,7 @@ export function DiscosEternosSite() {
                       <button
                         type="button"
                         onClick={() => handleAddToCart(activeCatalogRecord.id)}
-                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 border border-[#111111] bg-[#ECE7DC] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#F7F4EE]"
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 border border-[var(--de-rule)] bg-[var(--de-bg)] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--de-ink)] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]"
                         style={FONT_MONO}
                       >
                         <Plus className="h-3 w-3" aria-hidden="true" />
@@ -2264,7 +2893,7 @@ export function DiscosEternosSite() {
                   {/* Scrub bar */}
                   <div className="mb-4">
                     <div className="relative flex items-center">
-                      <div className="pointer-events-none absolute inset-x-0 h-1.5 bg-[#CBC4B6]">
+                      <div className="pointer-events-none absolute inset-x-0 h-1.5 bg-[var(--de-border)]">
                         <div
                           className="h-full bg-[#D94E1F]"
                           style={{ width: `${progressPct}%` }}
@@ -2278,11 +2907,11 @@ export function DiscosEternosSite() {
                         value={Math.min(elapsedSec, activeTrack.durationSec)}
                         onChange={handleSeek}
                         aria-label="Posición de reproducción"
-                        className="relative z-10 h-5 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-2.5 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border [&::-moz-range-thumb]:border-[#111111] [&::-moz-range-thumb]:bg-[#111111] [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-2.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-none [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-[#111111] [&::-webkit-slider-thumb]:bg-[#111111]"
+                        className="relative z-10 h-5 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:h-3.5 [&::-moz-range-thumb]:w-2.5 [&::-moz-range-thumb]:rounded-none [&::-moz-range-thumb]:border [&::-moz-range-thumb]:border-[var(--de-rule)] [&::-moz-range-thumb]:bg-[var(--de-ink)] [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-2.5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-none [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-[var(--de-rule)] [&::-webkit-slider-thumb]:bg-[var(--de-ink)]"
                       />
                     </div>
                     <div
-                      className="mt-1 flex items-center justify-between text-[11px] tabular-nums text-[#524E48]"
+                      className="mt-1 flex items-center justify-between text-[11px] tabular-nums text-[var(--de-muted)]"
                       style={FONT_MONO}
                     >
                       <span>{formatTime(elapsedSec)}</span>
@@ -2300,7 +2929,7 @@ export function DiscosEternosSite() {
                         type="button"
                         onClick={() => selectTrack(activeTrackIndex - 1, isPlaying)}
                         aria-label="Pista anterior"
-                        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center border border-[#111111] bg-[#ECE7DC] text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#F7F4EE]"
+                        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center border border-[var(--de-rule)] bg-[var(--de-bg)] text-[var(--de-ink)] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]"
                       >
                         <SkipBack className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -2309,7 +2938,7 @@ export function DiscosEternosSite() {
                         type="button"
                         onClick={handleTogglePlay}
                         aria-label={isPlaying ? 'Pausar tornamesa' : 'Reproducir pista'}
-                        className="inline-flex h-10 cursor-pointer items-center gap-2 border border-[#111111] bg-[#D94E1F] px-5 text-xs font-bold uppercase tracking-[0.12em] text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#F7F4EE]"
+                        className="inline-flex h-10 cursor-pointer items-center gap-2 border border-[var(--de-rule)] bg-[#D94E1F] px-5 text-xs font-bold uppercase tracking-[0.12em] text-[#111111] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]"
                         style={FONT_MONO}
                       >
                         {isPlaying ? (
@@ -2329,18 +2958,18 @@ export function DiscosEternosSite() {
                         type="button"
                         onClick={() => selectTrack(activeTrackIndex + 1, isPlaying)}
                         aria-label="Siguiente pista"
-                        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center border border-[#111111] bg-[#ECE7DC] text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#F7F4EE]"
+                        className="inline-flex h-10 w-10 cursor-pointer items-center justify-center border border-[var(--de-rule)] bg-[var(--de-bg)] text-[var(--de-ink)] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]"
                       >
                         <SkipForward className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-2 border border-[#CBC4B6] bg-[#ECE7DC] px-3 py-2">
+                    <div className="flex items-center gap-2 border border-[var(--de-border)] bg-[var(--de-bg)] px-3 py-2 transition-colors duration-300">
                       <button
                         type="button"
                         onClick={() => setIsMuted((prev) => !prev)}
                         aria-label={isMuted ? 'Activar sonido' : 'Silenciar'}
-                        className="cursor-pointer text-[#111111] transition-colors hover:text-[#D94E1F]"
+                        className="cursor-pointer text-[var(--de-ink)] transition-colors hover:text-[#D94E1F]"
                       >
                         {isMuted || volume === 0 ? (
                           <VolumeX className="h-4 w-4" aria-hidden="true" />
@@ -2363,7 +2992,7 @@ export function DiscosEternosSite() {
                         className="h-1.5 w-20 cursor-pointer accent-[#D94E1F] sm:w-24"
                       />
                       <span
-                        className="w-8 text-right text-[10px] font-semibold tabular-nums text-[#111111]"
+                        className="w-8 text-right text-[10px] font-semibold tabular-nums text-[var(--de-ink)]"
                         style={FONT_MONO}
                       >
                         {Math.round((isMuted ? 0 : volume) * 100)}%
@@ -2374,16 +3003,16 @@ export function DiscosEternosSite() {
               </div>
 
               {/* Right: 4-Track Cue Sheet & Liner Notes */}
-              <div className="flex min-w-0 flex-col border border-[#111111] bg-[#ECE7DC] lg:col-span-5">
+              <div className="flex min-w-0 flex-col border border-[var(--de-rule)] bg-[var(--de-bg)] transition-colors duration-300 lg:col-span-5">
                 <div
-                  className="flex items-center justify-between border-b border-[#111111] bg-[#111111] px-4 py-2.5 text-[10px] uppercase tracking-[0.16em] text-[#ECE7DC]"
+                  className="flex items-center justify-between border-b border-[var(--de-rule)] bg-[var(--de-band)] px-4 py-2.5 text-[10px] uppercase tracking-[0.16em] text-[var(--de-band-ink)]"
                   style={FONT_MONO}
                 >
                   <span>Hoja de escucha · Lado A</span>
                   <span className="text-[#D94E1F]">04 cortes</span>
                 </div>
 
-                <div className="divide-y divide-[#CBC4B6]">
+                <div className="divide-y divide-[var(--de-border)]">
                   {DEMO_TRACKS.map((track, idx) => {
                     const isCurrent = idx === activeTrackIndex;
                     return (
@@ -2399,15 +3028,15 @@ export function DiscosEternosSite() {
                         }}
                         className={`group flex w-full cursor-pointer items-start gap-3.5 p-4 text-left transition-colors ${
                           isCurrent
-                            ? 'bg-[#111111] text-[#F7F4EE]'
-                            : 'bg-[#F7F4EE] text-[#111111] hover:bg-[#ECE7DC]'
+                            ? 'bg-[var(--de-selected-bg)] text-[var(--de-selected-ink)]'
+                            : 'bg-[var(--de-surface)] text-[var(--de-ink)] hover:bg-[var(--de-bg)]'
                         }`}
                       >
                         <span
-                          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border text-[11px] font-bold ${
+                          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border text-[11px] font-bold transition-colors ${
                             isCurrent
                               ? 'border-[#D94E1F] bg-[#D94E1F] text-[#111111]'
-                              : 'border-[#111111] bg-[#ECE7DC] text-[#111111] group-hover:bg-[#111111] group-hover:text-[#F7F4EE]'
+                              : 'border-[var(--de-rule)] bg-[var(--de-bg)] text-[var(--de-ink)] group-hover:bg-[var(--de-selected-bg)] group-hover:text-[var(--de-selected-ink)]'
                           }`}
                           style={FONT_MONO}
                         >
@@ -2431,8 +3060,8 @@ export function DiscosEternosSite() {
                             <span
                               className={`border px-1.5 py-0.5 text-[9px] uppercase tracking-[0.12em] ${
                                 isCurrent
-                                  ? 'border-[#CBC4B6]/40 text-[#ECE7DC]'
-                                  : 'border-[#CBC4B6] text-[#524E48]'
+                                  ? 'border-current/25 text-[var(--de-selected-muted)]'
+                                  : 'border-[var(--de-border)] text-[var(--de-muted)]'
                               }`}
                               style={FONT_MONO}
                             >
@@ -2447,7 +3076,7 @@ export function DiscosEternosSite() {
                           </span>
                           <span
                             className={`mt-0.5 block text-xs ${
-                              isCurrent ? 'text-[#CBC4B6]' : 'text-[#524E48]'
+                              isCurrent ? 'text-[var(--de-selected-muted)]' : 'text-[var(--de-muted)]'
                             }`}
                           >
                             {track.artist} · {track.bpm} BPM · {track.keyLabel}
@@ -2456,7 +3085,7 @@ export function DiscosEternosSite() {
 
                         <span
                           className={`shrink-0 text-[11px] tabular-nums ${
-                            isCurrent ? 'text-[#ECE7DC]' : 'text-[#524E48]'
+                            isCurrent ? 'text-[var(--de-selected-ink)]' : 'text-[var(--de-muted)]'
                           }`}
                           style={FONT_MONO}
                         >
@@ -2468,8 +3097,8 @@ export function DiscosEternosSite() {
                 </div>
 
                 {/* Liner note technical box */}
-                <div className="mt-auto border-t border-[#111111] bg-[#ECE7DC] p-4">
-                  <div className="flex items-start gap-2.5 text-xs leading-relaxed text-[#524E48]">
+                <div className="mt-auto border-t border-[var(--de-rule)] bg-[var(--de-bg)] p-4 transition-colors duration-300">
+                  <div className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--de-muted)]">
                     <SlidersHorizontal
                       className="mt-0.5 h-4 w-4 shrink-0 text-[#D94E1F]"
                       aria-hidden="true"
@@ -2477,14 +3106,14 @@ export function DiscosEternosSite() {
                     <p>
                       Cada corte se sintetiza en vivo con{' '}
                       <span
-                        className="font-semibold text-[#111111]"
+                        className="font-semibold text-[var(--de-ink)]"
                         style={FONT_MONO}
                       >
                         Web Audio API
                       </span>
                       : bajo analógico, acordes, percusión seca y textura sutil
                       de surco. Notas de prensa de{' '}
-                      <span className="font-semibold text-[#111111]">
+                      <span className="font-semibold text-[var(--de-ink)]">
                         {activeTrack.catalogCode}
                       </span>{' '}
                       ({activeTrack.matrix}).
@@ -2492,27 +3121,33 @@ export function DiscosEternosSite() {
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* 3. BATEA DE LPs NUMERADOS (Filterable Crate Catalog DE-001 to DE-008) */}
         <section
           id="batea"
-          className="border-b border-[#CBC4B6] bg-[#ECE7DC] py-16 sm:py-24"
+          className="border-b border-[var(--de-border)] bg-[var(--de-bg)] py-16 transition-colors duration-300 sm:py-24"
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-6 border-b border-[#111111] pb-6 lg:flex-row lg:items-end lg:justify-between">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.5, ease: DE_EASE }}
+              className="flex flex-col gap-6 border-b border-[var(--de-rule)] pb-6 lg:flex-row lg:items-end lg:justify-between"
+            >
               <div className="min-w-0">
                 <p
-                  className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#524E48]"
+                  className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--de-muted)]"
                   style={FONT_MONO}
                 >
                   <span className="mr-2 font-bold text-[#D94E1F]">02 /</span>
                   Batea de LPs numerados
                 </p>
                 <h2
-                  className="mt-2 text-2xl font-black leading-[1.1] tracking-[-0.015em] text-[#111111] sm:text-4xl"
+                  className="mt-2 text-2xl font-black leading-[1.1] tracking-[-0.015em] text-[var(--de-ink)] sm:text-4xl"
                   style={FONT_DISPLAY}
                 >
                   Ocho prensados peruanos en 180g
@@ -2522,14 +3157,14 @@ export function DiscosEternosSite() {
               <div className="w-full lg:max-w-sm">
                 <label
                   htmlFor="crate-search"
-                  className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#524E48]"
+                  className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--de-muted)]"
                   style={FONT_MONO}
                 >
                   Buscar por banda, disco o código
                 </label>
                 <div className="relative flex items-center">
                   <Search
-                    className="pointer-events-none absolute left-3 h-4 w-4 text-[#524E48]"
+                    className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--de-muted)]"
                     aria-hidden="true"
                   />
                   <input
@@ -2538,21 +3173,21 @@ export function DiscosEternosSite() {
                     value={searchQuery}
                     onChange={(event) => setSearchQuery(event.target.value)}
                     placeholder="Ej. DE-002, psicodelia, Estación..."
-                    className="w-full border border-[#111111] bg-[#F7F4EE] py-2.5 pl-9 pr-9 text-sm text-[#111111] placeholder:text-[#524E48]/70 focus:outline-none focus:ring-2 focus:ring-[#D94E1F]"
+                    className="w-full border border-[var(--de-rule)] bg-[var(--de-surface)] py-2.5 pl-9 pr-9 text-sm text-[var(--de-ink)] placeholder:text-[var(--de-muted)]/75 transition-colors duration-300 focus:outline-none focus:ring-2 focus:ring-[#D94E1F]"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Limpiar búsqueda"
-                      className="absolute right-2.5 cursor-pointer p-1 text-[#111111] hover:text-[#D94E1F]"
+                      className="absolute right-2.5 cursor-pointer p-1 text-[var(--de-ink)] hover:text-[#D94E1F]"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   )}
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* Filter tabs + result count */}
             <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -2569,21 +3204,29 @@ export function DiscosEternosSite() {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => setSelectedGenre(genre)}
-                      className={`cursor-pointer border px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.1em] transition-colors ${
+                      className={`relative cursor-pointer border px-3.5 py-2 text-[11px] font-bold uppercase tracking-[0.1em] transition-colors ${
                         isActive
-                          ? 'border-[#111111] bg-[#111111] text-[#F7F4EE]'
-                          : 'border-[#CBC4B6] bg-[#F7F4EE] text-[#111111] hover:border-[#111111]'
+                          ? 'border-[var(--de-rule)] text-[var(--de-selected-ink)]'
+                          : 'border-[var(--de-border)] bg-[var(--de-surface)] text-[var(--de-ink)] hover:border-[var(--de-rule)]'
                       }`}
                       style={FONT_MONO}
                     >
-                      {genre}
+                      {isActive && (
+                        <motion.span
+                          layoutId="de-genre-pill"
+                          transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                          className="absolute inset-0 bg-[var(--de-selected-bg)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">{genre}</span>
                     </button>
                   );
                 })}
               </div>
 
               <span
-                className="text-[11px] font-semibold uppercase tracking-[0.12em] tabular-nums text-[#524E48]"
+                className="text-[11px] font-semibold uppercase tracking-[0.12em] tabular-nums text-[var(--de-muted)]"
                 style={FONT_MONO}
               >
                 Mostrando {filteredRecords.length} de {VINYL_CATALOG.length} LPs
@@ -2592,11 +3235,11 @@ export function DiscosEternosSite() {
 
             {/* Record-sleeve index cards */}
             {filteredRecords.length === 0 ? (
-              <div className="mt-10 border border-dashed border-[#524E48] bg-[#F7F4EE] px-6 py-14 text-center">
-                <p className="text-lg font-bold text-[#111111]" style={FONT_HEADING}>
+              <div className="mt-10 border border-dashed border-[var(--de-muted)] bg-[var(--de-surface)] px-6 py-14 text-center transition-colors duration-300">
+                <p className="text-lg font-bold text-[var(--de-ink)]" style={FONT_HEADING}>
                   No encontramos coincidencias en la batea
                 </p>
-                <p className="mt-2 text-sm text-[#524E48]">
+                <p className="mt-2 text-sm text-[var(--de-muted)]">
                   Prueba otro término o limpia el filtro para revisar los 8 LPs
                   del catálogo.
                 </p>
@@ -2606,7 +3249,7 @@ export function DiscosEternosSite() {
                     setSearchQuery('');
                     setSelectedGenre('Todos');
                   }}
-                  className="mt-5 cursor-pointer border border-[#111111] bg-[#111111] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#F7F4EE] hover:bg-[#D94E1F] hover:text-[#111111]"
+                  className="mt-5 cursor-pointer border border-[var(--de-rule)] bg-[var(--de-selected-bg)] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[var(--de-selected-ink)] transition-colors hover:bg-[#D94E1F] hover:text-[#111111]"
                   style={FONT_MONO}
                 >
                   Restablecer batea
@@ -2614,37 +3257,45 @@ export function DiscosEternosSite() {
               </div>
             ) : (
               <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {filteredRecords.map((lp) => {
+                {filteredRecords.map((lp, idx) => {
                   const isAddedFeedback = recentlyAddedId === lp.id;
                   const qtyInCart =
                     cart.find((item) => item.recordId === lp.id)?.qty ?? 0;
 
                   return (
-                    <article
+                    <motion.article
                       key={lp.id}
-                      className="flex min-w-0 flex-col border border-[#CBC4B6] bg-[#F7F4EE] transition-colors hover:border-[#111111]"
+                      initial={{ opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.15 }}
+                      transition={{
+                        duration: 0.44,
+                        delay: Math.min(idx % 4, 3) * 0.05,
+                        ease: DE_EASE,
+                      }}
+                      className="flex min-w-0 flex-col border border-[var(--de-border)] bg-[var(--de-surface)] transition-colors duration-200 hover:border-[var(--de-rule)]"
                     >
                       {/* Index strip */}
                       <div
-                        className="flex items-center justify-between border-b border-[#CBC4B6] bg-[#111111] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em]"
+                        className="flex items-center justify-between border-b border-[var(--de-border)] bg-[var(--de-band)] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em]"
                         style={FONT_MONO}
                       >
                         <span className="text-[#D94E1F]">{lp.catalogCode}</span>
-                        <span className="tabular-nums text-[#ECE7DC]">
+                        <span className="tabular-nums text-[var(--de-band-ink)]">
                           {lp.weight} · {lp.year}
                         </span>
                       </div>
 
                       {/* Clean sleeve art frame (zero floating badges over artwork) */}
-                      <div className="border-b border-[#CBC4B6] bg-[#ECE7DC] p-3">
-                        <div className="aspect-square w-full overflow-hidden border border-[#CBC4B6]">
+                      <div className="border-b border-[var(--de-border)] bg-[var(--de-bg)] p-3 transition-colors duration-300">
+                        <div className="aspect-square w-full overflow-hidden border border-[var(--de-border)]">
                           <SleeveArtwork catalogCode={lp.catalogCode} />
                         </div>
                         <div
-                          className="mt-2 flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.1em] text-[#524E48]"
+                          className="mt-2 flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.1em] text-[var(--de-muted)]"
                           style={FONT_MONO}
                         >
-                          <span className="truncate font-semibold text-[#111111]">
+                          <span className="truncate font-semibold text-[var(--de-ink)]">
                             {lp.editionBadge}
                           </span>
                           <span className="shrink-0">{lp.reissueNote}</span>
@@ -2654,38 +3305,38 @@ export function DiscosEternosSite() {
                       {/* Metadata */}
                       <div className="flex flex-1 flex-col p-4">
                         <p
-                          className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-[#524E48]"
+                          className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--de-muted)]"
                           style={FONT_MONO}
                         >
                           {lp.artist}
                         </p>
                         <h3
-                          className="mt-1 text-base font-bold leading-snug text-[#111111]"
+                          className="mt-1 text-base font-bold leading-snug text-[var(--de-ink)]"
                           style={FONT_HEADING}
                         >
                           {lp.title}
                         </h3>
-                        <p className="mt-2 flex-1 text-xs leading-relaxed text-[#524E48]">
+                        <p className="mt-2 flex-1 text-xs leading-relaxed text-[var(--de-muted)]">
                           {lp.linerNote}
                         </p>
 
-                        <div className="mt-4 flex items-center justify-between border-t border-[#CBC4B6] pt-3">
+                        <div className="mt-4 flex items-center justify-between border-t border-[var(--de-border)] pt-3">
                           <div>
                             <span
-                              className="block text-[10px] uppercase tracking-[0.1em] text-[#524E48]"
+                              className="block text-[10px] uppercase tracking-[0.1em] text-[var(--de-muted)]"
                               style={FONT_MONO}
                             >
                               {lp.formatLabel}
                             </span>
                             <span
-                              className="text-lg font-bold tabular-nums text-[#111111]"
+                              className="text-lg font-bold tabular-nums text-[var(--de-ink)]"
                               style={FONT_MONO}
                             >
                               {formatSoles(lp.price)}
                             </span>
                           </div>
                           <span
-                            className="border border-[#CBC4B6] bg-[#ECE7DC] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] tabular-nums text-[#524E48]"
+                            className="border border-[var(--de-border)] bg-[var(--de-bg)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] tabular-nums text-[var(--de-muted)]"
                             style={FONT_MONO}
                           >
                             Stock {lp.stock}
@@ -2696,7 +3347,7 @@ export function DiscosEternosSite() {
                           <button
                             type="button"
                             onClick={() => handlePreviewFromCrate(lp.trackIndex)}
-                            className="inline-flex cursor-pointer items-center justify-center gap-1.5 border border-[#111111] bg-[#F7F4EE] px-2.5 py-2.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#F7F4EE]"
+                            className="inline-flex cursor-pointer items-center justify-center gap-1.5 border border-[var(--de-rule)] bg-[var(--de-surface)] px-2.5 py-2.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--de-ink)] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]"
                             style={FONT_MONO}
                           >
                             <Play className="h-3 w-3 shrink-0 fill-current" aria-hidden="true" />
@@ -2706,10 +3357,10 @@ export function DiscosEternosSite() {
                           <button
                             type="button"
                             onClick={() => handleAddToCart(lp.id)}
-                            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 border border-[#111111] px-2.5 py-2.5 text-[10px] font-bold uppercase tracking-[0.1em] transition-colors ${
+                            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 border border-[var(--de-rule)] px-2.5 py-2.5 text-[10px] font-bold uppercase tracking-[0.1em] transition-colors ${
                               isAddedFeedback
-                                ? 'bg-[#111111] text-[#F7F4EE]'
-                                : 'bg-[#D94E1F] text-[#111111] hover:bg-[#111111] hover:text-[#F7F4EE]'
+                                ? 'bg-[var(--de-selected-bg)] text-[var(--de-selected-ink)]'
+                                : 'bg-[#D94E1F] text-[#111111] hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]'
                             }`}
                             style={FONT_MONO}
                           >
@@ -2729,7 +3380,7 @@ export function DiscosEternosSite() {
                           </button>
                         </div>
                       </div>
-                    </article>
+                    </motion.article>
                   );
                 })}
               </div>
@@ -2740,45 +3391,55 @@ export function DiscosEternosSite() {
         {/* 4. PROCESO DE PRENSADO EN 180 GRAMOS */}
         <section
           id="prensado"
-          className="border-b border-[#CBC4B6] bg-[#F7F4EE] py-16 sm:py-24"
+          className="border-b border-[var(--de-border)] bg-[var(--de-surface)] py-16 transition-colors duration-300 sm:py-24"
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-10 max-w-2xl">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.5, ease: DE_EASE }}
+              className="mb-10 max-w-2xl"
+            >
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#524E48]"
+                className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--de-muted)]"
                 style={FONT_MONO}
               >
                 <span className="mr-2 font-bold text-[#D94E1F]">03 /</span>
                 Proceso de prensado en 180 gramos
               </p>
               <h2
-                className="mt-2 text-2xl font-black leading-[1.1] tracking-[-0.015em] text-[#111111] sm:text-4xl"
+                className="mt-2 text-2xl font-black leading-[1.1] tracking-[-0.015em] text-[var(--de-ink)] sm:text-4xl"
                 style={FONT_DISPLAY}
               >
                 Del carrete de cuarto de pulgada a la batea
               </h2>
-              <p className="mt-4 text-sm leading-relaxed text-[#524E48] sm:text-base">
+              <p className="mt-4 text-sm leading-relaxed text-[var(--de-muted)] sm:text-base">
                 Cada título de Discos Eternos se edita como documento físico de
                 larga vida: respetamos la dinámica de la cinta original,
                 auditamos cada prueba de prensa y numeramos las carpetas a mano
                 antes de salir al mostrador.
               </p>
-            </div>
+            </motion.div>
 
             {/* 4 liner-note technical stages */}
-            <div className="grid grid-cols-1 divide-y divide-[#111111] border border-[#111111] bg-[#ECE7DC] md:grid-cols-2 md:divide-y-0 lg:grid-cols-4">
+            <div className="grid grid-cols-1 divide-y divide-[var(--de-rule)] border border-[var(--de-rule)] bg-[var(--de-bg)] transition-colors duration-300 md:grid-cols-2 md:divide-y-0 lg:grid-cols-4">
               {PRESSING_STAGES.map((stage, idx) => (
-                <article
+                <motion.article
                   key={stage.step}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.45, delay: idx * 0.06, ease: DE_EASE }}
                   className={`flex min-w-0 flex-col p-6 ${
-                    idx % 2 === 1 ? 'md:border-l md:border-[#111111]' : ''
+                    idx % 2 === 1 ? 'md:border-l md:border-[var(--de-rule)]' : ''
                   } ${
-                    idx >= 2 ? 'md:border-t md:border-[#111111] lg:border-t-0' : ''
+                    idx >= 2 ? 'md:border-t md:border-[var(--de-rule)] lg:border-t-0' : ''
                   } ${
-                    idx === 2 ? 'lg:border-l lg:border-[#111111]' : ''
+                    idx === 2 ? 'lg:border-l lg:border-[var(--de-rule)]' : ''
                   }`}
                 >
-                  <div className="flex items-center justify-between border-b border-[#CBC4B6] pb-3">
+                  <div className="flex items-center justify-between border-b border-[var(--de-border)] pb-3">
                     <span
                       className="text-2xl font-bold tabular-nums text-[#D94E1F]"
                       style={FONT_MONO}
@@ -2786,7 +3447,7 @@ export function DiscosEternosSite() {
                       {stage.step}
                     </span>
                     <span
-                      className="border border-[#111111] bg-[#F7F4EE] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#111111]"
+                      className="border border-[var(--de-rule)] bg-[var(--de-surface)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[var(--de-ink)]"
                       style={FONT_MONO}
                     >
                       Etapa {stage.step}
@@ -2794,53 +3455,59 @@ export function DiscosEternosSite() {
                   </div>
 
                   <h3
-                    className="mt-4 text-lg font-bold text-[#111111]"
+                    className="mt-4 text-lg font-bold text-[var(--de-ink)]"
                     style={FONT_HEADING}
                   >
                     {stage.title}
                   </h3>
                   <p
-                    className="mt-0.5 text-[11px] uppercase tracking-[0.1em] text-[#524E48]"
+                    className="mt-0.5 text-[11px] uppercase tracking-[0.1em] text-[var(--de-muted)]"
                     style={FONT_MONO}
                   >
                     {stage.subtitle}
                   </p>
-                  <p className="mt-3 flex-1 text-sm leading-relaxed text-[#524E48]">
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-[var(--de-muted)]">
                     {stage.description}
                   </p>
 
-                  <dl className="mt-5 space-y-2 border-t border-[#CBC4B6] pt-4 text-xs">
+                  <dl className="mt-5 space-y-2 border-t border-[var(--de-border)] pt-4 text-xs">
                     {stage.specs.map((spec) => (
                       <div
                         key={spec.label}
                         className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2"
                       >
                         <dt
-                          className="text-[10px] uppercase tracking-[0.1em] text-[#524E48]"
+                          className="text-[10px] uppercase tracking-[0.1em] text-[var(--de-muted)]"
                           style={FONT_MONO}
                         >
                           {spec.label}
                         </dt>
-                        <dd className="font-semibold text-[#111111] sm:text-right">
+                        <dd className="font-semibold text-[var(--de-ink)] sm:text-right">
                           {spec.value}
                         </dd>
                       </div>
                     ))}
                   </dl>
-                </article>
+                </motion.article>
               ))}
             </div>
 
             {/* Technical spec benchmark strip */}
-            <div className="mt-8 grid grid-cols-1 divide-y divide-[#CBC4B6] border border-[#CBC4B6] bg-[#ECE7DC] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.48, ease: DE_EASE }}
+              className="mt-8 grid grid-cols-1 divide-y divide-[var(--de-border)] border border-[var(--de-border)] bg-[var(--de-bg)] transition-colors duration-300 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4"
+            >
               {PRESSING_BENCHMARKS.map((item, idx) => (
                 <div
                   key={item.label}
                   className={`p-5 ${
-                    idx % 2 === 1 ? 'sm:border-l sm:border-[#CBC4B6]' : ''
+                    idx % 2 === 1 ? 'sm:border-l sm:border-[var(--de-border)]' : ''
                   } ${
-                    idx >= 2 ? 'sm:border-t sm:border-[#CBC4B6] lg:border-t-0' : ''
-                  } ${idx === 2 ? 'lg:border-l lg:border-[#CBC4B6]' : ''}`}
+                    idx >= 2 ? 'sm:border-t sm:border-[var(--de-border)] lg:border-t-0' : ''
+                  } ${idx === 2 ? 'lg:border-l lg:border-[var(--de-border)]' : ''}`}
                 >
                   <span
                     className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#D94E1F]"
@@ -2849,47 +3516,59 @@ export function DiscosEternosSite() {
                     {item.label}
                   </span>
                   <p
-                    className="mt-1.5 text-base font-bold text-[#111111]"
+                    className="mt-1.5 text-base font-bold text-[var(--de-ink)]"
                     style={FONT_HEADING}
                   >
                     {item.value}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#524E48]">
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--de-muted)]">
                     {item.detail}
                   </p>
                 </div>
               ))}
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* 5. COMPRAVENTA DE COLECCIONES, SESIONES DE SÁBADO & FAQ */}
         <section
           id="colecciones"
-          className="border-b border-[#CBC4B6] bg-[#ECE7DC] py-16 sm:py-24"
+          className="border-b border-[var(--de-border)] bg-[var(--de-bg)] py-16 transition-colors duration-300 sm:py-24"
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-10 max-w-2xl">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.5, ease: DE_EASE }}
+              className="mb-10 max-w-2xl"
+            >
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#524E48]"
+                className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--de-muted)]"
                 style={FONT_MONO}
               >
                 <span className="mr-2 font-bold text-[#D94E1F]">04 /</span>
                 Colecciones, sesiones & consultas
               </p>
               <h2
-                className="mt-2 text-2xl font-black leading-[1.1] tracking-[-0.015em] text-[#111111] sm:text-4xl"
+                className="mt-2 text-2xl font-black leading-[1.1] tracking-[-0.015em] text-[var(--de-ink)] sm:text-4xl"
                 style={FONT_DISPLAY}
               >
                 Compraventa de vinilos y cabina abierta
               </h2>
-            </div>
+            </motion.div>
 
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
               {/* Interactive quick appraisal checklist */}
-              <div className="flex min-w-0 flex-col border border-[#111111] bg-[#F7F4EE] lg:col-span-7">
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.5, ease: DE_EASE }}
+                className="flex min-w-0 flex-col border border-[var(--de-rule)] bg-[var(--de-surface)] transition-colors duration-300 lg:col-span-7"
+              >
                 <div
-                  className="flex flex-wrap items-center justify-between gap-2 border-b border-[#111111] bg-[#111111] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#ECE7DC]"
+                  className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--de-rule)] bg-[var(--de-band)] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--de-band-ink)]"
                   style={FONT_MONO}
                 >
                   <span>Tasación rápida de colecciones peruanas</span>
@@ -2897,7 +3576,7 @@ export function DiscosEternosSite() {
                 </div>
 
                 <div className="space-y-6 p-5 sm:p-6">
-                  <p className="text-sm leading-relaxed text-[#524E48]">
+                  <p className="text-sm leading-relaxed text-[var(--de-muted)]">
                     Compramos discos usados de rock peruano, psicodelia, salsa
                     dura, cumbia clásica y post-punk. Selecciona el estado de tu
                     lote para ver un rango inicial por LP antes de traerlo a
@@ -2907,7 +3586,7 @@ export function DiscosEternosSite() {
                   {/* Sleeve condition */}
                   <fieldset>
                     <legend
-                      className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#111111]"
+                      className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--de-ink)]"
                       style={FONT_MONO}
                     >
                       1. Estado de la funda
@@ -2923,8 +3602,8 @@ export function DiscosEternosSite() {
                             onClick={() => setSleeveCond(opt.id)}
                             className={`cursor-pointer border p-2.5 text-left transition-colors ${
                               active
-                                ? 'border-[#111111] bg-[#111111] text-[#F7F4EE]'
-                                : 'border-[#CBC4B6] bg-[#ECE7DC] text-[#111111] hover:border-[#111111]'
+                                ? 'border-[var(--de-rule)] bg-[var(--de-selected-bg)] text-[var(--de-selected-ink)]'
+                                : 'border-[var(--de-border)] bg-[var(--de-bg)] text-[var(--de-ink)] hover:border-[var(--de-rule)]'
                             }`}
                           >
                             <span
@@ -2935,7 +3614,7 @@ export function DiscosEternosSite() {
                             </span>
                             <span
                               className={`mt-0.5 block text-[11px] ${
-                                active ? 'text-[#CBC4B6]' : 'text-[#524E48]'
+                                active ? 'text-[var(--de-selected-muted)]' : 'text-[var(--de-muted)]'
                               }`}
                             >
                               {opt.short}
@@ -2949,7 +3628,7 @@ export function DiscosEternosSite() {
                   {/* Disc condition */}
                   <fieldset>
                     <legend
-                      className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#111111]"
+                      className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--de-ink)]"
                       style={FONT_MONO}
                     >
                       2. Estado del disco
@@ -2965,8 +3644,8 @@ export function DiscosEternosSite() {
                             onClick={() => setDiscCond(opt.id)}
                             className={`cursor-pointer border p-2.5 text-left transition-colors ${
                               active
-                                ? 'border-[#111111] bg-[#111111] text-[#F7F4EE]'
-                                : 'border-[#CBC4B6] bg-[#ECE7DC] text-[#111111] hover:border-[#111111]'
+                                ? 'border-[var(--de-rule)] bg-[var(--de-selected-bg)] text-[var(--de-selected-ink)]'
+                                : 'border-[var(--de-border)] bg-[var(--de-bg)] text-[var(--de-ink)] hover:border-[var(--de-rule)]'
                             }`}
                           >
                             <span
@@ -2977,7 +3656,7 @@ export function DiscosEternosSite() {
                             </span>
                             <span
                               className={`mt-0.5 block text-[11px] ${
-                                active ? 'text-[#CBC4B6]' : 'text-[#524E48]'
+                                active ? 'text-[var(--de-selected-muted)]' : 'text-[var(--de-muted)]'
                               }`}
                             >
                               {opt.short}
@@ -2992,7 +3671,7 @@ export function DiscosEternosSite() {
                   <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                     <fieldset>
                       <legend
-                        className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#111111]"
+                        className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--de-ink)]"
                         style={FONT_MONO}
                       >
                         3. Género principal
@@ -3008,8 +3687,8 @@ export function DiscosEternosSite() {
                               onClick={() => setAppraisalGenre(genre.id)}
                               className={`flex cursor-pointer items-center justify-between border px-3 py-2 text-left text-xs font-semibold transition-colors ${
                                 active
-                                  ? 'border-[#111111] bg-[#D94E1F] text-[#111111]'
-                                  : 'border-[#CBC4B6] bg-[#ECE7DC] text-[#111111] hover:border-[#111111]'
+                                  ? 'border-[var(--de-rule)] bg-[#D94E1F] text-[#111111]'
+                                  : 'border-[var(--de-border)] bg-[var(--de-bg)] text-[var(--de-ink)] hover:border-[var(--de-rule)]'
                               }`}
                             >
                               <span>{genre.label}</span>
@@ -3027,7 +3706,7 @@ export function DiscosEternosSite() {
 
                     <fieldset>
                       <legend
-                        className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#111111]"
+                        className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--de-ink)]"
                         style={FONT_MONO}
                       >
                         4. Tamaño del lote
@@ -3043,8 +3722,8 @@ export function DiscosEternosSite() {
                               onClick={() => setLotSize(size.id)}
                               className={`flex cursor-pointer items-center justify-between border px-3 py-2.5 text-left text-xs font-semibold transition-colors ${
                                 active
-                                  ? 'border-[#111111] bg-[#111111] text-[#F7F4EE]'
-                                  : 'border-[#CBC4B6] bg-[#ECE7DC] text-[#111111] hover:border-[#111111]'
+                                  ? 'border-[var(--de-rule)] bg-[var(--de-selected-bg)] text-[var(--de-selected-ink)]'
+                                  : 'border-[var(--de-border)] bg-[var(--de-bg)] text-[var(--de-ink)] hover:border-[var(--de-rule)]'
                               }`}
                             >
                               <span>{size.label}</span>
@@ -3060,7 +3739,7 @@ export function DiscosEternosSite() {
                 </div>
 
                 {/* Live Appraisal Result Strip */}
-                <div className="mt-auto border-t border-[#111111] bg-[#111111] p-5 text-[#ECE7DC]">
+                <div className="mt-auto border-t border-[var(--de-rule)] bg-[var(--de-band)] p-5 text-[var(--de-band-ink)]">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <span
@@ -3070,38 +3749,44 @@ export function DiscosEternosSite() {
                         Grado estimado: {appraisal.gradeCode}
                       </span>
                       <p
-                        className="mt-1 text-2xl font-bold tabular-nums text-[#F7F4EE]"
+                        className="mt-1 text-2xl font-bold tabular-nums text-[var(--de-band-strong)]"
                         style={FONT_MONO}
                       >
                         {formatSoles(appraisal.minVal)} –{' '}
                         {formatSoles(appraisal.maxVal)}{' '}
-                        <span className="text-xs font-normal text-[#CBC4B6]">
+                        <span className="text-xs font-normal text-[var(--de-band-muted)]">
                           / LP
                         </span>
                       </p>
-                      <p className="mt-1 text-xs text-[#CBC4B6]">
+                      <p className="mt-1 text-xs text-[var(--de-band-muted)]">
                         Prioridad: {appraisal.priority}
                       </p>
                     </div>
                     <a
                       href="#mostrador"
-                      className="inline-flex shrink-0 items-center justify-center border border-[#D94E1F] bg-[#D94E1F] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#111111] transition-colors hover:bg-[#F7F4EE] hover:border-[#F7F4EE]"
+                      className="inline-flex shrink-0 items-center justify-center border border-[#D94E1F] bg-[#D94E1F] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#111111] transition-colors hover:border-[#F7F4EE] hover:bg-[#F7F4EE]"
                       style={FONT_MONO}
                     >
                       Coordinar revisión
                     </a>
                   </div>
-                  <p className="mt-3 border-t border-[#CBC4B6]/20 pt-3 text-[11px] text-[#CBC4B6]">
+                  <p className="mt-3 border-t border-white/15 pt-3 text-[11px] text-[var(--de-band-muted)]">
                     {appraisal.visitNote} El precio final se confirma revisando
                     sello, edición y sonido real en cabina.
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
               {/* Saturday listening sessions schedule */}
-              <div className="flex min-w-0 flex-col border border-[#CBC4B6] bg-[#F7F4EE] lg:col-span-5">
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.5, delay: 0.08, ease: DE_EASE }}
+                className="flex min-w-0 flex-col border border-[var(--de-border)] bg-[var(--de-surface)] transition-colors duration-300 lg:col-span-5"
+              >
                 <div
-                  className="flex items-center justify-between border-b border-[#111111] bg-[#111111] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#ECE7DC]"
+                  className="flex items-center justify-between border-b border-[var(--de-rule)] bg-[var(--de-band)] px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--de-band-ink)]"
                   style={FONT_MONO}
                 >
                   <span className="flex items-center gap-2">
@@ -3111,7 +3796,7 @@ export function DiscosEternosSite() {
                   <span className="text-[#D94E1F]">Ingreso libre</span>
                 </div>
 
-                <div className="divide-y divide-[#CBC4B6]">
+                <div className="divide-y divide-[var(--de-border)]">
                   {LISTENING_SESSIONS.map((session) => {
                     const isBooked = rsvpedSessions.includes(session.id);
                     const seatsDisplay = isBooked
@@ -3126,22 +3811,22 @@ export function DiscosEternosSite() {
                           <span className="text-[#D94E1F]">
                             {session.dateLabel} · {session.timeRange}
                           </span>
-                          <span className="tabular-nums text-[#524E48]">
+                          <span className="tabular-nums text-[var(--de-muted)]">
                             {seatsDisplay} bancas
                           </span>
                         </div>
                         <h3
-                          className="mt-1.5 text-base font-bold leading-snug text-[#111111]"
+                          className="mt-1.5 text-base font-bold leading-snug text-[var(--de-ink)]"
                           style={FONT_HEADING}
                         >
                           {session.title}
                         </h3>
-                        <p className="mt-1 text-xs text-[#524E48]">
+                        <p className="mt-1 text-xs text-[var(--de-muted)]">
                           {session.formatNote}
                         </p>
                         <div className="mt-3 flex items-center justify-between gap-2">
                           <span
-                            className="text-[11px] text-[#524E48]"
+                            className="text-[11px] text-[var(--de-muted)]"
                             style={FONT_MONO}
                           >
                             {session.host}
@@ -3152,8 +3837,8 @@ export function DiscosEternosSite() {
                             onClick={() => toggleSessionRsvp(session.id)}
                             className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] transition-colors ${
                               isBooked
-                                ? 'border-[#111111] bg-[#111111] text-[#F7F4EE]'
-                                : 'border-[#111111] bg-[#ECE7DC] text-[#111111] hover:bg-[#D94E1F]'
+                                ? 'border-[var(--de-rule)] bg-[var(--de-selected-bg)] text-[var(--de-selected-ink)]'
+                                : 'border-[var(--de-rule)] bg-[var(--de-bg)] text-[var(--de-ink)] hover:bg-[#D94E1F] hover:text-[#111111]'
                             }`}
                             style={FONT_MONO}
                           >
@@ -3171,12 +3856,18 @@ export function DiscosEternosSite() {
                     );
                   })}
                 </div>
-              </div>
+              </motion.div>
             </div>
 
             {/* Expandable FAQ Accordion */}
-            <div className="mt-14 border border-[#CBC4B6] bg-[#F7F4EE] p-6 sm:p-8">
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[#111111] pb-4">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.5, ease: DE_EASE }}
+              className="mt-14 border border-[var(--de-border)] bg-[var(--de-surface)] p-6 transition-colors duration-300 sm:p-8"
+            >
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-[var(--de-rule)] pb-4">
                 <div>
                   <p
                     className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#D94E1F]"
@@ -3185,21 +3876,21 @@ export function DiscosEternosSite() {
                     Consultas frecuentes
                   </p>
                   <h3
-                    className="mt-1 text-xl font-bold text-[#111111] sm:text-2xl"
+                    className="mt-1 text-xl font-bold text-[var(--de-ink)] sm:text-2xl"
                     style={FONT_HEADING}
                   >
                     Preguntas sobre reservas, envíos y compras
                   </h3>
                 </div>
                 <span
-                  className="text-[11px] uppercase tracking-[0.12em] text-[#524E48]"
+                  className="text-[11px] uppercase tracking-[0.12em] text-[var(--de-muted)]"
                   style={FONT_MONO}
                 >
                   {FAQ_ITEMS.length} respuestas directas
                 </span>
               </div>
 
-              <div className="divide-y divide-[#CBC4B6]">
+              <div className="divide-y divide-[var(--de-border)]">
                 {FAQ_ITEMS.map((item, idx) => {
                   const isOpen = openFaqId === item.id;
                   return (
@@ -3218,13 +3909,13 @@ export function DiscosEternosSite() {
                             0{idx + 1}
                           </span>
                           <span
-                            className="text-sm font-bold text-[#111111] sm:text-base"
+                            className="text-sm font-bold text-[var(--de-ink)] sm:text-base"
                             style={FONT_HEADING}
                           >
                             {item.question}
                           </span>
                         </span>
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-[#111111] bg-[#ECE7DC] text-[#111111]">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-[var(--de-rule)] bg-[var(--de-bg)] text-[var(--de-ink)]">
                           {isOpen ? (
                             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           ) : (
@@ -3232,36 +3923,52 @@ export function DiscosEternosSite() {
                           )}
                         </span>
                       </button>
-                      {isOpen && (
-                        <div className="pb-5 pl-7 pr-4 text-sm leading-relaxed text-[#524E48]">
-                          {item.answer}
-                        </div>
-                      )}
+                      <AnimatePresence initial={false}>
+                        {isOpen && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.22, ease: DE_EASE }}
+                            className="overflow-hidden"
+                          >
+                            <div className="pb-5 pl-7 pr-4 text-sm leading-relaxed text-[var(--de-muted)]">
+                              {item.answer}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   );
                 })}
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
         {/* 6. MOSTRADOR EN JR. DOMEYER 248, BARRANCO */}
         <section
           id="mostrador"
-          className="border-b border-[#111111] bg-[#F7F4EE] py-16 sm:py-24"
+          className="border-b border-[var(--de-rule)] bg-[var(--de-surface)] py-16 transition-colors duration-300 sm:py-24"
         >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-10 flex flex-col gap-4 border-b border-[#111111] pb-6 md:flex-row md:items-end md:justify-between">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.5, ease: DE_EASE }}
+              className="mb-10 flex flex-col gap-4 border-b border-[var(--de-rule)] pb-6 md:flex-row md:items-end md:justify-between"
+            >
               <div>
                 <p
-                  className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#524E48]"
+                  className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--de-muted)]"
                   style={FONT_MONO}
                 >
                   <span className="mr-2 font-bold text-[#D94E1F]">05 /</span>
                   Mostrador en Barranco
                 </p>
                 <h2
-                  className="mt-2 text-2xl font-black leading-[1.1] tracking-[-0.015em] text-[#111111] sm:text-4xl"
+                  className="mt-2 text-2xl font-black leading-[1.1] tracking-[-0.015em] text-[var(--de-ink)] sm:text-4xl"
                   style={FONT_DISPLAY}
                 >
                   Jr. Domeyer 248, interior 4
@@ -3271,19 +3978,25 @@ export function DiscosEternosSite() {
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
-                className="inline-flex w-fit cursor-pointer items-center gap-2 border border-[#111111] bg-[#D94E1F] px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#F7F4EE]"
+                className="inline-flex w-fit cursor-pointer items-center gap-2 border border-[var(--de-rule)] bg-[#D94E1F] px-5 py-3 text-xs font-bold uppercase tracking-[0.12em] text-[#111111] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]"
                 style={FONT_MONO}
               >
                 <ShoppingBag className="h-4 w-4" aria-hidden="true" />
                 <span>Abrir reserva ({cartCount})</span>
               </button>
-            </div>
+            </motion.div>
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.5, ease: DE_EASE }}
+              className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+            >
               {/* Info cards */}
               <div className="grid grid-cols-1 gap-6 md:grid-cols-3 lg:col-span-8">
-                <div className="flex flex-col border border-[#CBC4B6] bg-[#ECE7DC] p-5">
-                  <div className="flex items-center gap-2 text-[#111111]">
+                <div className="flex flex-col border border-[var(--de-border)] bg-[var(--de-bg)] p-5 transition-colors duration-300">
+                  <div className="flex items-center gap-2 text-[var(--de-ink)]">
                     <Clock className="h-4 w-4 text-[#D94E1F]" aria-hidden="true" />
                     <h3
                       className="text-sm font-bold uppercase tracking-[0.06em]"
@@ -3293,33 +4006,33 @@ export function DiscosEternosSite() {
                     </h3>
                   </div>
                   <dl className="mt-4 space-y-2.5 text-xs">
-                    <div className="flex justify-between gap-2 border-b border-[#CBC4B6] pb-2">
-                      <dt className="text-[#524E48]">Mié – Vie</dt>
-                      <dd className="font-semibold tabular-nums text-[#111111]" style={FONT_MONO}>
+                    <div className="flex justify-between gap-2 border-b border-[var(--de-border)] pb-2">
+                      <dt className="text-[var(--de-muted)]">Mié – Vie</dt>
+                      <dd className="font-semibold tabular-nums text-[var(--de-ink)]" style={FONT_MONO}>
                         13:00 – 20:00
                       </dd>
                     </div>
-                    <div className="flex justify-between gap-2 border-b border-[#CBC4B6] pb-2">
-                      <dt className="text-[#524E48]">Sábados</dt>
-                      <dd className="font-semibold tabular-nums text-[#111111]" style={FONT_MONO}>
+                    <div className="flex justify-between gap-2 border-b border-[var(--de-border)] pb-2">
+                      <dt className="text-[var(--de-muted)]">Sábados</dt>
+                      <dd className="font-semibold tabular-nums text-[var(--de-ink)]" style={FONT_MONO}>
                         12:00 – 21:00
                       </dd>
                     </div>
-                    <div className="flex justify-between gap-2 border-b border-[#CBC4B6] pb-2">
-                      <dt className="text-[#524E48]">Domingos</dt>
-                      <dd className="font-semibold tabular-nums text-[#111111]" style={FONT_MONO}>
+                    <div className="flex justify-between gap-2 border-b border-[var(--de-border)] pb-2">
+                      <dt className="text-[var(--de-muted)]">Domingos</dt>
+                      <dd className="font-semibold tabular-nums text-[var(--de-ink)]" style={FONT_MONO}>
                         12:00 – 19:00
                       </dd>
                     </div>
                     <div className="flex justify-between gap-2">
-                      <dt className="text-[#524E48]">Lun – Mar</dt>
-                      <dd className="text-[#524E48]">Archivo y envíos</dd>
+                      <dt className="text-[var(--de-muted)]">Lun – Mar</dt>
+                      <dd className="text-[var(--de-muted)]">Archivo y envíos</dd>
                     </div>
                   </dl>
                 </div>
 
-                <div className="flex flex-col border border-[#CBC4B6] bg-[#ECE7DC] p-5">
-                  <div className="flex items-center gap-2 text-[#111111]">
+                <div className="flex flex-col border border-[var(--de-border)] bg-[var(--de-bg)] p-5 transition-colors duration-300">
+                  <div className="flex items-center gap-2 text-[var(--de-ink)]">
                     <PackageCheck className="h-4 w-4 text-[#D94E1F]" aria-hidden="true" />
                     <h3
                       className="text-sm font-bold uppercase tracking-[0.06em]"
@@ -3328,24 +4041,24 @@ export function DiscosEternosSite() {
                       Envíos y recojo
                     </h3>
                   </div>
-                  <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-[#524E48]">
-                    <li className="border-b border-[#CBC4B6] pb-2">
-                      <strong className="text-[#111111]">Recojo (S/ 0):</strong>{' '}
+                  <ul className="mt-4 space-y-2.5 text-xs leading-relaxed text-[var(--de-muted)]">
+                    <li className="border-b border-[var(--de-border)] pb-2">
+                      <strong className="text-[var(--de-ink)]">Recojo (S/ 0):</strong>{' '}
                       listo en 2 horas dentro de horario. Se mantiene 48 h.
                     </li>
-                    <li className="border-b border-[#CBC4B6] pb-2">
-                      <strong className="text-[#111111]">Lima (S/ 16):</strong>{' '}
+                    <li className="border-b border-[var(--de-border)] pb-2">
+                      <strong className="text-[var(--de-ink)]">Lima (S/ 16):</strong>{' '}
                       mensajería rígida antidoblez en 24–48 horas hábiles.
                     </li>
                     <li>
-                      <strong className="text-[#111111]">Provincias (S/ 24):</strong>{' '}
+                      <strong className="text-[var(--de-ink)]">Provincias (S/ 24):</strong>{' '}
                       caja kraft doble canal vía courier en 3–5 días.
                     </li>
                   </ul>
                 </div>
 
-                <div className="flex flex-col border border-[#CBC4B6] bg-[#ECE7DC] p-5">
-                  <div className="flex items-center gap-2 text-[#111111]">
+                <div className="flex flex-col border border-[var(--de-border)] bg-[var(--de-bg)] p-5 transition-colors duration-300">
+                  <div className="flex items-center gap-2 text-[var(--de-ink)]">
                     <MapPin className="h-4 w-4 text-[#D94E1F]" aria-hidden="true" />
                     <h3
                       className="text-sm font-bold uppercase tracking-[0.06em]"
@@ -3354,20 +4067,20 @@ export function DiscosEternosSite() {
                       Contacto directo
                     </h3>
                   </div>
-                  <div className="mt-4 space-y-3 text-xs text-[#524E48]">
+                  <div className="mt-4 space-y-3 text-xs text-[var(--de-muted)]">
                     <p>
                       A dos cuadras del Puente de los Suspiros, ingresando por
                       el portón de madera junto al café de la esquina.
                     </p>
-                    <p className="flex items-center gap-2 font-semibold text-[#111111]" style={FONT_MONO}>
+                    <p className="flex items-center gap-2 font-semibold text-[var(--de-ink)]" style={FONT_MONO}>
                       <Mail className="h-3.5 w-3.5 shrink-0 text-[#D94E1F]" aria-hidden="true" />
                       <span>archivo@discoseternos.pe</span>
                     </p>
-                    <p className="flex items-center gap-2 font-semibold tabular-nums text-[#111111]" style={FONT_MONO}>
+                    <p className="flex items-center gap-2 font-semibold tabular-nums text-[var(--de-ink)]" style={FONT_MONO}>
                       <Phone className="h-3.5 w-3.5 shrink-0 text-[#D94E1F]" aria-hidden="true" />
                       <span>+51 948 210 318</span>
                     </p>
-                    <p className="text-[11px] text-[#524E48]">
+                    <p className="text-[11px] text-[var(--de-muted)]">
                       Tasaciones y envíos de prensa: lunes a sábado.
                     </p>
                   </div>
@@ -3375,463 +4088,480 @@ export function DiscosEternosSite() {
               </div>
 
               {/* Minimal flat architectural street diagram of Barranco */}
-              <div className="border border-[#111111] bg-[#ECE7DC] p-4 lg:col-span-4">
+              <div className="border border-[var(--de-rule)] bg-[var(--de-bg)] p-4 transition-colors duration-300 lg:col-span-4">
                 <div
                   className="mb-3 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em]"
                   style={FONT_MONO}
                 >
-                  <span className="text-[#111111]">Plano de referencia</span>
+                  <span className="text-[var(--de-ink)]">Plano de referencia</span>
                   <span className="text-[#D94E1F]">Barranco 15063</span>
                 </div>
-                <div className="border border-[#CBC4B6] bg-[#F7F4EE]">
+                <div className="border border-[var(--de-border)] bg-[var(--de-surface)]">
                   <svg
                     viewBox="0 0 360 210"
                     className="block h-auto w-full"
                     role="img"
                     aria-label="Plano esquemático de Jr. Domeyer 248 en Barranco"
                   >
-                    <rect width="360" height="210" fill="#F7F4EE" />
+                    <rect width="360" height="210" style={{ fill: 'var(--de-surface)' }} />
                     {/* Street grid */}
-                    <line x1="0" y1="54" x2="360" y2="54" stroke="#CBC4B6" strokeWidth="10" />
-                    <line x1="0" y1="126" x2="360" y2="126" stroke="#CBC4B6" strokeWidth="8" />
-                    <line x1="88" y1="0" x2="88" y2="210" stroke="#CBC4B6" strokeWidth="10" />
-                    <line x1="210" y1="0" x2="210" y2="210" stroke="#CBC4B6" strokeWidth="8" />
-                    <line x1="306" y1="0" x2="306" y2="210" stroke="#CBC4B6" strokeWidth="6" />
+                    <line x1="0" y1="54" x2="360" y2="54" style={{ stroke: 'var(--de-border)' }} strokeWidth="10" />
+                    <line x1="0" y1="126" x2="360" y2="126" style={{ stroke: 'var(--de-border)' }} strokeWidth="8" />
+                    <line x1="88" y1="0" x2="88" y2="210" style={{ stroke: 'var(--de-border)' }} strokeWidth="10" />
+                    <line x1="210" y1="0" x2="210" y2="210" style={{ stroke: 'var(--de-border)' }} strokeWidth="8" />
+                    <line x1="306" y1="0" x2="306" y2="210" style={{ stroke: 'var(--de-border)' }} strokeWidth="6" />
                     {/* Blocks */}
-                    <rect x="102" y="68" width="96" height="46" fill="#ECE7DC" stroke="#CBC4B6" />
-                    <rect x="224" y="68" width="70" height="46" fill="#ECE7DC" stroke="#CBC4B6" />
+                    <rect x="102" y="68" width="96" height="46" style={{ fill: 'var(--de-bg)', stroke: 'var(--de-border)' }} />
+                    <rect x="224" y="68" width="70" height="46" style={{ fill: 'var(--de-bg)', stroke: 'var(--de-border)' }} />
                     {/* Park / Puente indicator */}
-                    <rect x="102" y="140" width="96" height="52" fill="#ECE7DC" stroke="#524E48" strokeDasharray="4 3" />
+                    <rect x="102" y="140" width="96" height="52" style={{ fill: 'var(--de-bg)', stroke: 'var(--de-muted)' }} strokeDasharray="4 3" />
                     {/* Store marker */}
                     <rect x="196" y="106" width="28" height="28" fill="#D94E1F" stroke="#111111" strokeWidth="2" />
                     <circle cx="210" cy="120" r="4" fill="#111111" />
                     {/* Labels */}
-                    <text x="16" y="42" fill="#524E48" fontSize="9" fontFamily="monospace">AV. PEDRO DE OSMA</text>
-                    <text x="12" y="114" fill="#111111" fontSize="9" fontWeight="700" fontFamily="monospace">JR. DOMEYER 248</text>
-                    <text x="108" y="169" fill="#524E48" fontSize="8" fontFamily="monospace">PARQUE MUNICIPAL</text>
-                    <text x="234" y="160" fill="#524E48" fontSize="8" fontFamily="monospace">PUENTE DE</text>
-                    <text x="234" y="172" fill="#524E48" fontSize="8" fontFamily="monospace">LOS SUSPIROS</text>
-                    <text x="232" y="122" fill="#111111" fontSize="9" fontWeight="700" fontFamily="monospace">DE TIENDA</text>
+                    <text x="16" y="42" style={{ fill: 'var(--de-muted)' }} fontSize="9" fontFamily="monospace">AV. PEDRO DE OSMA</text>
+                    <text x="12" y="114" style={{ fill: 'var(--de-ink)' }} fontSize="9" fontWeight="700" fontFamily="monospace">JR. DOMEYER 248</text>
+                    <text x="108" y="169" style={{ fill: 'var(--de-muted)' }} fontSize="8" fontFamily="monospace">PARQUE MUNICIPAL</text>
+                    <text x="234" y="160" style={{ fill: 'var(--de-muted)' }} fontSize="8" fontFamily="monospace">PUENTE DE</text>
+                    <text x="234" y="172" style={{ fill: 'var(--de-muted)' }} fontSize="8" fontFamily="monospace">LOS SUSPIROS</text>
+                    <text x="232" y="122" style={{ fill: 'var(--de-ink)' }} fontSize="9" fontWeight="700" fontFamily="monospace">DE TIENDA</text>
                   </svg>
                 </div>
                 <p
-                  className="mt-2.5 text-[10px] uppercase tracking-[0.12em] text-[#524E48]"
+                  className="mt-2.5 text-[10px] uppercase tracking-[0.12em] text-[var(--de-muted)]"
                   style={FONT_MONO}
                 >
                   Estación Metropolitano: Bulevar (6 min a pie)
                 </p>
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
       </main>
 
-      {/* Slide-over crate drawer (flat analog kraft palette) */}
-      {cartOpen && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Batea de reserva de vinilos"
-        >
+      {/* Slide-over crate drawer */}
+      <AnimatePresence>
+        {cartOpen && (
           <div
-            onClick={() => setCartOpen(false)}
-            className="absolute inset-0 bg-[#111111]/70"
-            aria-hidden="true"
-          />
+            className="fixed inset-0 z-50 flex justify-end"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Batea de reserva de vinilos"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22 }}
+              onClick={() => setCartOpen(false)}
+              className="absolute inset-0"
+              style={{ backgroundColor: 'var(--de-backdrop)' }}
+              aria-hidden="true"
+            />
 
-          <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l-2 border-[#111111] bg-[#ECE7DC] text-[#111111]">
-            <div className="flex items-center justify-between border-b border-[#111111] bg-[#111111] px-5 py-4 text-[#ECE7DC]">
-              <div>
-                <p
-                  className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D94E1F]"
-                  style={FONT_MONO}
-                >
-                  Mostrador · Reserva numerada
-                </p>
-                <h2
-                  className="mt-0.5 text-lg font-bold text-[#F7F4EE]"
-                  style={FONT_HEADING}
-                >
-                  Tu batea ({cartCount})
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCartOpen(false)}
-                aria-label="Cerrar batea"
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-[#CBC4B6]/40 text-[#ECE7DC] transition-colors hover:border-[#D94E1F] hover:text-[#D94E1F]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="thin-scroll flex-1 overflow-y-auto px-5 py-5">
-              {receipt ? (
-                <div className="border-2 border-[#111111] bg-[#F7F4EE] p-5">
-                  <div className="flex items-center justify-between border-b border-[#CBC4B6] pb-3">
-                    <span
-                      className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#D94E1F]"
-                      style={FONT_MONO}
-                    >
-                      Reserva registrada
-                    </span>
-                    <Check className="h-4 w-4 text-[#111111]" aria-hidden="true" />
-                  </div>
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.3, ease: DE_EASE }}
+              className="relative z-10 flex h-full w-full max-w-md flex-col border-l-2 border-[var(--de-rule)] bg-[var(--de-bg)] text-[var(--de-ink)] transition-colors duration-300"
+            >
+              <div className="flex items-center justify-between border-b border-[var(--de-rule)] bg-[var(--de-band)] px-5 py-4 text-[var(--de-band-ink)]">
+                <div>
                   <p
-                    className="mt-3 text-xl font-bold tracking-[0.04em] tabular-nums text-[#111111]"
+                    className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#D94E1F]"
                     style={FONT_MONO}
                   >
-                    {receipt.code}
+                    Mostrador · Reserva numerada
                   </p>
-                  <p className="mt-1 text-xs text-[#524E48]">
-                    Separada para{' '}
-                    <span className="font-semibold text-[#111111]">
-                      {receipt.customerName}
-                    </span>{' '}
-                    ({receipt.customerContact}).
-                  </p>
-
-                  <div className="mt-4 divide-y divide-[#CBC4B6] border-y border-[#CBC4B6]">
-                    {receipt.items.map((item) => (
-                      <div
-                        key={item.catalogCode}
-                        className="flex items-center justify-between py-2.5 text-xs"
-                      >
-                        <div className="min-w-0 pr-2">
-                          <span
-                            className="font-bold text-[#D94E1F]"
-                            style={FONT_MONO}
-                          >
-                            {item.catalogCode}
-                          </span>
-                          <span className="ml-2 font-semibold text-[#111111]">
-                            {item.title}
-                          </span>
-                          <span className="block text-[11px] text-[#524E48]">
-                            {item.artist} · Cant. {item.qty}
-                          </span>
-                        </div>
-                        <span
-                          className="shrink-0 font-semibold tabular-nums text-[#111111]"
-                          style={FONT_MONO}
-                        >
-                          {formatSoles(item.unitPrice * item.qty)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-3 space-y-1.5 text-xs" style={FONT_MONO}>
-                    <div className="flex justify-between text-[#524E48]">
-                      <span>Entrega</span>
-                      <span className="text-[#111111]">{receipt.delivery.label}</span>
-                    </div>
-                    <div className="flex justify-between text-[#524E48]">
-                      <span>Subtotal</span>
-                      <span className="tabular-nums text-[#111111]">
-                        {formatSoles(receipt.subtotal)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-[#524E48]">
-                      <span>Envío</span>
-                      <span className="tabular-nums text-[#111111]">
-                        {formatSoles(receipt.delivery.cost)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between border-t border-[#111111] pt-2 text-sm font-bold text-[#111111]">
-                      <span>Total reservado</span>
-                      <span className="tabular-nums text-[#D94E1F]">
-                        {formatSoles(receipt.total)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <p className="mt-4 text-[11px] leading-relaxed text-[#524E48]">
-                    Presenta este código en Jr. Domeyer 248, Barranco (o espera
-                    la confirmación de despacho). La reserva demo se mantiene
-                    sin cargo real.
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={resetReservation}
-                    className="mt-5 w-full cursor-pointer border border-[#111111] bg-[#111111] py-3 text-xs font-bold uppercase tracking-[0.14em] text-[#F7F4EE] transition-colors hover:bg-[#D94E1F] hover:text-[#111111]"
-                    style={FONT_MONO}
-                  >
-                    Volver a la batea
-                  </button>
-                </div>
-              ) : cartDetails.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center border border-dashed border-[#524E48] bg-[#F7F4EE] px-6 py-14 text-center">
-                  <Disc3 className="h-10 w-10 text-[#D94E1F]" aria-hidden="true" />
-                  <p
-                    className="mt-4 text-base font-bold text-[#111111]"
+                  <h2
+                    className="mt-0.5 text-lg font-bold text-[var(--de-band-strong)]"
                     style={FONT_HEADING}
                   >
-                    Tu batea está vacía
-                  </p>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#524E48]">
-                    Agrega reediciones desde el catálogo para separarlas en
-                    Barranco o pedir envío protegido.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCartOpen(false);
-                      document
-                        .getElementById('batea')
-                        ?.scrollIntoView({ behavior: 'smooth' });
-                    }}
-                    className="mt-6 cursor-pointer border border-[#111111] bg-[#D94E1F] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#111111] hover:bg-[#111111] hover:text-[#F7F4EE]"
-                    style={FONT_MONO}
-                  >
-                    Explorar LPs
-                  </button>
+                    Tu batea ({cartCount})
+                  </h2>
                 </div>
-              ) : (
-                <div className="space-y-6">
-                  <ul className="divide-y divide-[#CBC4B6] border border-[#CBC4B6] bg-[#F7F4EE]">
-                    {cartDetails.map(({ record, qty }) => (
-                      <li key={record.id} className="flex gap-3 p-3.5">
-                        <div className="h-16 w-16 shrink-0 overflow-hidden border border-[#111111] bg-[#111111]">
-                          <SleeveArtwork
-                            catalogCode={record.catalogCode}
-                            compact
-                          />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <span
-                                className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#D94E1F]"
-                                style={FONT_MONO}
-                              >
-                                {record.catalogCode} · {record.weight}
-                              </span>
-                              <p
-                                className="truncate text-sm font-bold text-[#111111]"
-                                style={FONT_HEADING}
-                              >
-                                {record.title}
-                              </p>
-                              <p className="truncate text-[11px] text-[#524E48]">
-                                {record.artist}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveItem(record.id)}
-                              aria-label={`Quitar ${record.title}`}
-                              className="cursor-pointer p-1 text-[#524E48] hover:text-[#D94E1F]"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
-                          </div>
-
-                          <div className="mt-2.5 flex items-center justify-between">
-                            <div className="inline-flex items-center border border-[#111111] bg-[#ECE7DC]">
-                              <button
-                                type="button"
-                                onClick={() => handleUpdateQty(record.id, -1)}
-                                aria-label={`Reducir cantidad de ${record.title}`}
-                                className="flex h-7 w-7 cursor-pointer items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-[#F7F4EE]"
-                              >
-                                <Minus className="h-3 w-3" aria-hidden="true" />
-                              </button>
-                              <span
-                                className="w-7 text-center text-xs font-semibold tabular-nums text-[#111111]"
-                                style={FONT_MONO}
-                              >
-                                {qty}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleUpdateQty(record.id, 1)}
-                                aria-label={`Aumentar cantidad de ${record.title}`}
-                                className="flex h-7 w-7 cursor-pointer items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-[#F7F4EE]"
-                              >
-                                <Plus className="h-3 w-3" aria-hidden="true" />
-                              </button>
-                            </div>
-                            <span
-                              className="text-sm font-bold tabular-nums text-[#111111]"
-                              style={FONT_MONO}
-                            >
-                              {formatSoles(record.price * qty)}
-                            </span>
-                          </div>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <fieldset>
-                    <legend
-                      className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#524E48]"
-                      style={FONT_MONO}
-                    >
-                      Modalidad de entrega
-                    </legend>
-                    <div className="space-y-2">
-                      {DELIVERY_OPTIONS.map((opt) => {
-                        const checked = opt.id === deliveryId;
-                        return (
-                          <label
-                            key={opt.id}
-                            className={`flex cursor-pointer items-start justify-between gap-3 border p-3 transition-colors ${
-                              checked
-                                ? 'border-[#111111] bg-[#111111] text-[#F7F4EE]'
-                                : 'border-[#CBC4B6] bg-[#F7F4EE] text-[#111111] hover:border-[#111111]'
-                            }`}
-                          >
-                            <span className="flex items-start gap-2.5">
-                              <input
-                                type="radio"
-                                name="delivery-method"
-                                value={opt.id}
-                                checked={checked}
-                                onChange={() => setDeliveryId(opt.id)}
-                                className="mt-0.5 accent-[#D94E1F]"
-                              />
-                              <span>
-                                <span className="block text-xs font-bold">
-                                  {opt.label}
-                                </span>
-                                <span
-                                  className={`block text-[11px] ${
-                                    checked ? 'text-[#CBC4B6]' : 'text-[#524E48]'
-                                  }`}
-                                >
-                                  {opt.eta}
-                                </span>
-                              </span>
-                            </span>
-                            <span
-                              className={`shrink-0 text-xs font-bold tabular-nums ${
-                                checked ? 'text-[#D94E1F]' : 'text-[#111111]'
-                              }`}
-                              style={FONT_MONO}
-                            >
-                              {formatSoles(opt.cost)}
-                            </span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
-
-                  <form
-                    id="reservation-form"
-                    onSubmit={handleConfirmReservation}
-                    className="space-y-3 border-t border-[#CBC4B6] pt-4"
-                  >
-                    <div>
-                      <label
-                        htmlFor="reserve-name"
-                        className="mb-1 block text-[10px] font-bold uppercase tracking-[0.14em] text-[#524E48]"
-                        style={FONT_MONO}
-                      >
-                        Nombre para rotular la reserva *
-                      </label>
-                      <input
-                        id="reserve-name"
-                        type="text"
-                        value={customerName}
-                        onChange={(event) => {
-                          setCustomerName(event.target.value);
-                          if (formError) setFormError('');
-                        }}
-                        placeholder="Ej. Valeria Paredes"
-                        className="w-full border border-[#111111] bg-[#F7F4EE] px-3 py-2 text-sm text-[#111111] placeholder:text-[#524E48]/65 focus:outline-none focus:ring-2 focus:ring-[#D94E1F]"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor="reserve-contact"
-                        className="mb-1 block text-[10px] font-bold uppercase tracking-[0.14em] text-[#524E48]"
-                        style={FONT_MONO}
-                      >
-                        Correo o WhatsApp (opcional)
-                      </label>
-                      <input
-                        id="reserve-contact"
-                        type="text"
-                        value={customerContact}
-                        onChange={(event) => setCustomerContact(event.target.value)}
-                        placeholder="valeria@correo.pe / 999 000 000"
-                        className="w-full border border-[#111111] bg-[#F7F4EE] px-3 py-2 text-sm text-[#111111] placeholder:text-[#524E48]/65 focus:outline-none focus:ring-2 focus:ring-[#D94E1F]"
-                      />
-                    </div>
-                    {formError && (
-                      <p
-                        role="alert"
-                        className="border border-[#111111] bg-[#D94E1F] px-3 py-2 text-xs font-semibold text-[#111111]"
-                      >
-                        {formError}
-                      </p>
-                    )}
-                  </form>
-                </div>
-              )}
-            </div>
-
-            {!receipt && cartDetails.length > 0 && (
-              <div className="border-t border-[#111111] bg-[#F7F4EE] px-5 py-4">
-                <div className="space-y-1.5 text-xs" style={FONT_MONO}>
-                  <div className="flex justify-between text-[#524E48]">
-                    <span>
-                      Subtotal ({cartCount} {cartCount === 1 ? 'LP' : 'LPs'})
-                    </span>
-                    <span className="tabular-nums text-[#111111]">
-                      {formatSoles(subtotal)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-[#524E48]">
-                    <span>{selectedDelivery.label}</span>
-                    <span className="tabular-nums text-[#111111]">
-                      {formatSoles(selectedDelivery.cost)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between border-t border-[#111111] pt-2 text-base font-bold text-[#111111]">
-                    <span>Total estimado</span>
-                    <span className="tabular-nums text-[#D94E1F]">
-                      {formatSoles(total)}
-                    </span>
-                  </div>
-                </div>
-
                 <button
-                  type="submit"
-                  form="reservation-form"
-                  className="mt-4 w-full cursor-pointer border border-[#111111] bg-[#D94E1F] py-3 text-xs font-bold uppercase tracking-[0.14em] text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#F7F4EE]"
-                  style={FONT_MONO}
+                  type="button"
+                  onClick={() => setCartOpen(false)}
+                  aria-label="Cerrar batea"
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-white/25 text-[var(--de-band-ink)] transition-colors hover:border-[#D94E1F] hover:text-[#D94E1F]"
                 >
-                  Confirmar reserva · {formatSoles(total)}
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-            )}
-          </aside>
-        </div>
-      )}
+
+              <div
+                className={`${
+                  themeMode === 'vinyl' ? 'thin-scroll-dark' : 'thin-scroll'
+                } flex-1 overflow-y-auto px-5 py-5`}
+              >
+                {receipt ? (
+                  <div className="border-2 border-[var(--de-rule)] bg-[var(--de-surface)] p-5">
+                    <div className="flex items-center justify-between border-b border-[var(--de-border)] pb-3">
+                      <span
+                        className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#D94E1F]"
+                        style={FONT_MONO}
+                      >
+                        Reserva registrada
+                      </span>
+                      <Check className="h-4 w-4 text-[var(--de-ink)]" aria-hidden="true" />
+                    </div>
+                    <p
+                      className="mt-3 text-xl font-bold tracking-[0.04em] tabular-nums text-[var(--de-ink)]"
+                      style={FONT_MONO}
+                    >
+                      {receipt.code}
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--de-muted)]">
+                      Separada para{' '}
+                      <span className="font-semibold text-[var(--de-ink)]">
+                        {receipt.customerName}
+                      </span>{' '}
+                      ({receipt.customerContact}).
+                    </p>
+
+                    <div className="mt-4 divide-y divide-[var(--de-border)] border-y border-[var(--de-border)]">
+                      {receipt.items.map((item) => (
+                        <div
+                          key={item.catalogCode}
+                          className="flex items-center justify-between py-2.5 text-xs"
+                        >
+                          <div className="min-w-0 pr-2">
+                            <span
+                              className="font-bold text-[#D94E1F]"
+                              style={FONT_MONO}
+                            >
+                              {item.catalogCode}
+                            </span>
+                            <span className="ml-2 font-semibold text-[var(--de-ink)]">
+                              {item.title}
+                            </span>
+                            <span className="block text-[11px] text-[var(--de-muted)]">
+                              {item.artist} · Cant. {item.qty}
+                            </span>
+                          </div>
+                          <span
+                            className="shrink-0 font-semibold tabular-nums text-[var(--de-ink)]"
+                            style={FONT_MONO}
+                          >
+                            {formatSoles(item.unitPrice * item.qty)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="mt-3 space-y-1.5 text-xs" style={FONT_MONO}>
+                      <div className="flex justify-between text-[var(--de-muted)]">
+                        <span>Entrega</span>
+                        <span className="text-[var(--de-ink)]">{receipt.delivery.label}</span>
+                      </div>
+                      <div className="flex justify-between text-[var(--de-muted)]">
+                        <span>Subtotal</span>
+                        <span className="tabular-nums text-[var(--de-ink)]">
+                          {formatSoles(receipt.subtotal)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-[var(--de-muted)]">
+                        <span>Envío</span>
+                        <span className="tabular-nums text-[var(--de-ink)]">
+                          {formatSoles(receipt.delivery.cost)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between border-t border-[var(--de-rule)] pt-2 text-sm font-bold text-[var(--de-ink)]">
+                        <span>Total reservado</span>
+                        <span className="tabular-nums text-[#D94E1F]">
+                          {formatSoles(receipt.total)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="mt-4 text-[11px] leading-relaxed text-[var(--de-muted)]">
+                      Presenta este código en Jr. Domeyer 248, Barranco (o espera
+                      la confirmación de despacho). La reserva demo se mantiene
+                      sin cargo real.
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={resetReservation}
+                      className="mt-5 w-full cursor-pointer border border-[var(--de-rule)] bg-[var(--de-selected-bg)] py-3 text-xs font-bold uppercase tracking-[0.14em] text-[var(--de-selected-ink)] transition-colors hover:bg-[#D94E1F] hover:text-[#111111]"
+                      style={FONT_MONO}
+                    >
+                      Volver a la batea
+                    </button>
+                  </div>
+                ) : cartDetails.length === 0 ? (
+                  <div className="flex h-full flex-col items-center justify-center border border-dashed border-[var(--de-muted)] bg-[var(--de-surface)] px-6 py-14 text-center">
+                    <Disc3 className="h-10 w-10 text-[#D94E1F]" aria-hidden="true" />
+                    <p
+                      className="mt-4 text-base font-bold text-[var(--de-ink)]"
+                      style={FONT_HEADING}
+                    >
+                      Tu batea está vacía
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--de-muted)]">
+                      Agrega reediciones desde el catálogo para separarlas en
+                      Barranco o pedir envío protegido.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCartOpen(false);
+                        document
+                          .getElementById('batea')
+                          ?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="mt-6 cursor-pointer border border-[var(--de-rule)] bg-[#D94E1F] px-4 py-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#111111] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]"
+                      style={FONT_MONO}
+                    >
+                      Explorar LPs
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    <ul className="divide-y divide-[var(--de-border)] border border-[var(--de-border)] bg-[var(--de-surface)]">
+                      {cartDetails.map(({ record, qty }) => (
+                        <li key={record.id} className="flex gap-3 p-3.5">
+                          <div className="h-16 w-16 shrink-0 overflow-hidden border border-[var(--de-rule)] bg-[#111111]">
+                            <SleeveArtwork
+                              catalogCode={record.catalogCode}
+                              compact
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <span
+                                  className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#D94E1F]"
+                                  style={FONT_MONO}
+                                >
+                                  {record.catalogCode} · {record.weight}
+                                </span>
+                                <p
+                                  className="truncate text-sm font-bold text-[var(--de-ink)]"
+                                  style={FONT_HEADING}
+                                >
+                                  {record.title}
+                                </p>
+                                <p className="truncate text-[11px] text-[var(--de-muted)]">
+                                  {record.artist}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveItem(record.id)}
+                                aria-label={`Quitar ${record.title}`}
+                                className="cursor-pointer p-1 text-[var(--de-muted)] hover:text-[#D94E1F]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+
+                            <div className="mt-2.5 flex items-center justify-between">
+                              <div className="inline-flex items-center border border-[var(--de-rule)] bg-[var(--de-bg)]">
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateQty(record.id, -1)}
+                                  aria-label={`Reducir cantidad de ${record.title}`}
+                                  className="flex h-7 w-7 cursor-pointer items-center justify-center text-[var(--de-ink)] hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]"
+                                >
+                                  <Minus className="h-3 w-3" aria-hidden="true" />
+                                </button>
+                                <span
+                                  className="w-7 text-center text-xs font-semibold tabular-nums text-[var(--de-ink)]"
+                                  style={FONT_MONO}
+                                >
+                                  {qty}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateQty(record.id, 1)}
+                                  aria-label={`Aumentar cantidad de ${record.title}`}
+                                  className="flex h-7 w-7 cursor-pointer items-center justify-center text-[var(--de-ink)] hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]"
+                                >
+                                  <Plus className="h-3 w-3" aria-hidden="true" />
+                                </button>
+                              </div>
+                              <span
+                                className="text-sm font-bold tabular-nums text-[var(--de-ink)]"
+                                style={FONT_MONO}
+                              >
+                                {formatSoles(record.price * qty)}
+                              </span>
+                            </div>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <fieldset>
+                      <legend
+                        className="mb-2.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--de-muted)]"
+                        style={FONT_MONO}
+                      >
+                        Modalidad de entrega
+                      </legend>
+                      <div className="space-y-2">
+                        {DELIVERY_OPTIONS.map((opt) => {
+                          const checked = opt.id === deliveryId;
+                          return (
+                            <label
+                              key={opt.id}
+                              className={`flex cursor-pointer items-start justify-between gap-3 border p-3 transition-colors ${
+                                checked
+                                  ? 'border-[var(--de-rule)] bg-[var(--de-selected-bg)] text-[var(--de-selected-ink)]'
+                                  : 'border-[var(--de-border)] bg-[var(--de-surface)] text-[var(--de-ink)] hover:border-[var(--de-rule)]'
+                              }`}
+                            >
+                              <span className="flex items-start gap-2.5">
+                                <input
+                                  type="radio"
+                                  name="delivery-method"
+                                  value={opt.id}
+                                  checked={checked}
+                                  onChange={() => setDeliveryId(opt.id)}
+                                  className="mt-0.5 accent-[#D94E1F]"
+                                />
+                                <span>
+                                  <span className="block text-xs font-bold">
+                                    {opt.label}
+                                  </span>
+                                  <span
+                                    className={`block text-[11px] ${
+                                      checked ? 'text-[var(--de-selected-muted)]' : 'text-[var(--de-muted)]'
+                                    }`}
+                                  >
+                                    {opt.eta}
+                                  </span>
+                                </span>
+                              </span>
+                              <span
+                                className={`shrink-0 text-xs font-bold tabular-nums ${
+                                  checked ? 'text-[#D94E1F]' : 'text-[var(--de-ink)]'
+                                }`}
+                                style={FONT_MONO}
+                              >
+                                {formatSoles(opt.cost)}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+
+                    <form
+                      id="reservation-form"
+                      onSubmit={handleConfirmReservation}
+                      className="space-y-3 border-t border-[var(--de-border)] pt-4"
+                    >
+                      <div>
+                        <label
+                          htmlFor="reserve-name"
+                          className="mb-1 block text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--de-muted)]"
+                          style={FONT_MONO}
+                        >
+                          Nombre para rotular la reserva *
+                        </label>
+                        <input
+                          id="reserve-name"
+                          type="text"
+                          value={customerName}
+                          onChange={(event) => {
+                            setCustomerName(event.target.value);
+                            if (formError) setFormError('');
+                          }}
+                          placeholder="Ej. Valeria Paredes"
+                          className="w-full border border-[var(--de-rule)] bg-[var(--de-surface)] px-3 py-2 text-sm text-[var(--de-ink)] placeholder:text-[var(--de-muted)]/65 focus:outline-none focus:ring-2 focus:ring-[#D94E1F]"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="reserve-contact"
+                          className="mb-1 block text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--de-muted)]"
+                          style={FONT_MONO}
+                        >
+                          Correo o WhatsApp (opcional)
+                        </label>
+                        <input
+                          id="reserve-contact"
+                          type="text"
+                          value={customerContact}
+                          onChange={(event) => setCustomerContact(event.target.value)}
+                          placeholder="valeria@correo.pe / 999 000 000"
+                          className="w-full border border-[var(--de-rule)] bg-[var(--de-surface)] px-3 py-2 text-sm text-[var(--de-ink)] placeholder:text-[var(--de-muted)]/65 focus:outline-none focus:ring-2 focus:ring-[#D94E1F]"
+                        />
+                      </div>
+                      {formError && (
+                        <p
+                          role="alert"
+                          className="border border-[var(--de-rule)] bg-[#D94E1F] px-3 py-2 text-xs font-semibold text-[#111111]"
+                        >
+                          {formError}
+                        </p>
+                      )}
+                    </form>
+                  </div>
+                )}
+              </div>
+
+              {!receipt && cartDetails.length > 0 && (
+                <div className="border-t border-[var(--de-rule)] bg-[var(--de-surface)] px-5 py-4">
+                  <div className="space-y-1.5 text-xs" style={FONT_MONO}>
+                    <div className="flex justify-between text-[var(--de-muted)]">
+                      <span>
+                        Subtotal ({cartCount} {cartCount === 1 ? 'LP' : 'LPs'})
+                      </span>
+                      <span className="tabular-nums text-[var(--de-ink)]">
+                        {formatSoles(subtotal)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-[var(--de-muted)]">
+                      <span>{selectedDelivery.label}</span>
+                      <span className="tabular-nums text-[var(--de-ink)]">
+                        {formatSoles(selectedDelivery.cost)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-t border-[var(--de-rule)] pt-2 text-base font-bold text-[var(--de-ink)]">
+                      <span>Total estimado</span>
+                      <span className="tabular-nums text-[#D94E1F]">
+                        {formatSoles(total)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    form="reservation-form"
+                    className="mt-4 w-full cursor-pointer border border-[var(--de-rule)] bg-[#D94E1F] py-3 text-xs font-bold uppercase tracking-[0.14em] text-[#111111] transition-colors hover:bg-[var(--de-selected-bg)] hover:text-[var(--de-selected-ink)]"
+                    style={FONT_MONO}
+                  >
+                    Confirmar reserva · {formatSoles(total)}
+                  </button>
+                </div>
+              )}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Pitch Black Footer with pb-24 clearance for ShowcaseFloatingBar */}
-      <footer className="bg-[#111111] pb-24 pt-14 text-[#ECE7DC]">
+      <footer className="bg-[var(--de-band)] pb-24 pt-14 text-[var(--de-band-ink)] transition-colors duration-300">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 border-b border-[#CBC4B6]/25 pb-10 md:grid-cols-12">
+          <div className="grid grid-cols-1 gap-8 border-b border-white/15 pb-10 md:grid-cols-12">
             <div className="md:col-span-5">
               <div className="flex items-center gap-3">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center border border-[#D94E1F] text-[#D94E1F]">
                   <Disc3 className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <span
-                  className="text-lg font-black uppercase tracking-[0.06em] text-[#F7F4EE]"
+                  className="text-lg font-black uppercase tracking-[0.06em] text-[var(--de-band-strong)]"
                   style={FONT_DISPLAY}
                 >
                   DISCOS ETERNOS
                 </span>
               </div>
-              <p className="mt-4 max-w-sm text-xs leading-relaxed text-[#CBC4B6]">
+              <p className="mt-4 max-w-sm text-xs leading-relaxed text-[var(--de-band-muted)]">
                 Sello discográfico independiente y batea especializada en
                 prensados de culto de rock peruano, psicodelia, folk eléctrico y
                 post-punk limeño de los ochenta.
@@ -3845,17 +4575,17 @@ export function DiscosEternosSite() {
               >
                 Tienda & Cabina · Barranco
               </p>
-              <address className="mt-3 text-xs not-italic leading-relaxed text-[#ECE7DC]">
+              <address className="mt-3 text-xs not-italic leading-relaxed text-[var(--de-band-ink)]">
                 <span className="block">Jr. Domeyer 248, interior 4</span>
                 <span className="block">Barranco, Lima 15063 — Perú</span>
                 <span
-                  className="mt-2 block text-[11px] text-[#CBC4B6]"
+                  className="mt-2 block text-[11px] text-[var(--de-band-muted)]"
                   style={FONT_MONO}
                 >
                   Mié a Dom · 12:00 – 20:00 h
                 </span>
                 <span
-                  className="block text-[11px] text-[#CBC4B6]"
+                  className="block text-[11px] text-[var(--de-band-muted)]"
                   style={FONT_MONO}
                 >
                   archivo@discoseternos.pe
@@ -3871,7 +4601,7 @@ export function DiscosEternosSite() {
                 Índice de secciones
               </p>
               <ul
-                className="mt-3 space-y-2 text-xs text-[#ECE7DC]"
+                className="mt-3 space-y-2 text-xs text-[var(--de-band-ink)]"
                 style={FONT_MONO}
               >
                 {NAV_LINKS.map((item) => (
@@ -3895,7 +4625,7 @@ export function DiscosEternosSite() {
           </div>
 
           <div
-            className="mt-6 flex flex-col gap-2 text-[10px] uppercase tracking-[0.14em] text-[#CBC4B6] sm:flex-row sm:items-center sm:justify-between"
+            className="mt-6 flex flex-col gap-2 text-[10px] uppercase tracking-[0.14em] text-[var(--de-band-muted)] sm:flex-row sm:items-center sm:justify-between"
             style={FONT_MONO}
           >
             <span>DE-CATÁLOGO · PRENSADO ANALÓGICO · BARRANCO, LIMA</span>
@@ -3905,7 +4635,8 @@ export function DiscosEternosSite() {
           </div>
         </div>
       </footer>
-    </div>
+      </div>
+    </MotionConfig>
   );
 }
 

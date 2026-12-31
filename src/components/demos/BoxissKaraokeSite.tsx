@@ -13,7 +13,9 @@ import {
   motion,
   useMotionValue,
   useReducedMotion,
+  useScroll,
   useSpring,
+  useTransform,
 } from 'framer-motion';
 import {
   ArrowRight,
@@ -167,6 +169,7 @@ interface SynthNodes {
 // ---------------------------------------------------------------------------
 
 const HERO_IMAGE = '/images/projects/boxiss-karaoke-miraflores.webp';
+const HERO_VIDEO = '/videos/demo-boxiss.mp4';
 const EASE_ARCH = [0.22, 1, 0.36, 1] as const;
 const BOOKING_CODE_BASE = 'BOX-MIR-610';
 
@@ -1072,8 +1075,11 @@ function AcousticSphereCanvas({
       lastTs = ts;
 
       if (!reducedRef.current) {
-        timeSec += dt * (audioOnRef.current ? 1.25 : 0.78);
+        timeSec += dt * (audioOnRef.current ? 1.44 : 0.78);
       }
+
+      const nowSec = ts / 1000;
+      const bpmRad = Math.PI * (moodRef.current.suggestedBpm / 60);
 
       const tAccent = hexToRgb(moodRef.current.hex);
       const colorStep = reducedRef.current ? 1 : Math.min(1, dt * 5);
@@ -1089,20 +1095,25 @@ function AcousticSphereCanvas({
       let avgEnergy = 0.16 + 0.06 * Math.sin(timeSec * 1.4);
       const analyser = analyserRef.current;
       const bins = freqBufferRef.current;
-      if (audioOnRef.current && analyser && bins.length > 0) {
-        analyser.getByteFrequencyData(bins);
-        let sum = 0;
-        for (let i = 0; i < bins.length; i += 1) {
-          sum += bins[i];
+      if (audioOnRef.current) {
+        let fftAvg = 0;
+        if (analyser && bins.length > 0) {
+          analyser.getByteFrequencyData(bins);
+          let sum = 0;
+          for (let i = 0; i < bins.length; i += 1) {
+            sum += bins[i];
+          }
+          fftAvg = sum / (bins.length * 255);
         }
-        avgEnergy = 0.14 + (sum / (bins.length * 255)) * 1.05;
+        const harmonicPulse = 0.28 + 0.22 * (0.5 + 0.5 * Math.sin(nowSec * bpmRad));
+        avgEnergy = Math.min(1.2, 0.24 + harmonicPulse * 0.55 + fftAvg * 1.65);
       }
 
       const dimFactor = 0.45 + (intensityRef.current / 100) * 0.55;
       const cx = width * 0.5 + pointerX * 10;
       const cy = height * 0.5 + pointerY * 8;
       const baseRadius = Math.min(width, height) * 0.34;
-      const radius = baseRadius * (1 + avgEnergy * 0.09);
+      const radius = baseRadius * (1 + avgEnergy * (audioOnRef.current ? 0.145 : 0.09));
       const fov = radius * 3.8;
 
       ctx.clearRect(0, 0, width, height);
@@ -1168,7 +1179,7 @@ function AcousticSphereCanvas({
           const wave =
             1 +
             Math.sin(a * (4 + ringIdx) + timeSec * (1.5 + ringIdx * 0.2)) *
-              (0.015 + avgEnergy * 0.06);
+              (0.015 + avgEnergy * (audioOnRef.current ? 0.088 : 0.06));
           const rr = radius * cfg.scale * wave;
           const rx = Math.cos(a) * rr;
           const ry = Math.sin(a) * rr;
@@ -1199,11 +1210,15 @@ function AcousticSphereCanvas({
       const spikeCount = 32;
       for (let i = 0; i < spikeCount; i += 1) {
         const a = (i / spikeCount) * Math.PI * 2;
-        const binVal =
-          audioOnRef.current && analyser
-            ? bins[i % bins.length] / 255
-            : 0.2 + 0.18 * Math.sin(timeSec * 2.6 + i * 0.62);
-        const len = radius * (0.04 + binVal * (audioOnRef.current ? 0.28 : 0.12));
+        const binVal = audioOnRef.current
+          ? Math.min(
+              1,
+              (analyser && bins.length > 0 ? (bins[i % bins.length] / 255) * 1.4 : 0) +
+                0.24 +
+                0.28 * (0.5 + 0.5 * Math.sin(nowSec * bpmRad + i * 0.52)),
+            )
+          : 0.2 + 0.18 * Math.sin(timeSec * 2.6 + i * 0.62);
+        const len = radius * (0.04 + binVal * (audioOnRef.current ? 0.35 : 0.12));
         const rInner = radius * 1.03;
         const rOuter = rInner + len;
         const p1 = project(Math.cos(a) * rInner, 0, Math.sin(a) * rInner);
@@ -1226,11 +1241,17 @@ function AcousticSphereCanvas({
 
       // Depth-sorted crisp solid Fibonacci nodes (zero halo circles)
       const projected = SPHERE_POINTS.map((pt, idx) => {
-        const binEnergy =
-          audioOnRef.current && analyser
-            ? bins[pt.band % bins.length] / 255
-            : 0.22 + 0.18 * Math.sin(timeSec * 2.0 + pt.phase);
-        const disp = 1 + binEnergy * (audioOnRef.current ? 0.22 : 0.08);
+        const binEnergy = audioOnRef.current
+          ? Math.min(
+              1,
+              (analyser && bins.length > 0
+                ? (bins[pt.band % bins.length] / 255) * 1.45
+                : 0) +
+                0.22 +
+                0.24 * (0.5 + 0.5 * Math.sin(nowSec * bpmRad + pt.phase)),
+            )
+          : 0.22 + 0.18 * Math.sin(timeSec * 2.0 + pt.phase);
+        const disp = 1 + binEnergy * (audioOnRef.current ? 0.28 : 0.08);
         const p = project(
           pt.x * radius * disp,
           pt.y * radius * disp,
@@ -1370,6 +1391,195 @@ function EqualizerBars({
   );
 }
 
+interface AudioReactiveEqStripProps {
+  active: boolean;
+  accentHex: string;
+  bpm: number;
+  analyserRef: React.MutableRefObject<AnalyserNode | null>;
+  freqBufferRef: React.MutableRefObject<Uint8Array<ArrayBuffer>>;
+  bars?: number;
+  heightClass?: string;
+  label?: string;
+}
+
+function getEqBarWeight(idx: number, total: number): number {
+  const norm = total > 1 ? idx / (total - 1) : 0.5;
+  const arch = 0.46 + 0.54 * Math.sin(norm * Math.PI);
+  const notch = ((idx * 5) % 7) * 0.035;
+  return Math.max(0.26, Math.min(1, arch * 0.84 + notch));
+}
+
+function AudioReactiveEqStrip({
+  active,
+  accentHex,
+  bpm,
+  analyserRef,
+  freqBufferRef,
+  bars = 28,
+  heightClass = 'h-9',
+  label = 'ESPECTRO EQ',
+}: AudioReactiveEqStripProps) {
+  const reducedMotion = useReducedMotion();
+  const barRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const activeRef = useRef<boolean>(active);
+  const bpmRef = useRef<number>(bpm);
+  const reducedRef = useRef<boolean>(Boolean(reducedMotion));
+  const repaintStaticRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    activeRef.current = active;
+    if (reducedRef.current) repaintStaticRef.current?.();
+  }, [active]);
+
+  useEffect(() => {
+    bpmRef.current = bpm;
+  }, [bpm]);
+
+  useEffect(() => {
+    reducedRef.current = Boolean(reducedMotion);
+    if (reducedRef.current) repaintStaticRef.current?.();
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    const weights = Array.from({ length: bars }, (_, idx) =>
+      getEqBarWeight(idx, bars),
+    );
+    const levels = weights.map((w) => (activeRef.current ? w * 0.64 : w * 0.26));
+
+    const applyStatic = () => {
+      for (let i = 0; i < bars; i += 1) {
+        const el = barRefs.current[i];
+        if (!el) continue;
+        const level = activeRef.current
+          ? Math.min(1, weights[i] * 0.78)
+          : Math.max(0.14, weights[i] * 0.34);
+        el.style.transform = `scaleY(${level.toFixed(3)})`;
+      }
+    };
+
+    repaintStaticRef.current = applyStatic;
+
+    if (reducedRef.current) {
+      applyStatic();
+      return () => {
+        repaintStaticRef.current = null;
+      };
+    }
+
+    let rafId = 0;
+    let lastTs = 0;
+
+    const tick = (ts: number) => {
+      if (lastTs === 0) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      const nowSec = ts / 1000;
+      const bpmRad = Math.PI * (bpmRef.current / 60);
+      const analyser = analyserRef.current;
+      const bins = freqBufferRef.current;
+
+      if (activeRef.current && analyser && bins.length > 0) {
+        analyser.getByteFrequencyData(bins);
+      }
+
+      const smoothing = Math.min(1, dt * 11);
+
+      for (let i = 0; i < bars; i += 1) {
+        const el = barRefs.current[i];
+        if (!el) continue;
+        const weight = weights[i];
+        let target: number;
+
+        if (activeRef.current) {
+          const binVal =
+            analyser && bins.length > 0
+              ? (bins[i % bins.length] / 255) * 1.15
+              : 0;
+          const wave =
+            0.5 +
+            0.5 *
+              (0.62 * Math.sin(nowSec * bpmRad + i * 0.48) +
+                0.38 * Math.sin(nowSec * bpmRad * 1.9 - i * 0.29));
+          target = Math.max(
+            0.18,
+            Math.min(1, weight * (0.26 + wave * 0.68) + binVal * 0.65),
+          );
+        } else {
+          const idleWave = 0.5 + 0.5 * Math.sin(nowSec * 1.55 + i * 0.44);
+          target = Math.max(0.12, Math.min(0.46, weight * (0.16 + idleWave * 0.26)));
+        }
+
+        levels[i] = lerp(levels[i], target, smoothing);
+        el.style.transform = `scaleY(${levels[i].toFixed(3)})`;
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      repaintStaticRef.current = null;
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [bars, analyserRef, freqBufferRef, reducedMotion]);
+
+  return (
+    <div className="w-full" aria-hidden="true">
+      <div
+        className="mb-2 flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3]"
+        style={{ fontFamily: 'var(--font-mono), monospace' }}
+      >
+        <span className="inline-flex items-center gap-2">
+          <span
+            className="h-1.5 w-1.5 shrink-0 transition-colors duration-200"
+            style={{ backgroundColor: active ? accentHex : '#4A4A55' }}
+          />
+          {label}
+        </span>
+        <span
+          className="tabular-nums transition-colors duration-200"
+          style={{ color: active ? '#F6F5F0' : '#9A9AA3' }}
+        >
+          {active ? `REACTIVO · ${bpm} BPM` : `STANDBY · ${bpm} BPM`}
+        </span>
+      </div>
+
+      <div
+        className={`flex w-full items-end gap-[3px] border-b border-[#2A2A32] pb-[3px] ${heightClass}`}
+      >
+        {Array.from({ length: bars }).map((_, idx) => {
+          const weight = getEqBarWeight(idx, bars);
+          const staticScale = active
+            ? Math.min(1, weight * 0.78)
+            : Math.max(0.14, weight * 0.34);
+          const isAccent = idx % 3 === 0;
+          const isChalk = idx % 3 === 1;
+          return (
+            <span
+              key={idx}
+              ref={(el) => {
+                barRefs.current[idx] = el;
+              }}
+              className="h-full flex-1 origin-bottom transition-colors duration-200"
+              style={{
+                backgroundColor: isAccent
+                  ? accentHex
+                  : isChalk
+                    ? '#F6F5F0'
+                    : active
+                      ? '#9A9AA3'
+                      : '#32323C',
+                transform: `scaleY(${staticScale.toFixed(3)})`,
+              }}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 interface MagneticButtonProps {
   children: React.ReactNode;
   onClick?: () => void;
@@ -1427,6 +1637,17 @@ function MagneticButton({
 // ---------------------------------------------------------------------------
 
 export function BoxissKaraokeSite() {
+  const reducedMotion = useReducedMotion();
+  const heroStageRef = useRef<HTMLDivElement | null>(null);
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroStageRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroVideoY = useTransform(heroScrollProgress, [0, 1], ['0%', '14%']);
+  const heroVideoScale = useTransform(heroScrollProgress, [0, 1], [1.02, 1.1]);
+  const heroSphereY = useTransform(heroScrollProgress, [0, 1], [0, 14]);
+
   const [moodId, setMoodId] = useState<MoodId>('tokyo-red');
   const [ledIntensity, setLedIntensity] = useState<number>(85);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -1534,6 +1755,16 @@ export function BoxissKaraokeSite() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    if (reducedMotion === true) {
+      video.pause();
+    } else if (reducedMotion === false) {
+      void video.play().catch(() => {});
+    }
+  }, [reducedMotion]);
 
   // Lock scroll & Escape handler for fullscreen dynamic menu
   useEffect(() => {
@@ -1917,6 +2148,19 @@ export function BoxissKaraokeSite() {
                       Preguntas frecuentes
                     </button>
                   </div>
+
+                  <div className="mt-6 border border-[#2A2A32] bg-[#16161A] p-4 lg:hidden">
+                    <AudioReactiveEqStrip
+                      active={audioOn}
+                      accentHex={activeMood.hex}
+                      bpm={activeMood.suggestedBpm}
+                      analyserRef={analyserRef}
+                      freqBufferRef={freqBufferRef}
+                      bars={18}
+                      heightClass="h-7"
+                      label={`EQ · ${activeMood.name.toUpperCase()}`}
+                    />
+                  </div>
                 </nav>
 
                 {/* Right (Desktop): Clean Live Preview — ZERO overlays on photo */}
@@ -1966,27 +2210,35 @@ export function BoxissKaraokeSite() {
                         {hoveredNavItem.caption}
                       </p>
 
-                      <div className="mt-4 flex items-center justify-between border-t border-[#2A2A32] pt-3.5">
-                        <span
-                          className="text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
-                          style={{ fontFamily: 'var(--font-mono), monospace' }}
-                        >
-                          {previewMenuMood.name} · {previewMenuMood.kelvin}
-                        </span>
-                        <div className="flex items-center gap-3">
+                      <div className="mt-4 border-t border-[#2A2A32] pt-3.5">
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                          <span
+                            className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            <span
+                              className="h-2 w-2 shrink-0"
+                              style={{ backgroundColor: activeMood.hex }}
+                            />
+                            {activeMood.name} · {previewMenuMood.kelvin}
+                          </span>
                           <span
                             className="text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
                             style={{ fontFamily: 'var(--font-mono), monospace' }}
                           >
                             {previewMenuMood.dmxScene}
                           </span>
-                          <EqualizerBars
-                            active
-                            accentHex={previewMenuMood.hex}
-                            bars={5}
-                            heightClass="h-4"
-                          />
                         </div>
+                        <AudioReactiveEqStrip
+                          active={audioOn}
+                          accentHex={activeMood.hex}
+                          bpm={activeMood.suggestedBpm}
+                          analyserRef={analyserRef}
+                          freqBufferRef={freqBufferRef}
+                          bars={22}
+                          heightClass="h-8"
+                          label="EQ CABINA"
+                        />
                       </div>
                     </div>
                   </div>
@@ -2023,11 +2275,39 @@ export function BoxissKaraokeSite() {
           {/* =============================================================== */}
           {/* 1. Full-Width Widescreen Cinema Stage Hero (#inicio)            */}
           {/* =============================================================== */}
-          <section
-            id="inicio"
-            className="scroll-mt-20 bg-[#0D0D0F] pt-24 sm:pt-28"
-          >
-            <div className="mx-auto max-w-[1440px] px-4 pb-14 sm:px-8 lg:pb-20">
+          <section id="inicio" className="scroll-mt-20 bg-[#0D0D0F]">
+            <div
+              ref={heroStageRef}
+              className="relative overflow-hidden bg-[#0D0D0F] pt-24 sm:pt-28"
+            >
+              {/* Widescreen Looping Ambient Background Video + Flat Matte Charcoal Scrim */}
+              <motion.div
+                aria-hidden="true"
+                style={
+                  reducedMotion
+                    ? undefined
+                    : { y: heroVideoY, scale: heroVideoScale }
+                }
+                className="pointer-events-none absolute inset-x-0 -top-[6%] h-[112%] w-full will-change-transform"
+              >
+                <video
+                  ref={heroVideoRef}
+                  src={HERO_VIDEO}
+                  poster={HERO_IMAGE}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  className="h-full w-full object-cover opacity-35"
+                />
+              </motion.div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[#0D0D0F]/55"
+              />
+
+              <div className="relative z-10 mx-auto max-w-[1440px] px-4 pb-14 sm:px-8 lg:pb-20">
               {/* Top Wide 10–12 Column Headline Band — Never Pinched */}
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
@@ -2210,15 +2490,15 @@ export function BoxissKaraokeSite() {
                   </figcaption>
                 </motion.figure>
 
-                {/* lg:col-span-5 — Acoustic Spec Ledger + Flat 3D Wireframe Canvas */}
+                {/* lg:col-span-5 — Acoustic Spec Ledger + Flat 3D Wireframe Canvas over Ambient Video */}
                 <motion.div
                   initial={{ opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.55, delay: 0.14, ease: EASE_ARCH }}
-                  className="flex flex-col border border-[#2A2A32] bg-[#16161A] lg:col-span-5"
+                  className="flex flex-col border border-[#2A2A32] bg-transparent lg:col-span-5"
                 >
                   {/* Spec Ledger */}
-                  <div className="px-5 py-4 border-b border-[#2A2A32] flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#2A2A32] bg-[#16161A] px-5 py-4">
                     <span
                       className="text-[10px] uppercase tracking-[0.2em] text-[#9A9AA3]"
                       style={{ fontFamily: 'var(--font-mono), monospace' }}
@@ -2237,7 +2517,7 @@ export function BoxissKaraokeSite() {
                   </div>
 
                   <dl
-                    className="divide-y divide-[#2A2A32] border-b border-[#2A2A32] text-xs"
+                    className="divide-y divide-[#2A2A32] border-b border-[#2A2A32] bg-[#16161A] text-xs"
                     style={{ fontFamily: 'var(--font-mono), monospace' }}
                   >
                     <div className="flex items-center justify-between gap-3 px-5 py-3">
@@ -2274,27 +2554,44 @@ export function BoxissKaraokeSite() {
                     </div>
                   </dl>
 
-                  {/* Flat 60fps 3D Fibonacci Wireframe Acoustic Sphere */}
-                  <div className="relative h-[240px] w-full flex-1 bg-[#0D0D0F] sm:h-[270px] lg:min-h-[240px]">
-                    <AcousticSphereCanvas
-                      mood={activeMood}
-                      intensity={ledIntensity}
-                      audioOn={audioOn}
+                  {/* Flat 60fps 3D Fibonacci Wireframe Acoustic Sphere over live widescreen video */}
+                  <div className="relative h-[240px] w-full flex-1 overflow-hidden bg-transparent sm:h-[270px] lg:min-h-[240px]">
+                    <motion.div
+                      style={reducedMotion ? undefined : { y: heroSphereY }}
+                      className="h-full w-full will-change-transform"
+                    >
+                      <AcousticSphereCanvas
+                        mood={activeMood}
+                        intensity={ledIntensity}
+                        audioOn={audioOn}
+                        analyserRef={analyserRef}
+                        freqBufferRef={freqBufferRef}
+                      />
+                    </motion.div>
+                  </div>
+
+                  {/* Audio-Reactive Vertical EQ Bars Strip synced with 3D Fibonacci Sphere */}
+                  <div className="border-t border-[#2A2A32] bg-[#0D0D0F] px-5 py-3.5">
+                    <AudioReactiveEqStrip
+                      active={audioOn}
+                      accentHex={activeMood.hex}
+                      bpm={activeMood.suggestedBpm}
                       analyserRef={analyserRef}
                       freqBufferRef={freqBufferRef}
+                      bars={28}
+                      heightClass="h-9"
+                      label={`EQ ACÚSTICO · ${activeMood.dmxScene}`}
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 border-t border-[#2A2A32] px-5 py-3.5">
+                  <div className="flex items-center justify-between gap-3 border-t border-[#2A2A32] bg-[#16161A] px-5 py-3.5">
                     <span
                       className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
                       style={{ fontFamily: 'var(--font-mono), monospace' }}
                     >
-                      <EqualizerBars
-                        active={audioOn}
-                        accentHex={activeMood.hex}
-                        bars={4}
-                        heightClass="h-3"
+                      <span
+                        className="h-1.5 w-1.5 shrink-0"
+                        style={{ backgroundColor: activeMood.hex }}
                       />
                       Esfera acústica 3D · {activeMood.suggestedBpm} BPM
                     </span>
@@ -2307,6 +2604,7 @@ export function BoxissKaraokeSite() {
                   </div>
                 </motion.div>
               </div>
+            </div>
             </div>
 
             {/* Flat Architectural Marquee Ticker */}
@@ -2339,7 +2637,13 @@ export function BoxissKaraokeSite() {
             className="scroll-mt-20 bg-[#0D0D0F] py-20 lg:py-24"
           >
             <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
-              <div className="mb-12 flex flex-col gap-4 border-b border-[#2A2A32] pb-8 md:flex-row md:items-end md:justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, ease: EASE_ARCH }}
+                className="mb-12 flex flex-col gap-4 border-b border-[#2A2A32] pb-8 md:flex-row md:items-end md:justify-between"
+              >
                 <div>
                   <p
                     className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
@@ -2359,7 +2663,7 @@ export function BoxissKaraokeSite() {
                   en soles claras para 30 min, 1 hora o 2 horas, sin recargos en
                   feriados.
                 </p>
-              </div>
+              </motion.div>
 
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 {ROOMS.map((room) => {
@@ -2566,7 +2870,13 @@ export function BoxissKaraokeSite() {
             className="scroll-mt-20 border-y border-[#2A2A32] bg-[#16161A] py-20 lg:py-24"
           >
             <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
-              <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, ease: EASE_ARCH }}
+                className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
+              >
                 <div>
                   <p
                     className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
@@ -2585,7 +2895,7 @@ export function BoxissKaraokeSite() {
                   Cuatro reglas claras que nos diferencian en Miraflores: transparencia
                   total desde el primer minuto en cabina.
                 </p>
-              </div>
+              </motion.div>
 
               {/* 4 Flat Solid Pillars Separated by 1px #2A2A32 Hairlines */}
               <div className="grid grid-cols-1 divide-y divide-[#2A2A32] border border-[#2A2A32] bg-[#0D0D0F] sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
@@ -2756,7 +3066,13 @@ export function BoxissKaraokeSite() {
             className="scroll-mt-20 bg-[#0D0D0F] py-20 lg:py-24"
           >
             <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
-              <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, ease: EASE_ARCH }}
+                className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
+              >
                 <div>
                   <p
                     className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
@@ -2775,7 +3091,7 @@ export function BoxissKaraokeSite() {
                   Explora 16 éxitos curados por género o busca por artista y tono. Tu
                   cola viaja precargada en el resumen de tu reserva.
                 </p>
-              </div>
+              </motion.div>
 
               {/* Search Input + Genre Filter Tabs */}
               <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -3106,7 +3422,13 @@ export function BoxissKaraokeSite() {
             className="scroll-mt-20 border-y border-[#2A2A32] bg-[#16161A] py-20 lg:py-24"
           >
             <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
-              <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, ease: EASE_ARCH }}
+                className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
+              >
                 <div>
                   <p
                     className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
@@ -3125,7 +3447,7 @@ export function BoxissKaraokeSite() {
                   Compara horarios, acceso y cantidad de boxes en ambas sedes para
                   elegir la más práctica para tu grupo.
                 </p>
-              </div>
+              </motion.div>
 
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {BRANCHES.map((branch) => {
@@ -3266,7 +3588,13 @@ export function BoxissKaraokeSite() {
           <section id="faq" className="scroll-mt-20 bg-[#0D0D0F] py-20 lg:py-24">
             <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
               <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-                <div className="lg:col-span-4">
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.45, ease: EASE_ARCH }}
+                  className="lg:col-span-4"
+                >
                   <p
                     className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
                     style={{ fontFamily: 'var(--font-mono), monospace' }}
@@ -3283,7 +3611,7 @@ export function BoxissKaraokeSite() {
                     Todo lo que necesitas saber sobre ingreso de tortas y bebidas,
                     puntualidad, extensiones de tiempo y reservas para grupos.
                   </p>
-                </div>
+                </motion.div>
 
                 <div className="lg:col-span-8">
                   <div className="divide-y divide-[#2A2A32] border-y border-[#2A2A32]">
@@ -3354,7 +3682,13 @@ export function BoxissKaraokeSite() {
             className="scroll-mt-20 border-t border-[#2A2A32] bg-[#16161A] py-20 lg:py-24"
           >
             <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
-              <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, ease: EASE_ARCH }}
+                className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
+              >
                 <div>
                   <p
                     className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
@@ -3380,7 +3714,7 @@ export function BoxissKaraokeSite() {
                   />
                   Misma tarifa en feriados
                 </span>
-              </div>
+              </motion.div>
 
               <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
                 {/* Left: Booking Form */}

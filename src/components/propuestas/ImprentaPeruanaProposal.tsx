@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import {
   ArrowRight,
-  ArrowUpRight,
   Check,
+  ChevronDown,
   Clock,
   Copy,
   FileCheck2,
@@ -13,12 +20,15 @@ import {
   Mail,
   MapPin,
   Menu,
+  MessageCircle,
   Package,
   Phone,
   Printer,
+  RotateCcw,
   ShieldCheck,
   Sparkles,
   Tag,
+  Truck,
   X,
   Zap,
 } from "lucide-react";
@@ -31,664 +41,1067 @@ type ServiceId =
   | "merchandising"
   | "digital";
 
-type QuantityTier = "250" | "1000" | "5000" | "10000+";
+type PlateKey = "C" | "M" | "Y" | "K";
 
-type FinishId = "mate" | "brillo-uv" | "troquelado";
+type PaperId = "couche-mate" | "folkote" | "kraft" | "bond";
 
-type UrgencyId = "estandar" | "prioritario";
+type StockId =
+  | "couche-170"
+  | "couche-300"
+  | "folkote-14"
+  | "kraft-natural"
+  | "bond-90"
+  | "bopp-adhesivo";
 
-interface ServiceSpec {
+type FinishingId =
+  | "ninguno"
+  | "plastificado-mate"
+  | "barniz-uv"
+  | "troquelado"
+  | "hot-stamping";
+
+type ProofId = "pdf" | "impresa";
+
+type ZoneId = "lima" | "provincias";
+
+interface ProductionLine {
   id: ServiceId;
   code: string;
   shortName: string;
-  name: string;
+  title: string;
+  headerBg: string;
+  headerText: string;
+  accentHex: string;
+  badge?: string;
   description: string;
   minRunLabel: string;
-  recommendedMinQty: number;
+  recommendedMin: number;
+  leadTimeLabel: string;
   unitLabel: string;
   unitSingular: string;
-  substrate: string;
-  categoryTag: string;
-  scaleLevel: number;
+  substrates: string;
+  defaultStock: StockId;
+  baseSetup: number;
+  unitCostHigh: number;
+  unitCostLow: number;
   baseDaysMin: number;
   baseDaysMax: number;
-  baseLots: Record<QuantityTier, [number, number]>;
-  finishSubstrateNote: Record<FinishId, string>;
   icon: typeof Printer;
 }
 
-interface QuantityOption {
-  id: QuantityTier;
+interface PlateMeta {
+  key: PlateKey;
   label: string;
-  shortCode: string;
-  divisor: number;
-  caption: string;
+  shortName: string;
+  color: string;
+  angle: string;
+  coverage: number;
+  dxFactor: number;
+  dyFactor: number;
 }
 
-interface FinishOption {
-  id: FinishId;
-  shortCode: string;
+interface PaperFinishMeta {
+  id: PaperId;
+  name: string;
+  weight: string;
+  bgHex: string;
+  inkMultiply: string;
+  dotGain: string;
+  density: string;
+  absorption: string;
+  bestFor: string;
+  textureOpacity: number;
+}
+
+interface StockOption {
+  id: StockId;
+  label: string;
+  detail: string;
+  multiplier: number;
+}
+
+interface FinishingOption {
+  id: FinishingId;
   label: string;
   summary: string;
   multiplier: number;
+  setupFee: number;
   extraDays: number;
 }
 
-interface UrgencyOption {
-  id: UrgencyId;
-  label: string;
-  summary: string;
-  multiplier: number;
+interface FaqItem {
+  id: string;
+  q: string;
+  a: string;
+  code: string;
 }
 
 const CONTACT = {
   brand: "Imprenta Peruana",
-  legalOperator: "Jagasher Operador Gráfico",
+  legalName: "Jagasher E.I.R.L.",
   ruc: "20550009057",
-  address: "Jr. Joaquín Bernal, Breña, Lima",
-  addressShort: "Jr. Joaquín Bernal, Breña",
+  plantNote: "Planta industrial en Breña (visitas previa cita)",
+  adminOffice: "Of. administrativa: Jr. Joaquín Bernal, Lince",
   phone: "+51 987 927 188",
   phoneHref: "tel:+51987927188",
+  whatsappNumber: "51987927188",
   email: "hola@imprentaperuana.com",
-  schedule: "Lun–Vie 08:00–18:00 · Sáb 08:00–14:00",
-  scheduleCompact: "Lun–Vie 8–18 h · Sáb 8–14 h",
-  websiteUrl: "https://imprentaperuana.com",
-  heroImage: "/images/propuestas/imprenta-peruana.webp",
-  specBaseCode: "IMP-BR-509",
-  authorEmail: "gatodurmiendo1342@gmail.com",
+  hours: "Lun–Vie 08:00–18:00 · Sáb 08:00–14:00",
+  heroVideo: "/videos/propuesta-imprenta.mp4",
+  heroPhoto: "/images/propuestas/imprenta-peruana.webp",
 } as const;
 
-const CMYK_DOTS: ReadonlyArray<{ label: string; color: string }> = [
-  { label: "C", color: "#009FE3" },
-  { label: "M", color: "#E6007E" },
-  { label: "Y", color: "#F2C500" },
-  { label: "K", color: "#141414" },
+const CMYK = {
+  C: "#00A8E8",
+  M: "#E6007E",
+  Y: "#FFD500",
+  K: "#0B1220",
+  paper: "#F4F5F7",
+  rule: "#D0D7E2",
+} as const;
+
+const EASE_PRESS = [0.22, 1, 0.36, 1] as const;
+
+const NAV_LINKS: ReadonlyArray<{ label: string; href: string; plate: string }> = [
+  { label: "Líneas", href: "#lineas", plate: CMYK.C },
+  { label: "Control CMYK", href: "#calibrador", plate: CMYK.M },
+  { label: "Empaques", href: "#empaques", plate: CMYK.Y },
+  { label: "Flota", href: "#flota", plate: "#FFFFFF" },
 ];
 
-const SERVICES: ReadonlyArray<ServiceSpec> = [
+const TICKER_ITEMS: ReadonlyArray<string> = [
+  "OFFSET INDUSTRIAL",
+  "EMPAQUES",
+  "ETIQUETAS EN ROLLO",
+  "FLEXO",
+  "LÁSER",
+  "PDF PROOF",
+  "FLOTA PROPIA",
+];
+
+const PLATES: ReadonlyArray<PlateMeta> = [
+  {
+    key: "C",
+    label: "Cyan 100%",
+    shortName: "Cyan",
+    color: CMYK.C,
+    angle: "15°",
+    coverage: 68,
+    dxFactor: -1.0,
+    dyFactor: -0.55,
+  },
+  {
+    key: "M",
+    label: "Magenta 100%",
+    shortName: "Magenta",
+    color: CMYK.M,
+    angle: "75°",
+    coverage: 54,
+    dxFactor: 0.9,
+    dyFactor: -0.75,
+  },
+  {
+    key: "Y",
+    label: "Yellow 100%",
+    shortName: "Yellow",
+    color: CMYK.Y,
+    angle: "0°",
+    coverage: 42,
+    dxFactor: 0.65,
+    dyFactor: 0.95,
+  },
+  {
+    key: "K",
+    label: "Key Black",
+    shortName: "Key",
+    color: CMYK.K,
+    angle: "45°",
+    coverage: 31,
+    dxFactor: -0.45,
+    dyFactor: 0.7,
+  },
+];
+
+const PAPER_FINISHES: ReadonlyArray<PaperFinishMeta> = [
+  {
+    id: "couche-mate",
+    name: "Couche Mate 170g",
+    weight: "170 g/m²",
+    bgHex: "#FAFBFD",
+    inkMultiply: "1.0",
+    dotGain: "14% ± 2%",
+    density: "C 1.40 · M 1.45 · Y 1.05 · K 1.75",
+    absorption: "Baja (estucado)",
+    bestFor: "Catálogos, brochures y papelería B2B",
+    textureOpacity: 0.04,
+  },
+  {
+    id: "folkote",
+    name: "Folkote 14",
+    weight: "300 g/m²",
+    bgHex: "#F4F2EC",
+    inkMultiply: "0.96",
+    dotGain: "16% ± 2%",
+    density: "C 1.38 · M 1.40 · Y 1.02 · K 1.70",
+    absorption: "Controlada",
+    bestFor: "Estuches plegadizos y empaques retail",
+    textureOpacity: 0.07,
+  },
+  {
+    id: "kraft",
+    name: "Kraft Natural",
+    weight: "250 g/m²",
+    bgHex: "#DEC7A4",
+    inkMultiply: "0.9",
+    dotGain: "22% ± 3%",
+    density: "Compensación +8% K / Pantone",
+    absorption: "Alta (fibra cruda)",
+    bestFor: "Bolsas corporativas y packaging eco",
+    textureOpacity: 0.16,
+  },
+  {
+    id: "bond",
+    name: "Bond 90g",
+    weight: "90 g/m²",
+    bgHex: "#F2F4F8",
+    inkMultiply: "0.94",
+    dotGain: "20% ± 3%",
+    density: "C 1.05 · M 1.08 · Y 0.88 · K 1.35",
+    absorption: "Media-alta",
+    bestFor: "Volantes, formatos internos y manuales",
+    textureOpacity: 0.09,
+  },
+];
+
+const PREPRESS_CHECKS: ReadonlyArray<{ id: string; label: string; spec: string }> = [
+  { id: "curvas", label: "Fuentes convertidas a curvas", spec: "PDF/X-4" },
+  { id: "sangrado", label: "Sangrado 3 mm + marcas de corte", spec: "Trim ±0.5 mm" },
+  { id: "dpi", label: "Imágenes a 300 dpi en espacio CMYK", spec: "ISO Coated v2" },
+  { id: "spot", label: "Troquel o Pantone en tinta plana", spec: "Sobreimpresión" },
+];
+
+const PRODUCTION_LINES: ReadonlyArray<ProductionLine> = [
   {
     id: "offset",
     code: "L-01",
-    shortName: "Offset",
-    name: "Impresión offset industrial",
+    shortName: "Offset industrial",
+    title: "Impresión offset industrial",
+    headerBg: CMYK.C,
+    headerText: CMYK.K,
+    accentHex: CMYK.C,
     description:
-      "Tirajes medianos y altos para catálogos corporativos, folletería, memorias anuales y papelería institucional con registro exacto y estabilidad de color.",
+      "Prensa plana de alto volumen para catálogos, memorias anuales, revistas y papelería corporativa con calibración ISO y estabilidad de lote.",
     minRunLabel: "Desde 1,000 und.",
-    recommendedMinQty: 1000,
+    recommendedMin: 1000,
+    leadTimeLabel: "4–6 días hábiles",
     unitLabel: "und.",
     unitSingular: "und.",
-    substrate: "Couché 150–300 g · Bond 90–120 g",
-    categoryTag: "Prensa plana",
-    scaleLevel: 4,
+    substrates: "Couche 150–300 g · Bond 90–120 g",
+    defaultStock: "couche-170",
+    baseSetup: 320,
+    unitCostHigh: 0.42,
+    unitCostLow: 0.14,
     baseDaysMin: 4,
     baseDaysMax: 6,
-    baseLots: {
-      "250": [420, 620],
-      "1000": [580, 890],
-      "5000": [1650, 2450],
-      "10000+": [2850, 4100],
-    },
-    finishSubstrateNote: {
-      mate: "Couché mate 150–300 g con barniz acrílico antirreflejo",
-      "brillo-uv": "Couché 250–300 g con reserva o cobertura UV de alto brillo",
-      troquelado: "Cartulina o couché 300 g con hendido y troquel plano a medida",
-    },
     icon: Printer,
   },
   {
     id: "empaques",
     code: "L-02",
     shortName: "Empaques",
-    name: "Ingeniería de empaques",
+    title: "Ingeniería de empaques",
+    headerBg: CMYK.M,
+    headerText: "#FFFFFF",
+    accentHex: CMYK.M,
+    badge: "ESPECIALIDAD B2B",
     description:
-      "Cajas plegadizas, estuches y envases troquelados desarrollados para retail, alimentos, cosmética e industria, listos para armado y despacho.",
-    minRunLabel: "Desde 1,000 und.",
-    recommendedMinQty: 1000,
+      "Diseño estructural, cajas plegadizas, estuches y troqueles a medida para alimentos, retail, cosmética e industria, listos para ensamblar.",
+    minRunLabel: "Desde 500 und.",
+    recommendedMin: 500,
+    leadTimeLabel: "7–10 días hábiles",
     unitLabel: "und.",
     unitSingular: "und.",
-    substrate: "Cartulina dúplex 280–350 g · Microcorrugado",
-    categoryTag: "Estructural",
-    scaleLevel: 5,
+    substrates: "Folkote 14–16 · Dúplex · Kraft",
+    defaultStock: "folkote-14",
+    baseSetup: 780,
+    unitCostHigh: 1.65,
+    unitCostLow: 0.58,
     baseDaysMin: 7,
     baseDaysMax: 10,
-    baseLots: {
-      "250": [1150, 1680],
-      "1000": [2100, 2950],
-      "5000": [6900, 9500],
-      "10000+": [11800, 16200],
-    },
-    finishSubstrateNote: {
-      mate: "Cartulina dúplex o foldcote 300–350 g con laminado mate",
-      "brillo-uv": "Foldcote 300 g con barniz UV sectorizado para anaquel",
-      troquelado: "Dúplex 320 g / microcorrugado E con matriz y relieve seco",
-    },
     icon: Package,
   },
   {
     id: "etiquetas",
     code: "L-03",
     shortName: "Etiquetas en rollo",
-    name: "Etiquetas en rollo",
+    title: "Etiquetas en rollo",
+    headerBg: CMYK.Y,
+    headerText: CMYK.K,
+    accentHex: CMYK.Y,
     description:
-      "Etiquetas autoadhesivas en bobina preparadas para etiquetado manual o automático, con troquel limpio y adhesivos resistentes al roce y humedad.",
+      "Producción flexo y digital en bobina lista para etiquetado manual o automático, con adhesivos resistentes a roce, frío y humedad.",
     minRunLabel: "Desde 1,000 und.",
-    recommendedMinQty: 1000,
+    recommendedMin: 1000,
+    leadTimeLabel: "4–6 días hábiles",
     unitLabel: "und.",
     unitSingular: "und.",
-    substrate: "BOPP blanco/transparente · Adhesivo couché",
-    categoryTag: "Bobina",
-    scaleLevel: 4,
+    substrates: "BOPP blanco/transparente · Adhesivo",
+    defaultStock: "bopp-adhesivo",
+    baseSetup: 260,
+    unitCostHigh: 0.28,
+    unitCostLow: 0.08,
     baseDaysMin: 4,
     baseDaysMax: 6,
-    baseLots: {
-      "250": [290, 440],
-      "1000": [420, 640],
-      "5000": [1150, 1680],
-      "10000+": [1950, 2850],
-    },
-    finishSubstrateNote: {
-      mate: "BOPP o couché autoadhesivo en bobina con laminado mate",
-      "brillo-uv": "BOPP blanco brillante con barniz UV resistente a manipulación",
-      troquelado: "BOPP / papel texturado con semicorte perimetral y relieve",
-    },
     icon: Tag,
   },
   {
     id: "rotulacion",
     code: "L-04",
-    shortName: "Rotulación",
-    name: "Rotulación y exteriores",
+    shortName: "Rotulación y exteriores",
+    title: "Rotulación y exteriores",
+    headerBg: CMYK.K,
+    headerText: "#FFFFFF",
+    accentHex: CMYK.K,
     description:
-      "Señalética corporativa, vinilos adhesivos, gigantografías y gráficos para puntos de venta, ferias, fachadas y flotas comerciales.",
-    minRunLabel: "Desde 250 piezas / lote",
-    recommendedMinQty: 250,
-    unitLabel: "piezas",
+      "Corte láser, gran formato, señalética industrial, vinilos poliméricos y piezas para puntos de venta, ferias y flotas comerciales.",
+    minRunLabel: "Desde 100 pzs",
+    recommendedMin: 100,
+    leadTimeLabel: "5–7 días hábiles",
+    unitLabel: "pzs",
     unitSingular: "pieza",
-    substrate: "Vinilo polimérico · Lona frontlit · Foam",
-    categoryTag: "Gran formato",
-    scaleLevel: 3,
+    substrates: "Vinilo UV · Lona frontlit · Acrílico",
+    defaultStock: "couche-300",
+    baseSetup: 460,
+    unitCostHigh: 4.9,
+    unitCostLow: 1.95,
     baseDaysMin: 5,
     baseDaysMax: 7,
-    baseLots: {
-      "250": [1450, 2350],
-      "1000": [4400, 6800],
-      "5000": [17500, 25500],
-      "10000+": [31000, 45000],
-    },
-    finishSubstrateNote: {
-      mate: "Vinilo polimérico mate o rígido con protección antirreflejo",
-      "brillo-uv": "Vinilo/lona con tinta y barniz UV apto para intemperie",
-      troquelado: "Corte electrónico de contorno sobre vinilo o placa rígida",
-    },
     icon: Layers,
   },
   {
     id: "merchandising",
     code: "L-05",
     shortName: "Merchandising B2B",
-    name: "Merchandising B2B",
+    title: "Merchandising B2B",
+    headerBg: CMYK.C,
+    headerText: CMYK.K,
+    accentHex: CMYK.C,
     description:
-      "Bolsas impresas, carpetas, libretas, kits de bienvenida y artículos promocionales alineados a la identidad visual de tu empresa.",
+      "Bolsas impresas, carpetas, libretas, kits de bienvenida y material promocional alineado a la paleta corporativa de tu empresa.",
     minRunLabel: "Desde 250 und.",
-    recommendedMinQty: 250,
+    recommendedMin: 250,
+    leadTimeLabel: "6–9 días hábiles",
     unitLabel: "und.",
     unitSingular: "und.",
-    substrate: "Kraft 200–250 g · Cartulina · Soportes rígidos",
-    categoryTag: "Corporativo",
-    scaleLevel: 3,
+    substrates: "Kraft 250 g · Cartulina · Rígidos",
+    defaultStock: "kraft-natural",
+    baseSetup: 410,
+    unitCostHigh: 3.4,
+    unitCostLow: 1.35,
     baseDaysMin: 6,
     baseDaysMax: 9,
-    baseLots: {
-      "250": [1100, 1650],
-      "1000": [3200, 4600],
-      "5000": [12800, 17900],
-      "10000+": [22500, 31500],
-    },
-    finishSubstrateNote: {
-      mate: "Kraft 220 g o cartulina con laminado mate al tacto",
-      "brillo-uv": "Couché laminado con reserva UV en logotipo institucional",
-      troquelado: "Soporte rígido o kraft reforzado con troquel y repujado",
-    },
     icon: Sparkles,
   },
   {
     id: "digital",
     code: "L-06",
     shortName: "Digital exprés",
-    name: "Producción digital exprés",
+    title: "Producción digital exprés",
+    headerBg: CMYK.M,
+    headerText: "#FFFFFF",
+    accentHex: CMYK.M,
     description:
-      "Tirajes cortos, pruebas de color previas a prensa, manuales, credenciales y reposiciones urgentes con nitidez y tiempos ágiles.",
-    minRunLabel: "Desde 250 und.",
-    recommendedMinQty: 250,
+      "Tirajes cortos, reposiciones urgentes, credenciales y pruebas de color calibradas antes de aprobar la corrida principal en offset.",
+    minRunLabel: "Desde 100 und.",
+    recommendedMin: 100,
+    leadTimeLabel: "1–2 días hábiles",
     unitLabel: "und.",
     unitSingular: "und.",
-    substrate: "Opalina 250–300 g · Couché 150–300 g",
-    categoryTag: "Tiro corto",
-    scaleLevel: 1,
+    substrates: "Couche 170–300 g · Bond 90 g",
+    defaultStock: "couche-170",
+    baseSetup: 110,
+    unitCostHigh: 0.72,
+    unitCostLow: 0.36,
     baseDaysMin: 1,
     baseDaysMax: 2,
-    baseLots: {
-      "250": [240, 370],
-      "1000": [680, 990],
-      "5000": [2650, 3850],
-      "10000+": [4800, 6900],
-    },
-    finishSubstrateNote: {
-      mate: "Couché u opalina 250–300 g con laminado mate liso",
-      "brillo-uv": "Couché 250–300 g con acabado brillante de secado rápido",
-      troquelado: "Opalina o couché 300 g con corte digital de precisión",
-    },
     icon: Zap,
   },
 ];
 
-const QUANTITY_OPTIONS: ReadonlyArray<QuantityOption> = [
-  {
-    id: "250",
-    label: "250",
-    shortCode: "250",
-    divisor: 250,
-    caption: "Tiro corto / prueba",
-  },
-  {
-    id: "1000",
-    label: "1,000",
-    shortCode: "1K",
-    divisor: 1000,
-    caption: "Lote comercial",
-  },
-  {
-    id: "5000",
-    label: "5,000",
-    shortCode: "5K",
-    divisor: 5000,
-    caption: "Escala industrial",
-  },
-  {
-    id: "10000+",
-    label: "10,000+",
-    shortCode: "10K+",
-    divisor: 10000,
-    caption: "Contrato / alto tiro",
-  },
+const STOCK_OPTIONS: ReadonlyArray<StockOption> = [
+  { id: "couche-170", label: "Couche Mate 170g", detail: "Estucado satinado", multiplier: 1.0 },
+  { id: "couche-300", label: "Couche 300g", detail: "Alta rigidez", multiplier: 1.18 },
+  { id: "folkote-14", label: "Folkote 14", detail: "Cartulina empaque", multiplier: 1.26 },
+  { id: "kraft-natural", label: "Kraft Natural", detail: "Fibra ecológica", multiplier: 1.12 },
+  { id: "bond-90", label: "Bond 90g", detail: "No estucado", multiplier: 0.92 },
+  { id: "bopp-adhesivo", label: "BOPP Adhesivo", detail: "Bobina / humedad", multiplier: 1.2 },
 ];
 
-const FINISH_OPTIONS: ReadonlyArray<FinishOption> = [
+const FINISHING_OPTIONS: ReadonlyArray<FinishingOption> = [
   {
-    id: "mate",
-    shortCode: "MT",
-    label: "Mate",
-    summary: "Barniz o laminado mate antirreflejo",
+    id: "ninguno",
+    label: "Ninguno",
+    summary: "Corte recto y empaque",
     multiplier: 1.0,
+    setupFee: 0,
     extraDays: 0,
   },
   {
-    id: "brillo-uv",
-    shortCode: "UV",
-    label: "Brillo UV",
-    summary: "Reserva o cobertura UV de alto contraste",
+    id: "plastificado-mate",
+    label: "Plastificado mate",
+    summary: "Película protectora antirreflejo",
     multiplier: 1.12,
+    setupFee: 90,
     extraDays: 1,
   },
   {
-    id: "troquelado",
-    shortCode: "TR",
-    label: "Troquelado / Relieve",
-    summary: "Matriz de corte, hendido o relieve seco",
-    multiplier: 1.24,
+    id: "barniz-uv",
+    label: "Barniz UV sectorizado",
+    summary: "Reserva brillante selectiva",
+    multiplier: 1.18,
+    setupFee: 160,
     extraDays: 2,
   },
-];
-
-const URGENCY_OPTIONS: ReadonlyArray<UrgencyOption> = [
   {
-    id: "estandar",
-    label: "Estándar",
-    summary: "Programación regular en prensa",
-    multiplier: 1.0,
+    id: "troquelado",
+    label: "Troquelado a medida",
+    summary: "Matriz física + hendido",
+    multiplier: 1.22,
+    setupFee: 280,
+    extraDays: 2,
   },
   {
-    id: "prioritario",
-    label: "Prioritario",
-    summary: "Turno preferencial de preprensa y salida",
-    multiplier: 1.18,
+    id: "hot-stamping",
+    label: "Hot stamping",
+    summary: "Foil metálico por calor",
+    multiplier: 1.28,
+    setupFee: 320,
+    extraDays: 3,
   },
 ];
 
-const WORKFLOW_STEPS: ReadonlyArray<{
-  index: string;
+const QUANTITY_PRESETS: ReadonlyArray<number> = [250, 1000, 5000, 10000, 25000];
+
+const FLOW_STAGES: ReadonlyArray<{
+  step: string;
+  tag: string;
   title: string;
   detail: string;
+  accent: string;
+  textOnAccent: string;
+  icon: typeof FileCheck2;
 }> = [
   {
-    index: "01",
-    title: "Revisión de arte",
+    step: "01",
+    tag: "PREPRENSA",
+    title: "Recepción de arte PDF",
     detail:
-      "Validamos sangrados, fuentes convertidas a curvas, resolución y perfil CMYK antes de pasar a placas.",
+      "Revisamos sangrados, curvas, resolución a 300 dpi y líneas de troquel. Emitimos PDF proof para aprobación formal.",
+    accent: CMYK.C,
+    textOnAccent: CMYK.K,
+    icon: FileCheck2,
   },
   {
-    index: "02",
-    title: "Prueba y sustrato",
+    step: "02",
+    tag: "COLORIMETRÍA",
+    title: "Calibración Pantone / ISO",
     detail:
-      "Confirmamos gramaje, sentido de fibra, líneas de troquel y tono cromático de referencia.",
+      "Igualamos perfiles CMYK y tintas directas Pantone según la absorción del papel elegido antes de quemar placas.",
+    accent: CMYK.M,
+    textOnAccent: "#FFFFFF",
+    icon: ShieldCheck,
   },
   {
-    index: "03",
-    title: "Producción en Breña",
+    step: "03",
+    tag: "PLANTA BREÑA",
+    title: "Prensa & acabados",
     detail:
-      "Impresión, laminado, troquelado o embobinado ejecutados bajo control interno en una sola planta.",
+      "Impresión offset, flexo, digital o corte láser con plastificado, UV sectorizado y troquelado bajo control interno.",
+    accent: CMYK.Y,
+    textOnAccent: CMYK.K,
+    icon: Printer,
   },
   {
-    index: "04",
-    title: "Empaque y despacho",
+    step: "04",
+    tag: "LOGÍSTICA",
+    title: "Despacho con flota propia",
     detail:
-      "Conteo verificado por lote, embalaje protegido y coordinación de entrega para Lima Metropolitana.",
+      "Conteo verificado por lote, embalaje protegido y entrega puntual en Lima Metropolitana o envíos a provincias.",
+    accent: CMYK.K,
+    textOnAccent: "#FFFFFF",
+    icon: Truck,
   },
 ];
 
-const EASE_SWISS = [0.22, 1, 0.36, 1] as const;
+const FAQ_ITEMS: ReadonlyArray<FaqItem> = [
+  {
+    id: "formatos",
+    code: "FAQ-01",
+    q: "¿Qué formato de archivo debo enviar para iniciar preprensa?",
+    a: "Recomendamos PDF/X-1a o PDF/X-4 en modo CMYK, con sangrado de 3 mm por lado, fuentes convertidas a curvas e imágenes en 300 dpi. Si manejas barniz UV, troquel o Pantone, sepáralos como tintas planas en una capa aparte.",
+  },
+  {
+    id: "color",
+    code: "FAQ-02",
+    q: "¿Cómo aseguran que el color impreso coincida con mi marca?",
+    a: "Trabajamos con calibración Pantone / ISO CMYK y enviamos un PDF proof obligatorio antes de entrar a prensa. Para tirajes críticos o nuevos empaques, puedes solicitar prueba de color impresa sobre el sustrato real.",
+  },
+  {
+    id: "tirajes",
+    code: "FAQ-03",
+    q: "¿Cuál es la diferencia entre elegir offset o digital exprés?",
+    a: "El offset industrial amortiza placas y reduce drásticamente el costo unitario a partir de 1,000 unidades. Digital exprés es ideal para tirajes de 100 a 500 unidades o entregas urgentes en 1–2 días hábiles.",
+  },
+  {
+    id: "facturacion",
+    code: "FAQ-04",
+    q: "¿Emiten factura y atienden órdenes de compra corporativas?",
+    a: "Sí. Operamos formalmente bajo Jagasher E.I.R.L. (RUC 20550009057), emitimos factura electrónica y coordinamos atención comercial, aprobación de artes y recepción de órdenes de compra desde nuestra oficina en Lince.",
+  },
+  {
+    id: "visitas-envios",
+    code: "FAQ-05",
+    q: "¿Puedo visitar la planta en Breña o solicitar envíos a provincias?",
+    a: "Coordinamos visitas técnicas a nuestra planta industrial en Breña previa cita para validar muestras y arranques en prensa. Despachamos con flota propia en Lima Metropolitana y embalamos lotes para envío seguro a provincias.",
+  },
+];
 
-function roundToTen(value: number): number {
-  return Math.round(value / 10) * 10;
+function roundToTen(val: number): number {
+  return Math.round(val / 10) * 10;
 }
 
-function formatSolesLot(value: number): string {
-  return `S/ ${value.toLocaleString("en-US")}`;
+function formatSoles(val: number): string {
+  return `S/ ${Math.round(val).toLocaleString("en-US")}`;
 }
 
-function formatSolesUnit(value: number): string {
-  return `S/ ${value.toFixed(2)}`;
+function formatSolesUnit(val: number): string {
+  return `S/ ${val.toFixed(2)}`;
 }
 
-function calculateEstimate(
-  service: ServiceSpec,
-  quantity: QuantityOption,
-  finish: FinishOption,
-  urgency: UrgencyOption
+function computeQuote(
+  line: ProductionLine,
+  qty: number,
+  stock: StockOption,
+  finishing: FinishingOption,
+  proof: ProofId,
+  zone: ZoneId
 ) {
-  const [baseMin, baseMax] = service.baseLots[quantity.id];
-  const combinedMultiplier = finish.multiplier * urgency.multiplier;
-  const lotMin = roundToTen(baseMin * combinedMultiplier);
-  const lotMax = roundToTen(baseMax * combinedMultiplier);
-  const unitMin = lotMin / quantity.divisor;
-  const unitMax = lotMax / quantity.divisor;
+  const safeQty = Math.min(25000, Math.max(100, qty));
+  const t = Math.log10(safeQty / 100) / Math.log10(25000 / 100);
+  const clampedT = Math.max(0, Math.min(1, t));
+  const unitBase =
+    line.unitCostHigh + (line.unitCostLow - line.unitCostHigh) * Math.pow(clampedT, 0.72);
 
-  const volumeExtraDays =
-    quantity.id === "10000+" ? 2 : quantity.id === "5000" ? 1 : 0;
-  const rawMin = service.baseDaysMin + finish.extraDays + volumeExtraDays;
-  const rawMax = service.baseDaysMax + finish.extraDays + volumeExtraDays;
+  const proofFee = proof === "impresa" ? 140 : 0;
+  const deliveryFee = zone === "provincias" ? 180 : 0;
 
-  const daysMin =
-    urgency.id === "prioritario"
-      ? Math.max(1, Math.floor(rawMin * 0.65))
-      : rawMin;
-  const daysMax =
-    urgency.id === "prioritario"
-      ? Math.max(daysMin + 1, Math.ceil(rawMax * 0.68))
-      : rawMax;
+  const midTotal =
+    (line.baseSetup + finishing.setupFee) +
+    safeQty * unitBase * stock.multiplier * finishing.multiplier +
+    proofFee +
+    deliveryFee;
 
-  const turnaroundLabel =
-    daysMin === daysMax
-      ? `${daysMin} día hábil`
-      : `${daysMin}–${daysMax} días hábiles`;
+  const minTotal = roundToTen(midTotal * 0.9);
+  const maxTotal = roundToTen(midTotal * 1.14);
 
-  const specCode = `${CONTACT.specBaseCode} · ${service.code.replace("-", "")}-${quantity.shortCode}-${finish.shortCode}${urgency.id === "prioritario" ? "-P" : ""}`;
+  const volumeDays = safeQty >= 15000 ? 3 : safeQty >= 6000 ? 2 : safeQty >= 2000 ? 1 : 0;
+  const proofDays = proof === "impresa" ? 1 : 0;
+  const zoneDaysMin = zone === "provincias" ? 1 : 0;
+  const zoneDaysMax = zone === "provincias" ? 3 : 0;
+
+  const daysMin = line.baseDaysMin + finishing.extraDays + volumeDays + proofDays + zoneDaysMin;
+  const daysMax = line.baseDaysMax + finishing.extraDays + volumeDays + proofDays + zoneDaysMax;
+
+  const qtyCode = String(safeQty).padStart(5, "0");
+  const reqCode = `IP-2055-${line.code.replace("-", "")}-${qtyCode}`;
 
   return {
-    lotMin,
-    lotMax,
-    unitMin,
-    unitMax,
-    turnaroundLabel,
-    specCode,
-    substrate: service.finishSubstrateNote[finish.id],
-    readinessScore: Math.min(
-      5,
-      Math.max(
-        1,
-        service.scaleLevel +
-          (quantity.id === "10000+" || quantity.id === "5000" ? 1 : 0) -
-          (quantity.id === "250" && service.recommendedMinQty >= 1000 ? 1 : 0)
-      )
-    ),
+    minTotal,
+    maxTotal,
+    minUnit: minTotal / safeQty,
+    maxUnit: maxTotal / safeQty,
+    daysLabel: daysMin === daysMax ? `${daysMin} día hábil` : `${daysMin}–${daysMax} días hábiles`,
+    reqCode,
   };
 }
 
-function RegistrationMarks() {
+/** Crisp geometric brand registration mark (`IP` crosshair) */
+function BrandMark({ size = 36 }: { size?: number }) {
   return (
-    <>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-2 -left-2 h-4 w-4 border-t border-l border-[#141414]"
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-2 -right-2 h-4 w-4 border-t border-r border-[#141414]"
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-2 -left-2 h-4 w-4 border-b border-l border-[#141414]"
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-2 -right-2 h-4 w-4 border-b border-r border-[#141414]"
-      />
-    </>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 40 40"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <rect x="0.5" y="0.5" width="39" height="39" fill="#0B1220" stroke="#F4F5F7" strokeOpacity="0.28" />
+      <rect x="0.5" y="0.5" width="9.5" height="3" fill={CMYK.C} />
+      <rect x="10" y="0.5" width="10" height="3" fill={CMYK.M} />
+      <rect x="20" y="0.5" width="10" height="3" fill={CMYK.Y} />
+      <rect x="30" y="0.5" width="9.5" height="3" fill="#FFFFFF" />
+      <circle cx="20" cy="21" r="11.5" stroke="#F4F5F7" strokeWidth="1.25" strokeOpacity="0.45" />
+      <line x1="20" y1="6" x2="20" y2="11" stroke={CMYK.C} strokeWidth="1.5" />
+      <line x1="20" y1="31" x2="20" y2="36" stroke={CMYK.Y} strokeWidth="1.5" />
+      <line x1="5" y1="21" x2="10" y2="21" stroke={CMYK.M} strokeWidth="1.5" />
+      <line x1="30" y1="21" x2="35" y2="21" stroke="#F4F5F7" strokeWidth="1.5" />
+      <text
+        x="20"
+        y="25.5"
+        textAnchor="middle"
+        fill="#F4F5F7"
+        fontSize="13"
+        fontWeight="900"
+        fontFamily="var(--font-archivo), sans-serif"
+        letterSpacing="-0.04em"
+      >
+        IP
+      </text>
+    </svg>
   );
 }
 
-function CmykDots({
-  compact = false,
-  darkSurface = false,
-}: {
-  compact?: boolean;
-  darkSurface?: boolean;
-}) {
+/** 60fps HTML5 canvas rendering crisp CMYK crosshairs, halftone dot sweep, and crop marks */
+function PressCanvas() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    let width = 0;
+    let height = 0;
+    let rafId = 0;
+
+    const resize = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
+      const rect = parent.getBoundingClientRect();
+      width = Math.max(1, Math.floor(rect.width));
+      height = Math.max(1, Math.floor(rect.height));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const drawCrosshair = (x: number, y: number, r: number, color: string, alpha: number) => {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x - r * 1.65, y);
+      ctx.lineTo(x + r * 1.65, y);
+      ctx.moveTo(x, y - r * 1.65);
+      ctx.lineTo(x, y + r * 1.65);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawFrame = (timeMs: number) => {
+      const t = timeMs * 0.001;
+      ctx.clearRect(0, 0, width, height);
+
+      // Subtle precision press grid
+      const gridSize = 48;
+      ctx.strokeStyle = "rgba(244, 245, 247, 0.045)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= width; x += gridSize) {
+        ctx.moveTo(x + 0.5, 0);
+        ctx.lineTo(x + 0.5, height);
+      }
+      for (let y = 0; y <= height; y += gridSize) {
+        ctx.moveTo(0, y + 0.5);
+        ctx.lineTo(width, y + 0.5);
+      }
+      ctx.stroke();
+
+      // Halftone dot matrix sweep along a diagonal print-roller band
+      const spacing = width < 640 ? 28 : 34;
+      const bandPos = ((t * 0.14) % 1.6) - 0.3;
+      const palette = [CMYK.C, CMYK.M, CMYK.Y, "#94A3B8"];
+      for (let row = 0; row * spacing < height + spacing; row++) {
+        for (let col = 0; col * spacing < width + spacing; col++) {
+          const x = col * spacing;
+          const y = row * spacing;
+          const norm = (x / Math.max(1, width)) * 0.72 + (y / Math.max(1, height)) * 0.28;
+          const dist = Math.abs(norm - bandPos);
+          if (dist < 0.26) {
+            const strength = 1 - dist / 0.26;
+            const radius = 0.8 + strength * 2.1;
+            const colorIdx = (col + row) % 4;
+            ctx.fillStyle = palette[colorIdx];
+            ctx.globalAlpha = colorIdx === 3 ? 0.18 * strength : 0.28 * strength;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      // Subtle sliding registration guide hairlines
+      const guideX = ((Math.sin(t * 0.35) + 1) * 0.5) * (width * 0.72) + width * 0.14;
+      const guideY = ((Math.cos(t * 0.28) + 1) * 0.5) * (height * 0.62) + height * 0.19;
+
+      ctx.strokeStyle = "rgba(0, 168, 232, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.moveTo(guideX, 0);
+      ctx.lineTo(guideX, height);
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(230, 0, 126, 0.18)";
+      ctx.beginPath();
+      ctx.moveTo(0, guideY);
+      ctx.lineTo(width, guideY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Sliding crisp registration crosshairs
+      drawCrosshair(guideX, guideY, 12, "#FFD500", 0.48);
+      drawCrosshair(
+        width * 0.16 + Math.cos(t * 0.42) * 18,
+        height * 0.22 + Math.sin(t * 0.36) * 14,
+        10,
+        CMYK.C,
+        0.38
+      );
+      drawCrosshair(
+        width * 0.86 + Math.sin(t * 0.33) * 16,
+        height * 0.74 + Math.cos(t * 0.4) * 12,
+        11,
+        CMYK.M,
+        0.36
+      );
+
+      // Edge crop/fold ticks (top & bottom sheet marks)
+      ctx.strokeStyle = "rgba(244, 245, 247, 0.24)";
+      ctx.lineWidth = 1;
+      const tickStep = 96;
+      for (let x = tickStep; x < width; x += tickStep) {
+        ctx.beginPath();
+        ctx.moveTo(x + 0.5, 0);
+        ctx.lineTo(x + 0.5, 10);
+        ctx.moveTo(x + 0.5, height - 10);
+        ctx.lineTo(x + 0.5, height);
+        ctx.stroke();
+      }
+
+      if (!prefersReduced) {
+        rafId = window.requestAnimationFrame(drawFrame);
+      }
+    };
+
+    resize();
+    drawFrame(prefersReduced ? 2400 : 0);
+
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            resize();
+            if (prefersReduced) drawFrame(2400);
+          })
+        : null;
+
+    if (observer && canvas.parentElement) {
+      observer.observe(canvas.parentElement);
+    }
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    />
+  );
+}
+
+/** Top segmented 4-color CMYK registration strip */
+function CmykStrip({ heightClass = "h-1" }: { heightClass?: string }) {
   return (
     <div
-      className="inline-flex items-center gap-1.5"
-      aria-label="Indicador cromático CMYK"
+      aria-hidden="true"
+      className={`grid w-full grid-cols-4 ${heightClass}`}
     >
-      {CMYK_DOTS.map((dot) => (
-        <span key={dot.label} className="inline-flex items-center gap-1">
-          <span
-            className="inline-block h-2 w-2 rounded-full border"
-            style={{
-              backgroundColor:
-                darkSurface && dot.label === "K" ? "#F2F1EC" : dot.color,
-              borderColor: darkSurface
-                ? "rgba(242,241,236,0.35)"
-                : "rgba(20,20,20,0.22)",
-            }}
-          />
-          {!compact && (
-            <span
-              className={`font-mono text-[10px] tracking-[0.08em] ${
-                darkSurface ? "text-[#F2F1EC]/70" : "text-[#4D5A66]"
-              }`}
-            >
-              {dot.label}
-            </span>
-          )}
-        </span>
-      ))}
+      <span style={{ backgroundColor: CMYK.C }} />
+      <span style={{ backgroundColor: CMYK.M }} />
+      <span style={{ backgroundColor: CMYK.Y }} />
+      <span className="border-b border-white/10" style={{ backgroundColor: "#243247" }} />
     </div>
   );
 }
 
 export function ImprentaPeruanaProposal() {
-  const [selectedServiceId, setSelectedServiceId] =
-    useState<ServiceId>("empaques");
-  const [selectedQtyId, setSelectedQtyId] = useState<QuantityTier>("1000");
-  const [selectedFinishId, setSelectedFinishId] =
-    useState<FinishId>("troquelado");
-  const [selectedUrgencyId, setSelectedUrgencyId] =
-    useState<UrgencyId>("estandar");
-  const [projectNote, setProjectNote] = useState<string>("");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
-  const [showRfqPreview, setShowRfqPreview] = useState<boolean>(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Section 3: Interactive CMYK / Pantone Explorer
+  const [activePlates, setActivePlates] = useState<Record<PlateKey, boolean>>({
+    C: true,
+    M: true,
+    Y: true,
+    K: true,
+  });
+  const [paperId, setPaperId] = useState<PaperId>("couche-mate");
+  // 0 = max misalignment (±2.4 mm), 100 = ISO exact registration (±0.00 mm)
+  const [registration, setRegistration] = useState<number>(100);
+  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({
+    curvas: true,
+    sangrado: true,
+    dpi: true,
+    spot: false,
+  });
+
+  // Section 5: B2B Quote Configurator
+  const [serviceId, setServiceId] = useState<ServiceId>("empaques");
+  const [quantity, setQuantity] = useState<number>(1000);
+  const [stockId, setStockId] = useState<StockId>("folkote-14");
+  const [finishingId, setFinishingId] = useState<FinishingId>("troquelado");
+  const [proofId, setProofId] = useState<ProofId>("pdf");
+  const [zoneId, setZoneId] = useState<ZoneId>("lima");
+  const [clientRuc, setClientRuc] = useState<string>("");
+  const [clientNote, setClientNote] = useState<string>("");
   const [copied, setCopied] = useState<boolean>(false);
-  const copyTimerRef = useRef<number | null>(null);
+  const copyTimeoutRef = useRef<number | null>(null);
+
+  // Section 7: FAQ Accordion
+  const [openFaqId, setOpenFaqId] = useState<string>("formatos");
+
+  // Scroll-linked motion refs
+  const linesSectionRef = useRef<HTMLElement | null>(null);
+  const flowSectionRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress: linesProgress } = useScroll({
+    target: linesSectionRef,
+    offset: ["start end", "end start"],
+  });
+  const rulerShiftX = useTransform(linesProgress, [0, 1], [-24, 24]);
+
+  const { scrollYProgress: flowProgress } = useScroll({
+    target: flowSectionRef,
+    offset: ["start 0.78", "end 0.6"],
+  });
+  const smoothFlowProgress = useSpring(flowProgress, {
+    stiffness: 180,
+    damping: 26,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
       }
     };
   }, []);
 
-  const selectedService =
-    SERVICES.find((item) => item.id === selectedServiceId) ?? SERVICES[1];
-  const selectedQty =
-    QUANTITY_OPTIONS.find((item) => item.id === selectedQtyId) ??
-    QUANTITY_OPTIONS[1];
-  const selectedFinish =
-    FINISH_OPTIONS.find((item) => item.id === selectedFinishId) ??
-    FINISH_OPTIONS[2];
-  const selectedUrgency =
-    URGENCY_OPTIONS.find((item) => item.id === selectedUrgencyId) ??
-    URGENCY_OPTIONS[0];
+  const selectedPaper =
+    PAPER_FINISHES.find((p) => p.id === paperId) ?? PAPER_FINISHES[0];
 
-  const estimate = calculateEstimate(
-    selectedService,
-    selectedQty,
-    selectedFinish,
-    selectedUrgency
+  const offsetRatio = (100 - registration) / 100;
+  const maxPxShift = 10 * offsetRatio;
+  const mmError = (2.4 * offsetRatio).toFixed(2);
+  const isIsoAligned = registration >= 96;
+  const activePlateCount = PLATES.filter((p) => activePlates[p.key]).length;
+  const totalTac = PLATES.reduce(
+    (sum, plate) => sum + (activePlates[plate.key] ? plate.coverage : 0),
+    0
+  );
+  const checkedCount = PREPRESS_CHECKS.filter((c) => checkedItems[c.id]).length;
+
+  const selectedLine =
+    PRODUCTION_LINES.find((l) => l.id === serviceId) ?? PRODUCTION_LINES[1];
+  const selectedStock =
+    STOCK_OPTIONS.find((s) => s.id === stockId) ?? STOCK_OPTIONS[0];
+  const selectedFinishing =
+    FINISHING_OPTIONS.find((f) => f.id === finishingId) ?? FINISHING_OPTIONS[0];
+
+  const quote = useMemo(
+    () =>
+      computeQuote(
+        selectedLine,
+        quantity,
+        selectedStock,
+        selectedFinishing,
+        proofId,
+        zoneId
+      ),
+    [selectedLine, quantity, selectedStock, selectedFinishing, proofId, zoneId]
   );
 
-  const showSmallRunHint =
-    selectedQty.divisor < selectedService.recommendedMinQty;
-  const showOffsetUpgradeHint =
-    selectedService.id === "digital" && selectedQty.divisor >= 5000;
-
-  const trimmedNote = projectNote.trim();
-  const rfqText = [
-    `SOLICITUD DE COTIZACIÓN B2B — ${CONTACT.brand.toUpperCase()} (${CONTACT.legalOperator})`,
-    `Referencia técnica: ${estimate.specCode}`,
-    `Destinatario: ${CONTACT.email} | Planta: ${CONTACT.addressShort}`,
-    `--------------------------------------------------`,
-    `Línea: ${selectedService.code} · ${selectedService.name}`,
-    `Volumen estimado: ${selectedQty.label} ${selectedService.unitLabel}`,
-    `Acabado: ${selectedFinish.label} (${selectedFinish.summary})`,
-    `Prioridad: ${selectedUrgency.label}`,
-    `Sustrato sugerido: ${estimate.substrate}`,
-    `Plazo referencial: ${estimate.turnaroundLabel}`,
-    `Rango orientativo lote: ${formatSolesLot(estimate.lotMin)} – ${formatSolesLot(estimate.lotMax)} (sin IGV)`,
-    `Referencia unitaria: ${formatSolesUnit(estimate.unitMin)} – ${formatSolesUnit(estimate.unitMax)} / ${selectedService.unitSingular}`,
-    ...(trimmedNote.length > 0 ? [`Detalle / medidas: ${trimmedNote}`] : []),
-    `--------------------------------------------------`,
-    `Por favor confirmar disponibilidad de prensa, ajuste de arte y cotización formal.`,
-    `Adjuntaré archivo de arte (PDF/X o curvas) en respuesta.`,
-  ].join("\n");
+  const requisitionText = useMemo(() => {
+    const cleanRuc = clientRuc.trim();
+    const cleanNote = clientNote.trim();
+    return [
+      `REQUERIMIENTO B2B — ${CONTACT.brand.toUpperCase()} (${CONTACT.legalName})`,
+      `RUC Proveedor: ${CONTACT.ruc}`,
+      `Ref. cotización: ${quote.reqCode}`,
+      `----------------------------------------------`,
+      ...(cleanRuc ? [`RUC / Razón social cliente: ${cleanRuc}`] : []),
+      `Línea: ${selectedLine.code} · ${selectedLine.title}`,
+      `Tiraje: ${quantity.toLocaleString("en-US")} ${selectedLine.unitLabel}`,
+      `Sustrato: ${selectedStock.label} (${selectedStock.detail})`,
+      `Acabado: ${selectedFinishing.label}`,
+      `Prueba de color: ${proofId === "pdf" ? "PDF digital" : "Prueba de color impresa"}`,
+      `Zona de entrega: ${zoneId === "lima" ? "Lima Metropolitana (flota propia)" : "Provincias (embalaje y despacho)"}`,
+      `Plazo estimado: ${quote.daysLabel}`,
+      `Rango estimado (sin IGV): ${formatSoles(quote.minTotal)} – ${formatSoles(quote.maxTotal)}`,
+      `Costo unitario ref.: ${formatSolesUnit(quote.minUnit)} – ${formatSolesUnit(quote.maxUnit)} / ${selectedLine.unitSingular}`,
+      ...(cleanNote ? [`Formato / notas: ${cleanNote}`] : []),
+      `----------------------------------------------`,
+      `Atención: ${CONTACT.email} | ${CONTACT.phone}`,
+      `${CONTACT.plantNote}`,
+      `${CONTACT.adminOffice}`,
+    ].join("\n");
+  }, [
+    clientNote,
+    clientRuc,
+    proofId,
+    quantity,
+    quote,
+    selectedFinishing.label,
+    selectedLine,
+    selectedStock,
+    zoneId,
+  ]);
 
   const mailtoHref = `mailto:${CONTACT.email}?subject=${encodeURIComponent(
-    `Solicitud RFQ ${estimate.specCode} — ${selectedService.shortName} (${selectedQty.label} ${selectedService.unitLabel})`
-  )}&body=${encodeURIComponent(rfqText)}`;
+    `Cotización B2B ${quote.reqCode} — ${selectedLine.shortName} (${quantity.toLocaleString("en-US")} ${selectedLine.unitLabel})`
+  )}&body=${encodeURIComponent(requisitionText)}`;
 
-  function handleSelectLineAndScroll(serviceId: ServiceId) {
-    setSelectedServiceId(serviceId);
+  const whatsappHref = `https://wa.me/${CONTACT.whatsappNumber}?text=${encodeURIComponent(
+    requisitionText
+  )}`;
+
+  function togglePlate(key: PlateKey) {
+    setActivePlates((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      if (!next.C && !next.M && !next.Y && !next.K) return prev;
+      return next;
+    });
+  }
+
+  function handleSelectLine(id: ServiceId, scrollToQuote: boolean) {
+    const nextLine = PRODUCTION_LINES.find((l) => l.id === id);
+    setServiceId(id);
+    if (nextLine) {
+      setStockId(nextLine.defaultStock);
+      if (quantity < nextLine.recommendedMin) {
+        setQuantity(nextLine.recommendedMin);
+      }
+    }
     setMobileMenuOpen(false);
-    const target = document.getElementById("cotizador");
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (scrollToQuote) {
+      const el = document.getElementById("cotizador");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
-  function markCopied() {
-    setCopied(true);
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current);
-    }
-    copyTimerRef.current = window.setTimeout(() => {
-      setCopied(false);
-    }, 2400);
-  }
+  function handleCopy() {
+    const mark = () => {
+      setCopied(true);
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+      copyTimeoutRef.current = window.setTimeout(() => setCopied(false), 2400);
+    };
 
-  function handleCopyRfq() {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       navigator.clipboard
-        .writeText(rfqText)
-        .then(markCopied)
-        .catch(() => {
-          fallbackCopyText(rfqText);
-        });
+        .writeText(requisitionText)
+        .then(mark)
+        .catch(() => fallbackCopy(requisitionText, mark));
       return;
     }
-    fallbackCopyText(rfqText);
+    fallbackCopy(requisitionText, mark);
   }
 
-  function fallbackCopyText(text: string) {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.setAttribute("readonly", "");
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
-    textarea.select();
+  function fallbackCopy(text: string, onDone: () => void) {
+    const el = document.createElement("textarea");
+    el.value = text;
+    el.setAttribute("readonly", "");
+    el.style.position = "fixed";
+    el.style.opacity = "0";
+    document.body.appendChild(el);
+    el.select();
     try {
       document.execCommand("copy");
-      markCopied();
+      onDone();
     } finally {
-      document.body.removeChild(textarea);
+      document.body.removeChild(el);
     }
   }
+
+  const showSmallRunWarning = quantity < selectedLine.recommendedMin;
+  const showOffsetTip = selectedLine.id === "digital" && quantity >= 2500;
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen w-full overflow-x-clip bg-[#F2F1EC] font-dm-sans text-[#141414] selection:bg-[#D65028] selection:text-[#F2F1EC]">
-        {/* 1. Sticky Industrial Navbar */}
-        <header className="sticky top-0 z-40 border-b border-[#141414] bg-[#F2F1EC]/95 backdrop-blur-sm">
-          <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8">
+      <div className="min-h-screen w-full overflow-x-clip bg-[#F4F5F7] font-dm-sans text-[#0B1220] selection:bg-[#FFD500] selection:text-[#0B1220]">
+        {/* 1. Industrial CMYK Registration Sticky Navbar */}
+        <header className="sticky top-0 z-40 border-b border-white/15 bg-[#0B1220]/96 backdrop-blur-sm">
+          <CmykStrip heightClass="h-[3px]" />
+          <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <a
               href="#inicio"
-              className="flex min-w-0 items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D65028]"
+              className="flex min-w-0 items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD500]"
             >
-              <span
-                aria-hidden="true"
-                className="relative flex h-7 w-7 shrink-0 items-center justify-center border border-[#141414] bg-[#141414]"
-              >
-                <span className="h-2.5 w-2.5 bg-[#D65028]" />
-                <span className="absolute -right-[3px] -bottom-[3px] h-1.5 w-1.5 border border-[#141414] bg-[#F2F1EC]" />
-              </span>
-              <span className="flex min-w-0 flex-col leading-none">
-                <span className="truncate font-space text-[15px] font-bold tracking-[-0.02em] text-[#141414]">
-                  Imprenta Peruana
+              <BrandMark size={36} />
+              <div className="min-w-0 leading-none">
+                <span className="block truncate font-space text-[14px] font-bold tracking-[0.06em] uppercase text-[#F4F5F7] sm:text-[15px]">
+                  IMPRENTA PERUANA
                 </span>
-                <span className="hidden font-mono text-[10px] tracking-[0.12em] uppercase text-[#4D5A66] sm:block">
-                  Jagasher · Breña
+                <span className="mt-1 hidden font-mono text-[10px] tracking-[0.14em] uppercase text-[#9FB0C7] sm:block">
+                  JAGASHER · RUC {CONTACT.ruc}
                 </span>
-              </span>
+              </div>
             </a>
 
             <nav
               aria-label="Navegación principal"
-              className="hidden items-center gap-7 md:flex"
+              className="hidden items-center gap-6 md:flex lg:gap-8"
             >
-              <a
-                href="#lineas"
-                className="font-mono text-[11px] font-medium tracking-[0.12em] uppercase text-[#141414] transition-colors hover:text-[#D65028]"
-              >
-                Líneas
-              </a>
-              <a
-                href="#cotizador"
-                className="font-mono text-[11px] font-medium tracking-[0.12em] uppercase text-[#141414] transition-colors hover:text-[#D65028]"
-              >
-                Cotizador B2B
-              </a>
-              <a
-                href="#planta"
-                className="font-mono text-[11px] font-medium tracking-[0.12em] uppercase text-[#141414] transition-colors hover:text-[#D65028]"
-              >
-                Planta
-              </a>
+              {NAV_LINKS.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="group flex shrink-0 items-center gap-1.5 whitespace-nowrap font-space text-[13px] font-medium tracking-[0.01em] text-[#D7E0EC] transition-colors hover:text-[#FFFFFF]"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 shrink-0 transition-transform group-hover:scale-125"
+                    style={{ backgroundColor: item.plate }}
+                  />
+                  <span>{item.label}</span>
+                </a>
+              ))}
               <a
                 href="#cotizador"
-                className="inline-flex h-9 items-center gap-2 border border-[#141414] bg-[#141414] px-4 font-mono text-[11px] font-medium tracking-[0.1em] uppercase text-[#F2F1EC] transition-colors hover:border-[#D65028] hover:bg-[#D65028]"
+                className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap border-2 border-[#FFD500] bg-[#FFD500] px-4 font-space text-[13px] font-bold tracking-[0.02em] text-[#0B1220] shadow-[3px_3px_0px_#00A8E8] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_#00A8E8]"
               >
                 <span>Cotizar tiraje</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-4 w-4" />
               </a>
             </nav>
 
@@ -696,65 +1109,57 @@ export function ImprentaPeruanaProposal() {
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-nav-drawer"
+              aria-controls="imprenta-mobile-menu"
               aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center border border-[#141414] bg-[#F2F1EC] text-[#141414] transition-colors hover:bg-[#141414] hover:text-[#F2F1EC] md:hidden"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-white/25 bg-[#121D33] text-[#F4F5F7] transition-colors hover:border-[#FFD500] hover:text-[#FFD500] md:hidden"
             >
-              {mobileMenuOpen ? (
-                <X className="h-4 w-4" />
-              ) : (
-                <Menu className="h-4 w-4" />
-              )}
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
 
           <AnimatePresence>
             {mobileMenuOpen && (
               <motion.nav
-                id="mobile-nav-drawer"
+                id="imprenta-mobile-menu"
                 aria-label="Menú móvil"
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.22, ease: EASE_SWISS }}
-                className="overflow-hidden border-t border-[#141414] bg-[#F2F1EC] md:hidden"
+                transition={{ duration: 0.22, ease: EASE_PRESS }}
+                className="overflow-hidden border-t border-white/15 bg-[#0B1220] md:hidden"
               >
-                <div className="flex flex-col divide-y divide-[#141414]/15 px-4 py-2">
-                  <a
-                    href="#lineas"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex min-h-[44px] items-center justify-between font-mono text-[12px] tracking-[0.12em] uppercase text-[#141414]"
-                  >
-                    <span>Líneas</span>
-                    <span className="text-[#4D5A66]">01</span>
-                  </a>
-                  <a
-                    href="#cotizador"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex min-h-[44px] items-center justify-between font-mono text-[12px] tracking-[0.12em] uppercase text-[#141414]"
-                  >
-                    <span>Cotizador B2B</span>
-                    <span className="text-[#4D5A66]">02</span>
-                  </a>
-                  <a
-                    href="#planta"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex min-h-[44px] items-center justify-between font-mono text-[12px] tracking-[0.12em] uppercase text-[#141414]"
-                  >
-                    <span>Planta</span>
-                    <span className="text-[#4D5A66]">03</span>
-                  </a>
-                  <div className="py-3">
+                <div className="flex flex-col divide-y divide-white/10 px-4 py-3">
+                  {NAV_LINKS.map((item, idx) => (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-[46px] items-center justify-between font-space text-[14px] font-semibold text-[#F4F5F7]"
+                    >
+                      <span className="flex items-center gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="h-2.5 w-2.5"
+                          style={{ backgroundColor: item.plate }}
+                        />
+                        {item.label}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#9FB0C7]">
+                        0{idx + 1}
+                      </span>
+                    </a>
+                  ))}
+                  <div className="pt-4 pb-2">
                     <a
                       href="#cotizador"
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 bg-[#D65028] px-4 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-[#F2F1EC]"
+                      className="flex min-h-[46px] w-full items-center justify-center gap-2 bg-[#FFD500] px-4 font-space text-[14px] font-bold text-[#0B1220] shadow-[3px_3px_0px_#00A8E8]"
                     >
-                      <span>Configurar tiraje B2B</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <span>Cotizar tiraje</span>
+                      <ArrowRight className="h-4 w-4" />
                     </a>
-                    <p className="mt-2.5 font-mono text-[10px] tracking-[0.06em] text-[#4D5A66]">
-                      {CONTACT.addressShort} · {CONTACT.phone}
+                    <p className="mt-3 font-mono text-[11px] text-[#9FB0C7]">
+                      {CONTACT.phone} · {CONTACT.email}
                     </p>
                   </div>
                 </div>
@@ -763,282 +1168,876 @@ export function ImprentaPeruanaProposal() {
           </AnimatePresence>
         </header>
 
-        {/* 2. Swiss-Grid Industrial Hero */}
-        <section id="inicio" className="border-b border-[#141414]">
-          {/* Registration Hairline Bar */}
-          <div className="border-b border-[#141414]/20 bg-[#EAE8E1]">
-            <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 sm:px-8">
-              <div className="flex items-center gap-3">
-                <span className="inline-block h-1.5 w-1.5 bg-[#D65028]" />
-                <span className="font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-[#141414]">
-                  Ficha técnica · {CONTACT.specBaseCode}
-                </span>
-              </div>
-              <CmykDots />
-              <span className="hidden font-mono text-[10px] tracking-[0.12em] uppercase text-[#4D5A66] sm:inline">
-                RUC {CONTACT.ruc} · {CONTACT.addressShort}
-              </span>
-            </div>
-          </div>
+        {/* 2. Kinetic Press-Sheet Video Hero */}
+        <section
+          id="inicio"
+          className="relative overflow-hidden bg-[#0B1220] text-[#F4F5F7]"
+        >
+          <PressCanvas />
 
-          {/* Main Asymmetric Grid */}
-          <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8 sm:py-10 lg:py-12">
-            <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
-              {/* Left Spec Headline Cell */}
+          <div className="relative z-10 mx-auto max-w-[1400px] px-4 pb-12 pt-10 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8 lg:pb-20 lg:pt-16">
+            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+              {/* Left Hero Copy */}
               <motion.div
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: EASE_SWISS }}
-                className="flex min-w-0 flex-col justify-between gap-8 lg:col-span-5"
+                transition={{ duration: 0.52, ease: EASE_PRESS }}
+                className="min-w-0 lg:col-span-6"
               >
-                <div>
-                  <p className="mb-4 inline-flex items-center gap-2 border-l-2 border-[#D65028] pl-3 font-mono text-[11px] font-medium tracking-[0.14em] uppercase text-[#4D5A66]">
-                    <span>Artes gráficas B2B</span>
-                    <span aria-hidden="true">/</span>
-                    <span>Lima</span>
-                  </p>
-
-                  <h1 className="font-space text-[clamp(2.05rem,3.6vw,3.35rem)] font-bold leading-[0.98] tracking-[-0.035em] text-[#141414]">
-                    Producción gráfica industrial para marcas que exigen
-                    precisión
-                  </h1>
-
-                  <p className="mt-5 max-w-[46ch] text-[15px] leading-[1.6] text-[#4D5A66] sm:text-[16px]">
-                    Impresión offset, ingeniería de empaques, etiquetas en rollo
-                    y producción digital exprés desde nuestra planta en Breña.
-                    Especificaciones claras y pre-cotización directa para áreas
-                    de compras y marketing.
-                  </p>
-
-                  <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                    <a
-                      href="#cotizador"
-                      className="inline-flex min-h-[48px] items-center justify-center gap-2.5 bg-[#D65028] px-6 font-mono text-[12px] font-semibold tracking-[0.1em] uppercase text-[#F2F1EC] transition-colors hover:bg-[#141414]"
-                    >
-                      <span>Cotizar tiraje B2B</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </a>
-                    <a
-                      href="#lineas"
-                      className="inline-flex min-h-[48px] items-center justify-center gap-2 border border-[#141414] bg-transparent px-6 font-mono text-[12px] font-medium tracking-[0.1em] uppercase text-[#141414] transition-colors hover:bg-[#141414] hover:text-[#F2F1EC]"
-                    >
-                      <span>Ver las 6 líneas</span>
-                    </a>
-                  </div>
+                <div className="mb-5 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-2 border border-white/25 bg-[#121D33] px-3 py-1 font-mono text-[11px] font-medium tracking-[0.1em] uppercase text-[#F4F5F7]">
+                    <span className="h-2 w-2 bg-[#00A8E8]" />
+                    <span>RUC {CONTACT.ruc}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 border border-[#FFD500]/50 bg-[#FFD500]/15 px-3 py-1 font-mono text-[11px] font-medium tracking-[0.08em] uppercase text-[#FFD500]">
+                    ISO 12647 · CMYK
+                  </span>
                 </div>
 
-                <dl className="grid grid-cols-1 divide-y divide-[#141414]/15 border-t border-b border-[#141414]/25 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-                  <div className="py-3 sm:pr-4">
-                    <dt className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#4D5A66]">
-                      Planta operativa
-                    </dt>
-                    <dd className="mt-1 font-space text-[14px] font-semibold text-[#141414]">
-                      {CONTACT.addressShort}
-                    </dd>
+                <h1 className="font-archivo text-[clamp(2.15rem,4.7vw,4.15rem)] leading-[0.98] tracking-[-0.02em] text-[#FFFFFF]">
+                  Impresión offset, empaques y tirajes B2B con{" "}
+                  <span className="relative mt-1 inline-block max-w-full bg-[#00A8E8] px-2 pb-1 text-[#0B1220] shadow-[4px_4px_0px_#E6007E]">
+                    calibración exacta.
+                  </span>
+                </h1>
+
+                <p className="mt-6 max-w-[54ch] text-[15.5px] leading-[1.65] text-[#C8D3E3] sm:text-[16.5px]">
+                  En <strong className="font-semibold text-white">{CONTACT.brand}</strong>{" "}
+                  ({CONTACT.legalName}) combinamos control de color{" "}
+                  <strong className="font-semibold text-white">Pantone/ISO</strong>, revisión{" "}
+                  <strong className="font-semibold text-white">PDF proof</strong> previa a prensa y{" "}
+                  <strong className="font-semibold text-white">flota propia</strong> para Lima y
+                  provincias.
+                </p>
+
+                <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:flex-wrap sm:items-center">
+                  <a
+                    href="#cotizador"
+                    className="inline-flex min-h-[50px] items-center justify-center gap-2.5 border-2 border-[#FFD500] bg-[#FFD500] px-6 font-space text-[14.5px] font-bold text-[#0B1220] shadow-[4px_4px_0px_#00A8E8] transition-all hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#00A8E8]"
+                  >
+                    <span>Configurar cotización</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                  <a
+                    href="#calibrador"
+                    className="inline-flex min-h-[50px] items-center justify-center gap-2.5 border-2 border-[#F4F5F7]/70 bg-[#0B1220]/85 px-6 font-space text-[14.5px] font-semibold text-[#F4F5F7] transition-colors hover:border-[#E6007E] hover:bg-[#E6007E] hover:text-white"
+                  >
+                    <span className="flex items-center gap-1" aria-hidden="true">
+                      <span className="h-2 w-2 rounded-full bg-[#00A8E8]" />
+                      <span className="h-2 w-2 rounded-full bg-[#E6007E]" />
+                      <span className="h-2 w-2 rounded-full bg-[#FFD500]" />
+                    </span>
+                    <span>Probar calibrador CMYK</span>
+                  </a>
+                </div>
+
+                {/* Spec strip */}
+                <div className="mt-9 grid grid-cols-3 gap-px border border-white/20 bg-white/20">
+                  <div className="bg-[#0F192B] p-3.5 sm:p-4">
+                    <p className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#00A8E8]">
+                      Color
+                    </p>
+                    <p className="mt-1 font-space text-[14px] font-bold text-white sm:text-[16px]">
+                      Pantone / ISO
+                    </p>
                   </div>
-                  <div className="py-3 sm:pl-4">
-                    <dt className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#4D5A66]">
-                      Horario comercial
-                    </dt>
-                    <dd className="mt-1 font-mono text-[12px] font-medium tabular-nums text-[#141414]">
-                      {CONTACT.scheduleCompact}
-                    </dd>
+                  <div className="bg-[#0F192B] p-3.5 sm:p-4">
+                    <p className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#E6007E]">
+                      Preprensa
+                    </p>
+                    <p className="mt-1 font-space text-[14px] font-bold text-white sm:text-[16px]">
+                      PDF Proof
+                    </p>
                   </div>
-                </dl>
+                  <div className="bg-[#0F192B] p-3.5 sm:p-4">
+                    <p className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#FFD500]">
+                      Despacho
+                    </p>
+                    <p className="mt-1 font-space text-[14px] font-bold text-white sm:text-[16px]">
+                      Flota propia
+                    </p>
+                  </div>
+                </div>
               </motion.div>
 
-              {/* Right Uncropped 16:9 Industrial Press Photo */}
-              <motion.figure
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.08, ease: EASE_SWISS }}
-                className="relative flex min-w-0 flex-col justify-center lg:col-span-7"
+              {/* Right Widescreen Video Press-Sheet Card */}
+              <motion.div
+                initial={{ opacity: 0, scale: 0.97, y: 16 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.08, ease: EASE_PRESS }}
+                className="relative min-w-0 lg:col-span-6"
               >
-                <div className="relative border border-[#141414] bg-[#141414] p-0">
-                  <RegistrationMarks />
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#4D5A66]">
-                    <img
-                      src={CONTACT.heroImage}
-                      alt="Planta de Imprenta Peruana en Breña con prensa offset industrial de cuatro rodillos y lotes de empaques troquelados"
-                      className="h-full w-full object-cover object-center"
-                    />
+                <div className="relative p-3 sm:p-4">
+                  {/* Animated Corner Crop Marks */}
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ x: [0, -2, 0], y: [0, -2, 0] }}
+                    transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+                    className="pointer-events-none absolute top-0 left-0 h-7 w-7 border-t-[3px] border-l-[3px] border-[#00A8E8]"
+                  />
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ x: [0, 2, 0], y: [0, -2, 0] }}
+                    transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
+                    className="pointer-events-none absolute top-0 right-0 h-7 w-7 border-t-[3px] border-r-[3px] border-[#E6007E]"
+                  />
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ x: [0, -2, 0], y: [0, 2, 0] }}
+                    transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut", delay: 0.8 }}
+                    className="pointer-events-none absolute bottom-0 left-0 h-7 w-7 border-b-[3px] border-l-[3px] border-[#FFD500]"
+                  />
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ x: [0, 2, 0], y: [0, 2, 0] }}
+                    transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut", delay: 1.2 }}
+                    className="pointer-events-none absolute bottom-0 right-0 h-7 w-7 border-b-[3px] border-r-[3px] border-[#F4F5F7]"
+                  />
+
+                  <div className="border-2 border-[#F4F5F7] bg-[#F4F5F7] p-2.5 text-[#0B1220] shadow-[8px_8px_0px_#00A8E8] sm:p-3">
+                    {/* Sheet Top Registration Bar */}
+                    <div className="mb-2 flex items-center justify-between gap-3 px-0.5 font-mono text-[10px] font-semibold tracking-[0.1em] uppercase text-[#0B1220]">
+                      <span className="truncate">PRENSA OFFSET · BREÑA</span>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[#E6007E]" />
+                        <span>EN MARCHA</span>
+                      </span>
+                    </div>
+
+                    {/* Video Viewport */}
+                    <div className="relative aspect-video w-full overflow-hidden border border-[#0B1220] bg-[#0B1220]">
+                      <video
+                        src={CONTACT.heroVideo}
+                        poster={CONTACT.heroPhoto}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="metadata"
+                        aria-label="Producción industrial offset y empaques en Imprenta Peruana"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+
+                    {/* Color Calibration Strip on Press Sheet Margin */}
+                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-0.5">
+                      <div className="flex items-center gap-1" aria-hidden="true">
+                        {[
+                          CMYK.C,
+                          "#67CCF5",
+                          CMYK.M,
+                          "#F275B8",
+                          CMYK.Y,
+                          "#FFE873",
+                          CMYK.K,
+                          "#475569",
+                        ].map((swatch, idx) => (
+                          <span
+                            key={idx}
+                            className="h-3.5 w-3.5 border border-[#0B1220]/30 sm:h-4 sm:w-5"
+                            style={{ backgroundColor: swatch }}
+                          />
+                        ))}
+                      </div>
+                      <span className="font-mono text-[10px] font-semibold tabular-nums text-[#3E4C63]">
+                        ΔE ≤ 1.8 · 175 LPI · 20550009057
+                      </span>
+                    </div>
                   </div>
-                  <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-[#141414] bg-[#EAE8E1] px-3.5 py-2.5">
-                    <span className="font-mono text-[10px] font-medium tracking-[0.1em] uppercase text-[#141414]">
-                      FIG. 01 — Prensa offset y línea de empaques troquelados
-                    </span>
-                    <span className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                      Breña · Lima
-                    </span>
-                  </figcaption>
                 </div>
-              </motion.figure>
+              </motion.div>
             </div>
           </div>
 
-          {/* Swiss Technical Metadata Rail */}
-          <div className="border-t border-[#141414] bg-[#EAE8E1]/60">
-            <div className="mx-auto grid max-w-[1440px] grid-cols-1 divide-y divide-[#141414]/20 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-              <div className="px-4 py-3.5 sm:px-6 lg:border-b-0">
-                <p className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#4D5A66]">
-                  01 / Operador
-                </p>
-                <p className="mt-1 font-space text-[14px] font-semibold text-[#141414]">
-                  {CONTACT.legalOperator}
-                </p>
-              </div>
-              <div className="px-4 py-3.5 sm:px-6">
-                <p className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#4D5A66]">
-                  02 / RUC verificado
-                </p>
-                <p className="mt-1 font-mono text-[13px] font-medium tabular-nums text-[#141414]">
-                  {CONTACT.ruc}
-                </p>
-              </div>
-              <div className="px-4 py-3.5 sm:px-6">
-                <p className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#4D5A66]">
-                  03 / Línea directa
-                </p>
-                <a
-                  href={CONTACT.phoneHref}
-                  className="mt-1 inline-block font-mono text-[13px] font-medium tabular-nums text-[#141414] transition-colors hover:text-[#D65028]"
+          {/* Infinite Running Ticker Strip */}
+          <div className="relative z-10 overflow-hidden border-y-2 border-[#0B1220] bg-[#FFD500] py-3 text-[#0B1220]">
+            <motion.div
+              className="flex w-max items-center"
+              animate={{ x: ["0%", "-50%"] }}
+              transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
+            >
+              {[0, 1].map((dup) => (
+                <div
+                  key={dup}
+                  aria-hidden={dup === 1}
+                  className="flex shrink-0 items-center"
                 >
-                  {CONTACT.phone}
-                </a>
+                  {TICKER_ITEMS.map((item, idx) => (
+                    <span
+                      key={`${dup}-${item}`}
+                      className="flex items-center whitespace-nowrap font-archivo text-[13px] tracking-[0.06em] uppercase sm:text-[14px]"
+                    >
+                      <span className="px-5">{item}</span>
+                      <span
+                        className="h-2.5 w-2.5 rotate-45 border border-[#0B1220]"
+                        style={{
+                          backgroundColor:
+                            idx % 3 === 0 ? CMYK.C : idx % 3 === 1 ? CMYK.M : CMYK.K,
+                        }}
+                      />
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </motion.div>
+          </div>
+        </section>
+
+        {/* 3. Interactive CMYK / Pantone Registration Explorer */}
+        <section
+          id="calibrador"
+          className="scroll-mt-16 border-b-2 border-[#0B1220] bg-[#F4F5F7] py-16 sm:py-20 lg:py-24"
+        >
+          <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.45, ease: EASE_PRESS }}
+              className="mb-10 flex flex-col justify-between gap-5 md:flex-row md:items-end"
+            >
+              <div>
+                <div className="mb-3 inline-flex items-center gap-2 border-2 border-[#0B1220] bg-white px-3 py-1 font-mono text-[11px] font-bold tracking-[0.12em] uppercase shadow-[3px_3px_0px_#E6007E]">
+                  <span>01 / CONTROL CMYK</span>
+                </div>
+                <h2 className="font-archivo text-[clamp(1.8rem,3.6vw,3rem)] leading-[1.02] tracking-[-0.02em] text-[#0B1220]">
+                  Explorador de registro y prueba de papel.
+                </h2>
               </div>
-              <div className="px-4 py-3.5 sm:px-6">
-                <p className="font-mono text-[10px] tracking-[0.12em] uppercase text-[#4D5A66]">
-                  04 / Especialidades
-                </p>
-                <p className="mt-1 font-space text-[14px] font-semibold text-[#141414]">
-                  06 líneas de producción B2B
-                </p>
-              </div>
+              <p className="max-w-[44ch] text-[15px] leading-[1.6] text-[#3E4C63]">
+                Enciende o apaga cada plancha, cambia el sustrato y desliza el registro entre{" "}
+                <strong className="font-semibold text-[#0B1220]">desajuste</strong> y{" "}
+                <strong className="font-semibold text-[#0B1220]">calibración ISO</strong>.
+              </p>
+            </motion.div>
+
+            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+              {/* Left Live Proof Sheet Preview */}
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.48, ease: EASE_PRESS }}
+                className="min-w-0 lg:col-span-7"
+              >
+                <div className="border-2 border-[#0B1220] bg-white shadow-[7px_7px_0px_#0B1220]">
+                  {/* Sheet Status Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#0B1220] bg-[#0B1220] px-4 py-2.5 text-[#F4F5F7]">
+                    <span className="font-mono text-[11px] font-semibold tracking-[0.1em] uppercase">
+                      HOJA DE PRUEBA · {selectedPaper.name.toUpperCase()}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.08em] uppercase ${
+                        isIsoAligned
+                          ? "bg-[#FFD500] text-[#0B1220]"
+                          : "bg-[#E6007E] text-white"
+                      }`}
+                    >
+                      {isIsoAligned ? "CAL. ISO ±0.00 MM" : `DESAJUSTE ±${mmError} MM`}
+                    </span>
+                  </div>
+
+                  {/* Dynamic Paper Substrate Surface */}
+                  <div
+                    className="relative overflow-hidden p-5 transition-colors duration-300 sm:p-8"
+                    style={{ backgroundColor: selectedPaper.bgHex }}
+                  >
+                    {/* Crisp paper grain dot overlay (zero blur) */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        backgroundImage:
+                          "radial-gradient(#0B1220 0.75px, transparent 0.75px)",
+                        backgroundSize: "10px 10px",
+                        opacity: selectedPaper.textureOpacity,
+                      }}
+                    />
+
+                    {/* Proof corner crop marks */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-3 left-3 h-4 w-4 border-t-2 border-l-2 border-[#0B1220]/70"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-3 right-3 h-4 w-4 border-t-2 border-r-2 border-[#0B1220]/70"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 border-b-2 border-l-2 border-[#0B1220]/70"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-3 right-3 h-4 w-4 border-b-2 border-r-2 border-[#0B1220]/70"
+                    />
+
+                    {/* Interactive Multi-Plate Registration Target (4 GPU-composited multiply layers) */}
+                    <div
+                      className="relative mx-auto aspect-[16/10] w-full max-w-[640px] overflow-hidden border border-[#0B1220]/20 bg-white/45"
+                      role="img"
+                      aria-label={`Vista previa de registro CMYK con ${activePlateCount} planchas activas sobre ${selectedPaper.name}`}
+                    >
+                      {/* Reference hairline grid */}
+                      <svg
+                        viewBox="0 0 640 400"
+                        className="pointer-events-none absolute inset-0 h-full w-full"
+                        aria-hidden="true"
+                      >
+                        <g stroke="#0B1220" strokeOpacity="0.1" strokeWidth="1">
+                          <line x1="0" y1="200" x2="640" y2="200" />
+                          <line x1="320" y1="0" x2="320" y2="400" />
+                          <rect
+                            x="34"
+                            y="34"
+                            width="572"
+                            height="332"
+                            fill="none"
+                            strokeDasharray="6 6"
+                          />
+                        </g>
+                      </svg>
+
+                      {/* CYAN PLATE */}
+                      <motion.svg
+                        viewBox="0 0 640 400"
+                        aria-hidden="true"
+                        animate={{
+                          opacity: activePlates.C ? Number(selectedPaper.inkMultiply) : 0,
+                          x: maxPxShift * PLATES[0].dxFactor,
+                          y: maxPxShift * PLATES[0].dyFactor,
+                        }}
+                        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                        className="pointer-events-none absolute inset-0 h-full w-full mix-blend-multiply"
+                      >
+                        <circle cx="205" cy="195" r="108" fill={CMYK.C} fillOpacity="0.9" />
+                        <rect x="64" y="62" width="110" height="34" fill={CMYK.C} />
+                        <g transform="translate(540,86)" stroke={CMYK.C} strokeWidth="2.5" fill="none">
+                          <circle cx="0" cy="0" r="18" />
+                          <line x1="-26" y1="0" x2="26" y2="0" />
+                          <line x1="0" y1="-26" x2="0" y2="26" />
+                        </g>
+                        <text
+                          x="64"
+                          y="344"
+                          fill={CMYK.C}
+                          fontSize="58"
+                          fontWeight="900"
+                          fontFamily="var(--font-archivo), sans-serif"
+                          letterSpacing="-0.03em"
+                        >
+                          CMYK
+                        </text>
+                      </motion.svg>
+
+                      {/* MAGENTA PLATE */}
+                      <motion.svg
+                        viewBox="0 0 640 400"
+                        aria-hidden="true"
+                        animate={{
+                          opacity: activePlates.M ? Number(selectedPaper.inkMultiply) : 0,
+                          x: maxPxShift * PLATES[1].dxFactor,
+                          y: maxPxShift * PLATES[1].dyFactor,
+                        }}
+                        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                        className="pointer-events-none absolute inset-0 h-full w-full mix-blend-multiply"
+                      >
+                        <circle cx="322" cy="162" r="108" fill={CMYK.M} fillOpacity="0.86" />
+                        <rect x="430" y="294" width="146" height="44" fill={CMYK.M} />
+                        <g transform="translate(540,86)" stroke={CMYK.M} strokeWidth="2" fill="none">
+                          <circle cx="0" cy="0" r="18" />
+                          <line x1="-26" y1="0" x2="26" y2="0" />
+                          <line x1="0" y1="-26" x2="0" y2="26" />
+                        </g>
+                        <text
+                          x="64"
+                          y="344"
+                          fill={CMYK.M}
+                          fontSize="58"
+                          fontWeight="900"
+                          fontFamily="var(--font-archivo), sans-serif"
+                          letterSpacing="-0.03em"
+                        >
+                          CMYK
+                        </text>
+                      </motion.svg>
+
+                      {/* YELLOW PLATE */}
+                      <motion.svg
+                        viewBox="0 0 640 400"
+                        aria-hidden="true"
+                        animate={{
+                          opacity: activePlates.Y ? Number(selectedPaper.inkMultiply) : 0,
+                          x: maxPxShift * PLATES[2].dxFactor,
+                          y: maxPxShift * PLATES[2].dyFactor,
+                        }}
+                        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                        className="pointer-events-none absolute inset-0 h-full w-full mix-blend-multiply"
+                      >
+                        <circle cx="268" cy="245" r="102" fill={CMYK.Y} fillOpacity="0.94" />
+                        <polygon points="462,140 572,140 517,246" fill={CMYK.Y} />
+                        <g transform="translate(540,86)" stroke={CMYK.Y} strokeWidth="2" fill="none">
+                          <circle cx="0" cy="0" r="18" />
+                          <line x1="-26" y1="0" x2="26" y2="0" />
+                          <line x1="0" y1="-26" x2="0" y2="26" />
+                        </g>
+                      </motion.svg>
+
+                      {/* KEY BLACK PLATE */}
+                      <motion.svg
+                        viewBox="0 0 640 400"
+                        aria-hidden="true"
+                        animate={{
+                          opacity: activePlates.K ? 0.96 : 0,
+                          x: maxPxShift * PLATES[3].dxFactor,
+                          y: maxPxShift * PLATES[3].dyFactor,
+                        }}
+                        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                        className="pointer-events-none absolute inset-0 h-full w-full"
+                      >
+                        <text
+                          x="64"
+                          y="344"
+                          fill={CMYK.K}
+                          fontSize="58"
+                          fontWeight="900"
+                          fontFamily="var(--font-archivo), sans-serif"
+                          letterSpacing="-0.03em"
+                        >
+                          CMYK
+                        </text>
+                        <text
+                          x="72"
+                          y="85"
+                          fill="#FFFFFF"
+                          fontSize="14"
+                          fontWeight="700"
+                          fontFamily="var(--font-mono), monospace"
+                          letterSpacing="0.08em"
+                        >
+                          ISO 12647
+                        </text>
+                        <text
+                          x="442"
+                          y="322"
+                          fill="#FFFFFF"
+                          fontSize="14"
+                          fontWeight="700"
+                          fontFamily="var(--font-mono), monospace"
+                          letterSpacing="0.06em"
+                        >
+                          RUC 20550009057
+                        </text>
+                        <g transform="translate(540,86)" stroke={CMYK.K} strokeWidth="1.5" fill="none">
+                          <circle cx="0" cy="0" r="18" />
+                          <line x1="-26" y1="0" x2="26" y2="0" />
+                          <line x1="0" y1="-26" x2="0" y2="26" />
+                          <circle cx="0" cy="0" r="4" fill={CMYK.K} />
+                        </g>
+                        <text
+                          x="472"
+                          y="268"
+                          fill={CMYK.K}
+                          fontSize="12"
+                          fontWeight="700"
+                          fontFamily="var(--font-mono), monospace"
+                        >
+                          IP · BREÑA
+                        </text>
+                      </motion.svg>
+                    </div>
+                  </div>
+
+                  {/* Telemetry Bar */}
+                  <div className="grid grid-cols-2 divide-y divide-[#D0D7E2] border-t-2 border-[#0B1220] bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+                    <div className="p-3.5">
+                      <p className="font-mono text-[10px] font-semibold uppercase text-[#3E4C63]">
+                        Planchas
+                      </p>
+                      <p className="mt-0.5 font-space text-[16px] font-bold tabular-nums text-[#0B1220]">
+                        {activePlateCount} / 4 activas
+                      </p>
+                    </div>
+                    <div className="p-3.5">
+                      <p className="font-mono text-[10px] font-semibold uppercase text-[#3E4C63]">
+                        Dot gain
+                      </p>
+                      <p className="mt-0.5 font-space text-[16px] font-bold tabular-nums text-[#0B1220]">
+                        {selectedPaper.dotGain}
+                      </p>
+                    </div>
+                    <div className="p-3.5">
+                      <p className="font-mono text-[10px] font-semibold uppercase text-[#3E4C63]">
+                        Cobertura TAC
+                      </p>
+                      <p className="mt-0.5 font-space text-[16px] font-bold tabular-nums text-[#0B1220]">
+                        {totalTac}% máx.
+                      </p>
+                    </div>
+                    <div className="p-3.5">
+                      <p className="font-mono text-[10px] font-semibold uppercase text-[#3E4C63]">
+                        Desviación
+                      </p>
+                      <p
+                        className={`mt-0.5 font-space text-[16px] font-bold tabular-nums ${
+                          isIsoAligned ? "text-[#0B1220]" : "text-[#E6007E]"
+                        }`}
+                      >
+                        ±{mmError} mm
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Right Interactive Control Deck */}
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.48, delay: 0.08, ease: EASE_PRESS }}
+                className="flex min-w-0 flex-col gap-5 lg:col-span-5"
+              >
+                {/* Plate Toggles */}
+                <div className="border-2 border-[#0B1220] bg-white p-5 shadow-[5px_5px_0px_#00A8E8]">
+                  <p className="mb-3 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#0B1220]">
+                    1. Planchas de tinta (CMYK)
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {PLATES.map((plate) => {
+                      const enabled = activePlates[plate.key];
+                      const isYellow = plate.key === "Y";
+                      return (
+                        <button
+                          key={plate.key}
+                          type="button"
+                          onClick={() => togglePlate(plate.key)}
+                          aria-pressed={enabled}
+                          className={`flex min-h-[54px] flex-col items-start justify-center border-2 p-2.5 text-left transition-all ${
+                            enabled
+                              ? "border-[#0B1220] bg-[#0B1220] text-white"
+                              : "border-[#D0D7E2] bg-[#F4F5F7] text-[#3E4C63] opacity-75 hover:border-[#0B1220]"
+                          }`}
+                        >
+                          <div className="flex w-full items-center justify-between gap-2">
+                            <span className="flex items-center gap-2 font-space text-[13px] font-bold">
+                              <span
+                                className="h-3.5 w-3.5 border"
+                                style={{
+                                  backgroundColor: enabled ? plate.color : "transparent",
+                                  borderColor: enabled
+                                    ? isYellow || plate.key === "K"
+                                      ? "#FFFFFF"
+                                      : "rgba(255,255,255,0.4)"
+                                    : "#0B1220",
+                                }}
+                              />
+                              {plate.label}
+                            </span>
+                            <span className="font-mono text-[10px]">
+                              {enabled ? "ON" : "OFF"}
+                            </span>
+                          </div>
+                          <span
+                            className={`mt-1 font-mono text-[10px] ${
+                              enabled ? "text-[#C8D3E3]" : "text-[#3E4C63]"
+                            }`}
+                          >
+                            Trama {plate.angle} · {plate.coverage}%
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Registration Alignment Slider */}
+                <div className="border-2 border-[#0B1220] bg-white p-5 shadow-[5px_5px_0px_#E6007E]">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="cmyk-reg-slider"
+                      className="font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#0B1220]"
+                    >
+                      2. Registro de prensa
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setRegistration(18)}
+                        className="border border-[#0B1220] bg-[#F4F5F7] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#0B1220] transition-colors hover:bg-[#E6007E] hover:text-white"
+                      >
+                        Simular desajuste
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRegistration(100)}
+                        className="inline-flex items-center gap-1 border border-[#0B1220] bg-[#FFD500] px-2.5 py-1 font-mono text-[10px] font-bold uppercase text-[#0B1220] transition-colors hover:bg-[#00A8E8]"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        ISO
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    id="cmyk-reg-slider"
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={registration}
+                    onChange={(e) => setRegistration(Number(e.target.value))}
+                    className="h-2.5 w-full cursor-pointer appearance-none border border-[#0B1220] bg-[#F4F5F7] accent-[#00A8E8]"
+                  />
+                  <div className="mt-2 flex items-center justify-between font-mono text-[11px] font-semibold text-[#3E4C63]">
+                    <span className="text-[#E6007E]">Desajuste</span>
+                    <span className="tabular-nums text-[#0B1220]">{registration}%</span>
+                    <span className="text-[#0B1220]">Calibración ISO</span>
+                  </div>
+                </div>
+
+                {/* Paper Finish Selector */}
+                <div className="border-2 border-[#0B1220] bg-white p-5">
+                  <p className="mb-3 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#0B1220]">
+                    3. Sustrato / acabado de papel
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {PAPER_FINISHES.map((paper) => {
+                      const active = paper.id === paperId;
+                      return (
+                        <button
+                          key={paper.id}
+                          type="button"
+                          onClick={() => setPaperId(paper.id)}
+                          aria-pressed={active}
+                          className={`flex min-h-[46px] items-center gap-2.5 border-2 px-3 py-2 text-left transition-colors ${
+                            active
+                              ? "border-[#0B1220] bg-[#FFD500] text-[#0B1220]"
+                              : "border-[#D0D7E2] bg-[#F4F5F7] text-[#0B1220] hover:border-[#0B1220]"
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-5 w-5 shrink-0 border border-[#0B1220]"
+                            style={{ backgroundColor: paper.bgHex }}
+                          />
+                          <span className="min-w-0 leading-tight">
+                            <span className="block truncate font-space text-[12.5px] font-bold">
+                              {paper.name}
+                            </span>
+                            <span className="block font-mono text-[10px] opacity-80">
+                              {paper.weight}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-3 border-t border-[#D0D7E2] pt-3 font-mono text-[11px] leading-[1.5] text-[#3E4C63]">
+                    <p>
+                      <strong className="text-[#0B1220]">Densidad:</strong>{" "}
+                      {selectedPaper.density}
+                    </p>
+                    <p>
+                      <strong className="text-[#0B1220]">Absorción:</strong>{" "}
+                      {selectedPaper.absorption} · {selectedPaper.bestFor}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Pre-press PDF Proof Checklist */}
+                <div className="border-2 border-[#0B1220] bg-[#0B1220] p-5 text-[#F4F5F7]">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <p className="font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#FFD500]">
+                      Checklist PDF Proof
+                    </p>
+                    <span className="font-mono text-[11px] font-bold tabular-nums text-[#00A8E8]">
+                      {checkedCount}/{PREPRESS_CHECKS.length} OK
+                    </span>
+                  </div>
+                  <div className="mb-3 h-2 w-full bg-white/15">
+                    <motion.div
+                      className="h-full bg-[#00A8E8]"
+                      animate={{
+                        width: `${(checkedCount / PREPRESS_CHECKS.length) * 100}%`,
+                      }}
+                      transition={{ duration: 0.25 }}
+                    />
+                  </div>
+                  <ul className="space-y-2">
+                    {PREPRESS_CHECKS.map((item) => {
+                      const done = !!checkedItems[item.id];
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCheckedItems((prev) => ({
+                                ...prev,
+                                [item.id]: !prev[item.id],
+                              }))
+                            }
+                            aria-pressed={done}
+                            className="flex w-full items-center justify-between gap-3 border border-white/15 bg-[#121D33] px-3 py-2 text-left transition-colors hover:border-[#00A8E8]"
+                          >
+                            <span className="flex items-center gap-2.5 text-[13px] font-medium text-white">
+                              <span
+                                className={`flex h-4 w-4 shrink-0 items-center justify-center border ${
+                                  done
+                                    ? "border-[#FFD500] bg-[#FFD500] text-[#0B1220]"
+                                    : "border-white/40 bg-transparent"
+                                }`}
+                              >
+                                {done && <Check className="h-3 w-3 stroke-[3]" />}
+                              </span>
+                              {item.label}
+                            </span>
+                            <span className="hidden shrink-0 font-mono text-[10px] text-[#9FB0C7] sm:inline">
+                              {item.spec}
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              </motion.div>
             </div>
           </div>
         </section>
 
-        {/* 3. Technical 6-Line Service Catalog */}
-        <section id="lineas" className="border-b border-[#141414]">
-          <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-8 sm:py-20">
+        {/* 4. 6 Production Lines Matrix */}
+        <section
+          id="lineas"
+          ref={linesSectionRef}
+          className="scroll-mt-16 border-b-2 border-[#0B1220] bg-white py-16 sm:py-20 lg:py-24"
+        >
+          {/* Scroll-linked decorative press ruler */}
+          <div className="mb-10 overflow-hidden border-y border-[#D0D7E2] bg-[#F4F5F7] py-2">
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.4, ease: EASE_SWISS }}
-              className="mb-10 grid grid-cols-1 items-end gap-6 border-b border-[#141414] pb-6 lg:grid-cols-12"
+              style={{ x: rulerShiftX }}
+              className="mx-auto flex w-max items-center gap-8 px-6 font-mono text-[10px] font-bold tracking-[0.14em] uppercase text-[#3E4C63]"
             >
-              <div className="lg:col-span-7">
-                <p className="font-mono text-[11px] font-medium tracking-[0.14em] uppercase text-[#D65028]">
-                  01 / Catálogo técnico
-                </p>
-                <h2 className="mt-2 font-space text-[clamp(1.75rem,3vw,2.65rem)] font-bold leading-[1.04] tracking-[-0.03em] text-[#141414]">
-                  Seis líneas integradas en una sola planta
+              {[
+                "L-01 OFFSET",
+                "L-02 EMPAQUES",
+                "L-03 FLEXO / ROLLO",
+                "L-04 LÁSER / GRAN FORMATO",
+                "L-05 MERCHANDISING B2B",
+                "L-06 DIGITAL EXPRÉS",
+                "ISO 12647-2",
+                "PLANTA BREÑA",
+              ].map((tick) => (
+                <span key={tick} className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+                  <span className="h-2.5 w-px bg-[#0B1220]" />
+                  <span>{tick}</span>
+                </span>
+              ))}
+            </motion.div>
+          </div>
+
+          <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.45, ease: EASE_PRESS }}
+              className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end"
+            >
+              <div>
+                <div className="mb-3 inline-flex items-center gap-2 border-2 border-[#0B1220] bg-[#FFD500] px-3 py-1 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#0B1220] shadow-[3px_3px_0px_#0B1220]">
+                  <span>02 / LÍNEAS DE PRODUCCIÓN</span>
+                </div>
+                <h2 className="font-archivo text-[clamp(1.85rem,3.6vw,3.1rem)] leading-[1.02] tracking-[-0.02em] text-[#0B1220]">
+                  Seis divisiones industriales bajo un mismo techo.
                 </h2>
               </div>
-              <p className="text-[15px] leading-[1.55] text-[#4D5A66] lg:col-span-5">
-                Selecciona cualquier especialidad para cargar automáticamente su
-                sustrato base, tiraje sugerido y rango referencial dentro del
-                cotizador B2B.
+              <p className="max-w-[42ch] text-[15px] leading-[1.6] text-[#3E4C63]">
+                Selecciona una línea para precargar sus parámetros reales en el configurador B2B y
+                obtener tu rango estimado al instante.
               </p>
             </motion.div>
 
-            {/* Hairline border-px grid */}
-            <div className="grid grid-cols-1 gap-px border border-[#141414] bg-[#141414] md:grid-cols-2 lg:grid-cols-3">
-              {SERVICES.map((service, idx) => {
-                const Icon = service.icon;
-                const isSelected = service.id === selectedServiceId;
-
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {PRODUCTION_LINES.map((line, index) => {
+                const Icon = line.icon;
+                const isSelected = serviceId === line.id;
                 return (
                   <motion.article
-                    key={service.id}
-                    initial={{ opacity: 0, y: 10 }}
+                    key={line.id}
+                    id={line.id === "empaques" ? "empaques" : undefined}
+                    initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, amount: 0.15 }}
                     transition={{
-                      duration: 0.35,
-                      delay: idx * 0.04,
-                      ease: EASE_SWISS,
+                      duration: 0.42,
+                      delay: (index % 3) * 0.06,
+                      ease: EASE_PRESS,
                     }}
-                    className={`group relative flex min-w-0 flex-col justify-between p-6 transition-colors sm:p-7 ${
+                    className={`scroll-mt-24 flex h-full flex-col border-2 border-[#0B1220] bg-white transition-transform hover:-translate-y-1 ${
                       isSelected
-                        ? "bg-[#FAF9F5]"
-                        : "bg-[#F2F1EC] hover:bg-[#FAF9F5]"
+                        ? "shadow-[7px_7px_0px_#FFD500]"
+                        : "shadow-[5px_5px_0px_#0B1220]"
                     }`}
                   >
-                    {isSelected && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 top-0 h-[3px] bg-[#D65028]"
-                      />
-                    )}
-
-                    <div>
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex items-center gap-2.5">
-                          <span className="font-mono text-[11px] font-semibold tracking-[0.12em] text-[#141414]">
-                            {service.code}
-                          </span>
-                          <span className="h-3 w-px bg-[#141414]/25" />
-                          <span className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                            {service.categoryTag}
-                          </span>
-                        </div>
-                        <span
-                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center border transition-colors ${
-                            isSelected
-                              ? "border-[#D65028] bg-[#D65028] text-[#F2F1EC]"
-                              : "border-[#141414]/25 text-[#141414] group-hover:border-[#141414]"
-                          }`}
-                        >
-                          <Icon className="h-4 w-4" strokeWidth={1.75} />
-                        </span>
-                      </div>
-
-                      <h3 className="mt-5 font-space text-[20px] font-bold leading-[1.15] tracking-[-0.02em] text-[#141414]">
-                        {service.name}
-                      </h3>
-
-                      <p className="mt-3 text-[14px] leading-[1.58] text-[#4D5A66]">
-                        {service.description}
-                      </p>
+                    {/* Bold DONÜTS/Swiss solid color header strip */}
+                    <div
+                      className="flex items-center justify-between gap-2 border-b-2 border-[#0B1220] px-4 py-3"
+                      style={{
+                        backgroundColor: line.headerBg,
+                        color: line.headerText,
+                      }}
+                    >
+                      <span className="font-mono text-[12px] font-bold tracking-[0.12em] uppercase">
+                        {line.code} · {line.shortName}
+                      </span>
+                      <Icon className="h-5 w-5 shrink-0" />
                     </div>
 
-                    <div className="mt-6">
-                      <dl className="divide-y divide-[#141414]/15 border-t border-b border-[#141414]/20">
-                        <div className="flex items-baseline justify-between gap-3 py-2.5">
-                          <dt className="shrink-0 font-mono text-[10px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                            Tiraje ref.
+                    <div className="flex flex-1 flex-col p-5 sm:p-6">
+                      {line.badge && (
+                        <span className="mb-3 inline-flex w-fit border border-[#0B1220] bg-[#FFD500] px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-[0.1em] uppercase text-[#0B1220]">
+                          {line.badge}
+                        </span>
+                      )}
+
+                      <h3 className="font-archivo text-[21px] leading-[1.1] tracking-[-0.015em] text-[#0B1220]">
+                        {line.title}
+                      </h3>
+
+                      <p className="mt-3 flex-1 text-[14.5px] leading-[1.6] text-[#3E4C63]">
+                        {line.description}
+                      </p>
+
+                      {/* Technical Metadata */}
+                      <dl className="mt-5 grid grid-cols-2 gap-px border border-[#D0D7E2] bg-[#D0D7E2]">
+                        <div className="bg-[#F4F5F7] p-2.5">
+                          <dt className="font-mono text-[10px] font-semibold uppercase text-[#3E4C63]">
+                            Tiraje mín.
                           </dt>
-                          <dd className="text-right font-mono text-[11px] font-medium tabular-nums text-[#141414]">
-                            {service.minRunLabel}
+                          <dd className="mt-0.5 font-space text-[13px] font-bold text-[#0B1220]">
+                            {line.minRunLabel}
                           </dd>
                         </div>
-                        <div className="py-2.5">
-                          <dt className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                            Sustrato ideal
+                        <div className="bg-[#F4F5F7] p-2.5">
+                          <dt className="font-mono text-[10px] font-semibold uppercase text-[#3E4C63]">
+                            Plazo típico
                           </dt>
-                          <dd className="mt-0.5 text-[12px] font-medium leading-[1.4] text-[#141414]">
-                            {service.substrate}
+                          <dd className="mt-0.5 font-space text-[13px] font-bold text-[#0B1220]">
+                            {line.leadTimeLabel}
                           </dd>
                         </div>
                       </dl>
 
+                      <p className="mt-3 font-mono text-[11px] text-[#3E4C63]">
+                        {line.substrates}
+                      </p>
+
                       <button
                         type="button"
-                        onClick={() => handleSelectLineAndScroll(service.id)}
-                        className={`mt-4 flex min-h-[44px] w-full items-center justify-between border px-4 font-mono text-[11px] font-semibold tracking-[0.1em] uppercase transition-colors ${
-                          isSelected
-                            ? "border-[#141414] bg-[#141414] text-[#F2F1EC] hover:border-[#D65028] hover:bg-[#D65028]"
-                            : "border-[#141414] bg-transparent text-[#141414] hover:bg-[#D65028] hover:border-[#D65028] hover:text-[#F2F1EC]"
-                        }`}
+                        onClick={() => handleSelectLine(line.id, true)}
+                        className="mt-5 flex min-h-[46px] w-full items-center justify-between border-2 border-[#0B1220] bg-[#0B1220] px-4 font-space text-[13.5px] font-bold text-white transition-colors hover:bg-[#FFD500] hover:text-[#0B1220]"
                       >
-                        <span>
-                          {isSelected
-                            ? "Cargada · Ir al cotizador"
-                            : "Cotizar esta línea"}
-                        </span>
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                        <span>Cotizar esta línea</span>
+                        <ArrowRight className="h-4 w-4" />
                       </button>
                     </div>
                   </motion.article>
@@ -1048,645 +2047,827 @@ export function ImprentaPeruanaProposal() {
           </div>
         </section>
 
-        {/* 4. Interactive B2B Print Run Estimator */}
+        {/* 5. Interactive B2B Print Quote Configurator */}
         <section
           id="cotizador"
-          className="scroll-mt-14 border-b border-[#141414] bg-[#EAE8E1]/55"
+          className="scroll-mt-16 border-b-2 border-[#0B1220] bg-[#0B1220] py-16 text-[#F4F5F7] sm:py-20 lg:py-24"
         >
-          <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-8 sm:py-20">
+          <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.4, ease: EASE_SWISS }}
-              className="mb-10 grid grid-cols-1 items-end gap-6 border-b border-[#141414] pb-6 lg:grid-cols-12"
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.45, ease: EASE_PRESS }}
+              className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end"
             >
-              <div className="lg:col-span-7">
-                <p className="font-mono text-[11px] font-medium tracking-[0.14em] uppercase text-[#D65028]">
-                  02 / Cotizador B2B
-                </p>
-                <h2 className="mt-2 font-space text-[clamp(1.75rem,3vw,2.65rem)] font-bold leading-[1.04] tracking-[-0.03em] text-[#141414]">
-                  Configurador técnico de tiraje
+              <div>
+                <div className="mb-3 inline-flex items-center gap-2 border-2 border-[#00A8E8] bg-[#121D33] px-3 py-1 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#00A8E8]">
+                  <span>03 / COTIZADOR B2B</span>
+                </div>
+                <h2 className="font-archivo text-[clamp(1.85rem,3.6vw,3.1rem)] leading-[1.02] tracking-[-0.02em] text-white">
+                  Configura tu tiraje y genera tu hoja de requerimiento.
                 </h2>
               </div>
-              <p className="text-[14px] leading-[1.55] text-[#4D5A66] lg:col-span-5">
-                Obtén una hoja de especificación con plazo y banda referencial
-                en soles (S/). Copia el texto RFQ listo para enviar a{" "}
-                <a
-                  href={`mailto:${CONTACT.email}`}
-                  className="font-medium text-[#141414] underline decoration-[#D65028] underline-offset-4 transition-colors hover:text-[#D65028]"
-                >
-                  {CONTACT.email}
-                </a>
-                .
+              <p className="max-w-[44ch] text-[15px] leading-[1.6] text-[#B8C5D8]">
+                Estimado orientativo en soles (<span className="font-mono text-white">S/</span> sin
+                IGV) sujeto a validación de arte PDF y medidas finales por prensa.
               </p>
             </motion.div>
 
-            <div className="grid grid-cols-1 border border-[#141414] bg-[#F2F1EC] lg:grid-cols-12">
-              {/* Left Controls */}
-              <div className="min-w-0 divide-y divide-[#141414]/20 border-b border-[#141414] lg:col-span-7 lg:border-r lg:border-b-0">
-                {/* Step 01: Line */}
-                <fieldset className="p-5 sm:p-7">
-                  <legend className="mb-4 flex w-full items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-[#141414]">
-                      01 / Línea de producción
-                    </span>
-                    <span className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                      {selectedService.code}
-                    </span>
-                  </legend>
-                  <div className="grid grid-cols-1 gap-px border border-[#141414]/25 bg-[#141414]/25 sm:grid-cols-2 xl:grid-cols-3">
-                    {SERVICES.map((service) => {
-                      const active = service.id === selectedServiceId;
+            <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+              {/* Left Technical Controls */}
+              <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
+                {/* 1. Production line */}
+                <div className="border border-white/20 bg-[#111C30] p-5">
+                  <p className="mb-3 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#00A8E8]">
+                    01 · Línea de producción
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    {PRODUCTION_LINES.map((line) => {
+                      const active = line.id === serviceId;
                       return (
                         <button
-                          key={service.id}
+                          key={line.id}
                           type="button"
-                          onClick={() => setSelectedServiceId(service.id)}
+                          onClick={() => handleSelectLine(line.id, false)}
                           aria-pressed={active}
-                          className={`flex min-h-[58px] flex-col items-start justify-between p-3.5 text-left transition-colors ${
+                          className={`flex min-h-[54px] flex-col items-start justify-center border-2 px-3 py-2 text-left transition-all ${
                             active
-                              ? "bg-[#141414] text-[#F2F1EC]"
-                              : "bg-[#F2F1EC] text-[#141414] hover:bg-[#EAE8E1]"
+                              ? "border-[#FFD500] bg-[#FFD500] text-[#0B1220]"
+                              : "border-white/20 bg-[#0B1220] text-[#F4F5F7] hover:border-[#00A8E8]"
                           }`}
                         >
                           <span
-                            className={`font-mono text-[10px] tracking-[0.12em] uppercase ${
-                              active ? "text-[#D65028]" : "text-[#4D5A66]"
+                            className={`font-mono text-[10px] font-bold ${
+                              active ? "text-[#0B1220]" : "text-[#9FB0C7]"
                             }`}
                           >
-                            {service.code} · {service.categoryTag}
+                            {line.code}
                           </span>
-                          <span className="mt-1 font-space text-[14px] font-semibold leading-[1.2]">
-                            {service.shortName}
+                          <span className="mt-0.5 font-space text-[13px] font-bold leading-tight">
+                            {line.shortName}
                           </span>
                         </button>
                       );
                     })}
                   </div>
-                </fieldset>
+                </div>
 
-                {/* Step 02: Quantity */}
-                <fieldset className="p-5 sm:p-7">
-                  <legend className="mb-4 flex w-full items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-[#141414]">
-                      02 / Volumen del tiraje
+                {/* 2. Quantity Slider */}
+                <div className="border border-white/20 bg-[#111C30] p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="qty-slider"
+                      className="font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#E6007E]"
+                    >
+                      02 · Cantidad ({selectedLine.unitLabel})
+                    </label>
+                    <span className="border border-[#FFD500] bg-[#0B1220] px-3 py-1 font-mono text-[16px] font-bold tabular-nums text-[#FFD500]">
+                      {quantity.toLocaleString("en-US")} {selectedLine.unitLabel}
                     </span>
-                    <span className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                      Unidad: {selectedService.unitLabel}
-                    </span>
-                  </legend>
-                  <div className="grid grid-cols-2 gap-px border border-[#141414]/25 bg-[#141414]/25 sm:grid-cols-4">
-                    {QUANTITY_OPTIONS.map((qty) => {
-                      const active = qty.id === selectedQtyId;
-                      return (
-                        <button
-                          key={qty.id}
-                          type="button"
-                          onClick={() => setSelectedQtyId(qty.id)}
-                          aria-pressed={active}
-                          className={`flex min-h-[68px] flex-col items-start justify-between p-3.5 text-left transition-colors ${
-                            active
-                              ? "bg-[#D65028] text-[#F2F1EC]"
-                              : "bg-[#F2F1EC] text-[#141414] hover:bg-[#EAE8E1]"
-                          }`}
-                        >
-                          <span className="font-mono text-[18px] font-bold leading-none tabular-nums">
-                            {qty.label}
-                          </span>
-                          <span
-                            className={`mt-2 font-mono text-[10px] leading-[1.25] tracking-[0.04em] ${
-                              active ? "text-[#F2F1EC]/90" : "text-[#4D5A66]"
-                            }`}
-                          >
-                            {qty.caption}
-                          </span>
-                        </button>
-                      );
-                    })}
                   </div>
 
-                  <AnimatePresence initial={false}>
-                    {showSmallRunHint && (
-                      <motion.div
-                        key="small-run-hint"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.2, ease: EASE_SWISS }}
-                        className="overflow-hidden"
+                  <input
+                    id="qty-slider"
+                    type="range"
+                    min={100}
+                    max={25000}
+                    step={100}
+                    value={quantity}
+                    onChange={(e) => setQuantity(Number(e.target.value))}
+                    className="h-3 w-full cursor-pointer appearance-none border border-white/30 bg-[#0B1220] accent-[#FFD500]"
+                  />
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {QUANTITY_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setQuantity(preset)}
+                        className={`border px-3 py-1.5 font-mono text-[11px] font-bold tabular-nums transition-colors ${
+                          quantity === preset
+                            ? "border-[#00A8E8] bg-[#00A8E8] text-[#0B1220]"
+                            : "border-white/20 bg-[#0B1220] text-[#D7E0EC] hover:border-white"
+                        }`}
                       >
-                        <div className="mt-4 flex flex-col gap-3 border-l-2 border-[#D65028] bg-[#FAF9F5] p-3.5 sm:flex-row sm:items-center sm:justify-between">
-                          <p className="text-[12.5px] leading-[1.45] text-[#141414]">
-                            En{" "}
-                            <span className="font-semibold">
-                              {selectedService.shortName}
-                            </span>{" "}
-                            la preparación de prensa rinde mejor desde{" "}
-                            <span className="font-mono font-semibold tabular-nums">
-                              1,000 {selectedService.unitLabel}
-                            </span>
-                            . Para 250 unidades suele convenir tiro digital.
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedServiceId("digital")}
-                            className="inline-flex min-h-[36px] shrink-0 items-center justify-center border border-[#141414] px-3 font-mono text-[10px] font-semibold tracking-[0.1em] uppercase text-[#141414] transition-colors hover:bg-[#141414] hover:text-[#F2F1EC]"
-                          >
-                            Pasar a Digital
-                          </button>
-                        </div>
-                      </motion.div>
-                    )}
-                    {showOffsetUpgradeHint && (
-                      <motion.div
-                        key="offset-hint"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.2, ease: EASE_SWISS }}
-                        className="overflow-hidden"
-                      >
-                        <div className="mt-4 flex flex-col gap-3 border-l-2 border-[#4D5A66] bg-[#FAF9F5] p-3.5 sm:flex-row sm:items-center sm:justify-between">
-                          <p className="text-[12.5px] leading-[1.45] text-[#141414]">
-                            Para lotes de{" "}
-                            <span className="font-mono font-semibold tabular-nums">
-                              {selectedQty.label} und.
-                            </span>{" "}
-                            solemos reducir el costo por unidad migrando a{" "}
-                            <span className="font-semibold">
-                              Offset industrial
-                            </span>
-                            .
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedServiceId("offset")}
-                            className="inline-flex min-h-[36px] shrink-0 items-center justify-center border border-[#141414] px-3 font-mono text-[10px] font-semibold tracking-[0.1em] uppercase text-[#141414] transition-colors hover:bg-[#141414] hover:text-[#F2F1EC]"
-                          >
-                            Ver en Offset
-                          </button>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </fieldset>
+                        {preset.toLocaleString("en-US")}
+                      </button>
+                    ))}
+                  </div>
 
-                {/* Step 03: Finish */}
-                <fieldset className="p-5 sm:p-7">
-                  <legend className="mb-4 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-[#141414]">
-                    03 / Acabado y terminación
-                  </legend>
-                  <div className="grid grid-cols-1 gap-px border border-[#141414]/25 bg-[#141414]/25 sm:grid-cols-3">
-                    {FINISH_OPTIONS.map((finish) => {
-                      const active = finish.id === selectedFinishId;
+                  {showSmallRunWarning && (
+                    <p className="mt-3 border-l-2 border-[#FFD500] bg-[#0B1220] px-3 py-2 text-[12.5px] text-[#FFD500]">
+                      Para lotes debajo de {selectedLine.recommendedMin.toLocaleString("en-US")}{" "}
+                      {selectedLine.unitLabel}, te sugerimos evaluar{" "}
+                      <button
+                        type="button"
+                        onClick={() => handleSelectLine("digital", false)}
+                        className="underline underline-offset-2"
+                      >
+                        Digital exprés
+                      </button>{" "}
+                      para optimizar costo de arranque.
+                    </p>
+                  )}
+                  {showOffsetTip && (
+                    <p className="mt-3 border-l-2 border-[#00A8E8] bg-[#0B1220] px-3 py-2 text-[12.5px] text-[#8DD8F8]">
+                      A partir de 2,500 unidades,{" "}
+                      <button
+                        type="button"
+                        onClick={() => handleSelectLine("offset", false)}
+                        className="underline underline-offset-2"
+                      >
+                        Offset industrial
+                      </button>{" "}
+                      suele reducir el costo unitario significativamente.
+                    </p>
+                  )}
+                </div>
+
+                {/* 3. Paper Stock */}
+                <div className="border border-white/20 bg-[#111C30] p-5">
+                  <p className="mb-3 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#FFD500]">
+                    03 · Sustrato / papel
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    {STOCK_OPTIONS.map((stock) => {
+                      const active = stock.id === stockId;
                       return (
                         <button
-                          key={finish.id}
+                          key={stock.id}
                           type="button"
-                          onClick={() => setSelectedFinishId(finish.id)}
+                          onClick={() => setStockId(stock.id)}
                           aria-pressed={active}
-                          className={`flex min-h-[78px] flex-col items-start justify-between p-3.5 text-left transition-colors ${
+                          className={`min-h-[50px] border-2 px-3 py-2 text-left transition-colors ${
                             active
-                              ? "bg-[#141414] text-[#F2F1EC]"
-                              : "bg-[#F2F1EC] text-[#141414] hover:bg-[#EAE8E1]"
+                              ? "border-[#00A8E8] bg-[#00A8E8] text-[#0B1220]"
+                              : "border-white/20 bg-[#0B1220] text-[#F4F5F7] hover:border-white/60"
                           }`}
                         >
-                          <span className="flex w-full items-center justify-between gap-2">
-                            <span className="font-space text-[14px] font-semibold leading-tight">
-                              {finish.label}
-                            </span>
-                            <span
-                              className={`font-mono text-[10px] tracking-[0.1em] ${
-                                active ? "text-[#D65028]" : "text-[#4D5A66]"
-                              }`}
-                            >
-                              {finish.shortCode}
-                            </span>
+                          <span className="block font-space text-[13px] font-bold leading-tight">
+                            {stock.label}
                           </span>
                           <span
-                            className={`mt-2 text-[12px] leading-[1.35] ${
-                              active ? "text-[#F2F1EC]/75" : "text-[#4D5A66]"
+                            className={`mt-0.5 block font-mono text-[10px] ${
+                              active ? "text-[#0B1220]/85" : "text-[#9FB0C7]"
                             }`}
                           >
-                            {finish.summary}
+                            {stock.detail}
                           </span>
                         </button>
                       );
                     })}
                   </div>
-                </fieldset>
+                </div>
 
-                {/* Step 04: Urgency + Optional Specs Note */}
-                <div className="grid grid-cols-1 gap-6 p-5 sm:grid-cols-2 sm:p-7">
-                  <fieldset>
-                    <legend className="mb-3 font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-[#141414]">
-                      04 / Prioridad de entrega
-                    </legend>
-                    <div className="grid grid-cols-2 gap-px border border-[#141414]/25 bg-[#141414]/25">
-                      {URGENCY_OPTIONS.map((urgency) => {
-                        const active = urgency.id === selectedUrgencyId;
+                {/* 4. Finishing */}
+                <div className="border border-white/20 bg-[#111C30] p-5">
+                  <p className="mb-3 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#00A8E8]">
+                    04 · Acabado especial
+                  </p>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {FINISHING_OPTIONS.map((fin) => {
+                      const active = fin.id === finishingId;
+                      return (
+                        <button
+                          key={fin.id}
+                          type="button"
+                          onClick={() => setFinishingId(fin.id)}
+                          aria-pressed={active}
+                          className={`min-h-[50px] border-2 px-3 py-2 text-left transition-colors ${
+                            active
+                              ? "border-[#E6007E] bg-[#E6007E] text-white"
+                              : "border-white/20 bg-[#0B1220] text-[#F4F5F7] hover:border-white/60"
+                          }`}
+                        >
+                          <span className="block font-space text-[13px] font-bold leading-tight">
+                            {fin.label}
+                          </span>
+                          <span
+                            className={`mt-0.5 block font-mono text-[10px] ${
+                              active ? "text-white/90" : "text-[#9FB0C7]"
+                            }`}
+                          >
+                            {fin.summary}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 5. Color Proof & Delivery Zone */}
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div className="border border-white/20 bg-[#111C30] p-5">
+                    <p className="mb-3 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#E6007E]">
+                      05 · Prueba de color
+                    </p>
+                    <div className="grid grid-cols-1 gap-2">
+                      {[
+                        {
+                          id: "pdf" as ProofId,
+                          title: "PDF digital",
+                          sub: "Incluido · validación rápida",
+                        },
+                        {
+                          id: "impresa" as ProofId,
+                          title: "Prueba de color impresa",
+                          sub: "Control físico previo a prensa",
+                        },
+                      ].map((opt) => {
+                        const active = proofId === opt.id;
                         return (
                           <button
-                            key={urgency.id}
+                            key={opt.id}
                             type="button"
-                            onClick={() => setSelectedUrgencyId(urgency.id)}
+                            onClick={() => setProofId(opt.id)}
                             aria-pressed={active}
-                            className={`min-h-[48px] px-3 py-2.5 text-left transition-colors ${
+                            className={`min-h-[48px] border-2 px-3.5 py-2 text-left transition-colors ${
                               active
-                                ? "bg-[#141414] text-[#F2F1EC]"
-                                : "bg-[#F2F1EC] text-[#141414] hover:bg-[#EAE8E1]"
+                                ? "border-[#FFD500] bg-[#FFD500] text-[#0B1220]"
+                                : "border-white/20 bg-[#0B1220] text-[#F4F5F7] hover:border-white/60"
                             }`}
                           >
-                            <span className="block font-mono text-[11px] font-semibold tracking-[0.08em] uppercase">
-                              {urgency.label}
+                            <span className="block font-space text-[13px] font-bold">
+                              {opt.title}
+                            </span>
+                            <span
+                              className={`block font-mono text-[10px] ${
+                                active ? "text-[#0B1220]/80" : "text-[#9FB0C7]"
+                              }`}
+                            >
+                              {opt.sub}
                             </span>
                           </button>
                         );
                       })}
                     </div>
-                    <p className="mt-2 text-[12px] leading-[1.4] text-[#4D5A66]">
-                      {selectedUrgency.summary}.
-                    </p>
-                  </fieldset>
+                  </div>
 
+                  <div className="border border-white/20 bg-[#111C30] p-5">
+                    <p className="mb-3 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#FFD500]">
+                      06 · Zona de entrega
+                    </p>
+                    <div className="grid grid-cols-1 gap-2">
+                      {[
+                        {
+                          id: "lima" as ZoneId,
+                          title: "Lima Metropolitana",
+                          sub: "Flota propia · sin embalaje extra",
+                        },
+                        {
+                          id: "provincias" as ZoneId,
+                          title: "Provincias",
+                          sub: "Cajas reforzadas + envío agencia",
+                        },
+                      ].map((opt) => {
+                        const active = zoneId === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setZoneId(opt.id)}
+                            aria-pressed={active}
+                            className={`min-h-[48px] border-2 px-3.5 py-2 text-left transition-colors ${
+                              active
+                                ? "border-[#00A8E8] bg-[#00A8E8] text-[#0B1220]"
+                                : "border-white/20 bg-[#0B1220] text-[#F4F5F7] hover:border-white/60"
+                            }`}
+                          >
+                            <span className="block font-space text-[13px] font-bold">
+                              {opt.title}
+                            </span>
+                            <span
+                              className={`block font-mono text-[10px] ${
+                                active ? "text-[#0B1220]/80" : "text-[#9FB0C7]"
+                              }`}
+                            >
+                              {opt.sub}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Optional buyer details */}
+                <div className="grid grid-cols-1 gap-4 border border-white/20 bg-[#111C30] p-5 sm:grid-cols-2">
                   <div>
                     <label
-                      htmlFor="imprenta-nota-rfq"
-                      className="mb-3 block font-mono text-[11px] font-semibold tracking-[0.12em] uppercase text-[#141414]"
+                      htmlFor="buyer-ruc"
+                      className="mb-1.5 block font-mono text-[10.5px] font-bold uppercase text-[#C8D3E3]"
                     >
-                      Nota técnica (opcional)
+                      Tu RUC / Razón social (opcional)
                     </label>
                     <input
-                      id="imprenta-nota-rfq"
+                      id="buyer-ruc"
                       type="text"
-                      value={projectNote}
-                      onChange={(e) => setProjectNote(e.target.value)}
-                      placeholder="Ej. Caja 18×12×8 cm, 4x0 tintas"
-                      maxLength={140}
-                      className="min-h-[48px] w-full rounded-none border border-[#141414]/30 bg-[#FAF9F5] px-3.5 text-[13px] text-[#141414] placeholder:text-[#4D5A66]/65 focus:border-[#D65028] focus:outline-none"
+                      value={clientRuc}
+                      onChange={(e) => setClientRuc(e.target.value)}
+                      placeholder="Ej. 20XXXXXXXXX · Empresa S.A.C."
+                      className="h-11 w-full border border-white/25 bg-[#0B1220] px-3 font-mono text-[12.5px] text-white placeholder:text-[#7E90AA] focus:border-[#FFD500] focus:outline-none"
                     />
-                    <p className="mt-2 text-[12px] leading-[1.4] text-[#4D5A66]">
-                      Se incluye en el correo RFQ listo para copiar.
-                    </p>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="buyer-note"
+                      className="mb-1.5 block font-mono text-[10.5px] font-bold uppercase text-[#C8D3E3]"
+                    >
+                      Medidas o notas de arte (opcional)
+                    </label>
+                    <input
+                      id="buyer-note"
+                      type="text"
+                      value={clientNote}
+                      onChange={(e) => setClientNote(e.target.value)}
+                      placeholder="Ej. A4, 16 págs., Pantone 286C"
+                      className="h-11 w-full border border-white/25 bg-[#0B1220] px-3 font-dm-sans text-[13px] text-white placeholder:text-[#7E90AA] focus:border-[#FFD500] focus:outline-none"
+                    />
                   </div>
                 </div>
               </div>
 
-              {/* Right Printed Specification Sheet */}
-              <div className="flex min-w-0 flex-col justify-between bg-[#FAF9F5] lg:col-span-5">
-                <div>
-                  {/* Ticket Header */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#141414] bg-[#141414] px-5 py-4 text-[#F2F1EC] sm:px-7">
-                    <div className="flex items-center gap-2.5">
-                      <FileCheck2 className="h-4 w-4 text-[#D65028]" />
-                      <span className="font-mono text-[11px] font-semibold tracking-[0.14em] uppercase">
-                        Hoja de especificación
+              {/* Right Sticky Requisition Sheet */}
+              <div className="min-w-0 lg:sticky lg:top-24 lg:col-span-5">
+                <div className="border-2 border-[#0B1220] bg-[#F4F5F7] text-[#0B1220] shadow-[7px_7px_0px_#FFD500]">
+                  <CmykStrip heightClass="h-2" />
+
+                  <div className="p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0B1220] pb-3">
+                      <span className="font-mono text-[11px] font-bold tracking-[0.1em] uppercase">
+                        Requerimiento técnico
+                      </span>
+                      <span className="bg-[#0B1220] px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums text-[#FFD500]">
+                        {quote.reqCode}
                       </span>
                     </div>
-                    <CmykDots compact darkSurface />
-                  </div>
 
-                  {/* Spec Code Row */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#141414]/20 bg-[#EAE8E1]/50 px-5 py-3 sm:px-7">
-                    <div>
-                      <p className="font-mono text-[9.5px] tracking-[0.14em] uppercase text-[#4D5A66]">
-                        Código de ficha
+                    {/* Estimate Range */}
+                    <div className="mt-5 border-2 border-[#0B1220] bg-white p-4">
+                      <p className="font-mono text-[10.5px] font-bold tracking-[0.1em] uppercase text-[#3E4C63]">
+                        Rango estimado (sin IGV)
                       </p>
-                      <p className="font-mono text-[13px] font-bold tracking-[0.06em] tabular-nums text-[#141414]">
-                        {estimate.specCode}
+                      <p className="mt-1 font-archivo text-[clamp(1.65rem,3vw,2.2rem)] leading-tight tabular-nums text-[#0B1220]">
+                        {formatSoles(quote.minTotal)} – {formatSoles(quote.maxTotal)}
                       </p>
-                    </div>
-                    <span className="border border-[#D65028] px-2 py-0.5 font-mono text-[9.5px] font-semibold tracking-[0.12em] uppercase text-[#D65028]">
-                      Orientativo
-                    </span>
-                  </div>
-
-                  {/* Ledger Rows */}
-                  <dl className="divide-y divide-[#141414]/15 px-5 sm:px-7">
-                    <div className="flex items-baseline justify-between gap-4 py-3.5">
-                      <dt className="shrink-0 font-mono text-[10.5px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                        Línea
-                      </dt>
-                      <dd className="text-right font-space text-[14px] font-bold text-[#141414]">
-                        {selectedService.name}
-                      </dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-4 py-3.5">
-                      <dt className="shrink-0 font-mono text-[10.5px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                        Tiraje
-                      </dt>
-                      <dd className="text-right font-mono text-[13px] font-semibold tabular-nums text-[#141414]">
-                        {selectedQty.label} {selectedService.unitLabel}
-                      </dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-4 py-3.5">
-                      <dt className="shrink-0 font-mono text-[10.5px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                        Acabado
-                      </dt>
-                      <dd className="text-right text-[13px] font-semibold text-[#141414]">
-                        {selectedFinish.label}
-                      </dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-4 py-3.5">
-                      <dt className="shrink-0 font-mono text-[10.5px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                        Plazo ref.
-                      </dt>
-                      <dd className="text-right font-mono text-[13px] font-semibold tabular-nums text-[#141414]">
-                        {estimate.turnaroundLabel}
-                      </dd>
-                    </div>
-                    <div className="py-3.5">
-                      <dt className="font-mono text-[10.5px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                        Sustrato recomendado
-                      </dt>
-                      <dd className="mt-1 text-[13px] font-medium leading-[1.45] text-[#141414]">
-                        {estimate.substrate}
-                      </dd>
-                    </div>
-                    <div className="py-3.5">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-[10px] tracking-[0.1em] uppercase text-[#4D5A66]">
-                          Escala industrial
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#D0D7E2] pt-2.5 font-mono text-[11.5px] text-[#3E4C63]">
+                        <span className="tabular-nums">
+                          {formatSolesUnit(quote.minUnit)} – {formatSolesUnit(quote.maxUnit)} /{" "}
+                          {selectedLine.unitSingular}
                         </span>
-                        <span className="font-mono text-[10px] tracking-[0.08em] uppercase text-[#141414]">
-                          {selectedUrgency.label}
-                        </span>
-                      </div>
-                      <div
-                        className="mt-2 grid grid-cols-5 gap-1"
-                        aria-hidden="true"
-                      >
-                        {[1, 2, 3, 4, 5].map((bar) => (
-                          <span
-                            key={bar}
-                            className={`h-1.5 transition-colors ${
-                              bar <= estimate.readinessScore
-                                ? "bg-[#141414]"
-                                : "bg-[#141414]/15"
-                            }`}
-                          />
-                        ))}
+                        <span className="font-bold text-[#0B1220]">{quote.daysLabel}</span>
                       </div>
                     </div>
-                  </dl>
 
-                  {/* Pricing Band */}
-                  <div className="mx-5 mt-2 border border-[#141414] bg-[#F2F1EC] p-4 sm:mx-7 sm:p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase text-[#4D5A66]">
-                        Banda orientativa por lote (S/)
-                      </span>
-                      <span className="font-mono text-[10px] tracking-[0.08em] uppercase text-[#D65028]">
-                        Sin IGV
-                      </span>
+                    {/* Structured Spec Rows */}
+                    <dl className="mt-4 divide-y divide-[#D0D7E2] border border-[#0B1220]/20 bg-white px-3.5 font-mono text-[11.5px]">
+                      <div className="flex items-center justify-between gap-3 py-2.5">
+                        <dt className="text-[#3E4C63]">RUC emisor</dt>
+                        <dd className="font-bold tabular-nums text-[#0B1220]">{CONTACT.ruc}</dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 py-2.5">
+                        <dt className="text-[#3E4C63]">Línea</dt>
+                        <dd className="text-right font-bold text-[#0B1220]">
+                          {selectedLine.shortName}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 py-2.5">
+                        <dt className="text-[#3E4C63]">Tiraje</dt>
+                        <dd className="font-bold tabular-nums text-[#0B1220]">
+                          {quantity.toLocaleString("en-US")} {selectedLine.unitLabel}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 py-2.5">
+                        <dt className="text-[#3E4C63]">Sustrato</dt>
+                        <dd className="text-right font-bold text-[#0B1220]">
+                          {selectedStock.label}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 py-2.5">
+                        <dt className="text-[#3E4C63]">Acabado</dt>
+                        <dd className="text-right font-bold text-[#0B1220]">
+                          {selectedFinishing.label}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 py-2.5">
+                        <dt className="text-[#3E4C63]">Prueba</dt>
+                        <dd className="text-right font-bold text-[#0B1220]">
+                          {proofId === "pdf" ? "PDF digital" : "Prueba impresa"}
+                        </dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 py-2.5">
+                        <dt className="text-[#3E4C63]">Entrega</dt>
+                        <dd className="text-right font-bold text-[#0B1220]">
+                          {zoneId === "lima" ? "Lima Metropolitana" : "Provincias"}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    {/* Copyable Structured B2B Requisition Text */}
+                    <div className="mt-4">
+                      <p className="mb-1.5 font-mono text-[10px] font-bold tracking-[0.1em] uppercase text-[#3E4C63]">
+                        Ficha lista para compras / RFQ
+                      </p>
+                      <pre className="max-h-36 overflow-y-auto border border-[#0B1220] bg-[#0B1220] p-3 font-mono text-[10.5px] leading-[1.5] whitespace-pre-wrap text-[#DCE6F3]">
+                        {requisitionText}
+                      </pre>
                     </div>
-                    <p
-                      aria-live="polite"
-                      className="mt-1.5 font-mono text-[clamp(1.45rem,2.4vw,1.95rem)] font-bold leading-none tracking-[-0.02em] tabular-nums text-[#141414]"
-                    >
-                      {formatSolesLot(estimate.lotMin)} –{" "}
-                      {formatSolesLot(estimate.lotMax)}
-                    </p>
-                    <p className="mt-2 font-mono text-[11.5px] tabular-nums text-[#4D5A66]">
-                      Aprox. {formatSolesUnit(estimate.unitMin)} –{" "}
-                      {formatSolesUnit(estimate.unitMax)} /{" "}
-                      {selectedService.unitSingular}
-                      {selectedQty.id === "10000+"
-                        ? " (base 10,000)"
-                        : ""}
-                    </p>
-                    <p className="mt-3 border-t border-[#141414]/15 pt-2.5 text-[11.5px] leading-[1.45] text-[#4D5A66]">
-                      Valores únicamente orientativos sujetos a medidas finales,
-                      tintas CMYK/Pantone, troquel y revisión de archivo de
-                      arte.
-                    </p>
-                  </div>
-                </div>
 
-                {/* Copy & Email Actions */}
-                <div className="mt-6 space-y-2.5 border-t border-[#141414]/20 p-5 sm:px-7 sm:pb-6">
-                  <button
-                    type="button"
-                    onClick={handleCopyRfq}
-                    className={`flex min-h-[48px] w-full items-center justify-center gap-2.5 px-5 font-mono text-[12px] font-semibold tracking-[0.1em] uppercase transition-colors ${
-                      copied
-                        ? "bg-[#141414] text-[#F2F1EC]"
-                        : "bg-[#D65028] text-[#F2F1EC] hover:bg-[#141414]"
-                    }`}
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="h-4 w-4 text-[#D65028]" />
-                        <span>RFQ copiado al portapapeles</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-4 w-4" />
-                        <span>Copiar solicitud RFQ</span>
-                      </>
-                    )}
-                  </button>
-
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <a
-                      href={mailtoHref}
-                      className="flex min-h-[44px] items-center justify-center gap-2 border border-[#141414] bg-transparent px-3 font-mono text-[10.5px] font-semibold tracking-[0.08em] uppercase text-[#141414] transition-colors hover:bg-[#141414] hover:text-[#F2F1EC]"
-                    >
-                      <Mail className="h-3.5 w-3.5 shrink-0" />
-                      <span>Enviar por correo</span>
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => setShowRfqPreview((prev) => !prev)}
-                      aria-expanded={showRfqPreview}
-                      className="flex min-h-[44px] items-center justify-center gap-2 border border-[#141414]/35 bg-transparent px-3 font-mono text-[10.5px] font-medium tracking-[0.08em] uppercase text-[#4D5A66] transition-colors hover:border-[#141414] hover:text-[#141414]"
-                    >
-                      <span>
-                        {showRfqPreview ? "Ocultar RFQ" : "Ver texto RFQ"}
-                      </span>
-                    </button>
-                  </div>
-
-                  <AnimatePresence initial={false}>
-                    {showRfqPreview && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.22, ease: EASE_SWISS }}
-                        className="overflow-hidden"
+                    {/* Action Buttons */}
+                    <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={handleCopy}
+                        className="flex min-h-[46px] items-center justify-center gap-2 border-2 border-[#0B1220] bg-[#FFD500] px-4 font-space text-[13.5px] font-bold text-[#0B1220] transition-colors hover:bg-[#00A8E8]"
                       >
-                        <pre className="mt-2 max-h-56 overflow-auto border border-[#141414]/25 bg-[#F2F1EC] p-3 font-mono text-[10.5px] leading-[1.55] whitespace-pre-wrap break-words text-[#141414]">
-                          {rfqText}
-                        </pre>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                        {copied ? (
+                          <>
+                            <Check className="h-4 w-4" />
+                            <span>¡Ficha copiada!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-4 w-4" />
+                            <span>Copiar ficha</span>
+                          </>
+                        )}
+                      </button>
 
-                  <p className="pt-1 text-center font-mono text-[10px] tracking-[0.06em] text-[#4D5A66]">
-                    Destino: {CONTACT.email}
-                  </p>
+                      <a
+                        href={mailtoHref}
+                        className="flex min-h-[46px] items-center justify-center gap-2 border-2 border-[#0B1220] bg-[#0B1220] px-4 font-space text-[13.5px] font-bold text-white transition-colors hover:bg-[#E6007E] hover:border-[#E6007E]"
+                      >
+                        <Mail className="h-4 w-4" />
+                        <span>Enviar por correo</span>
+                      </a>
+
+                      <a
+                        href={whatsappHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex min-h-[46px] items-center justify-center gap-2 border-2 border-[#0B1220] bg-white px-4 font-space text-[13.5px] font-bold text-[#0B1220] transition-colors hover:bg-[#0B1220] hover:text-[#FFD500] sm:col-span-2"
+                      >
+                        <MessageCircle className="h-4 w-4" />
+                        <span>Solicitar por WhatsApp ({CONTACT.phone})</span>
+                      </a>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 5. Prepress Workflow Strip */}
-        <section className="border-b border-[#141414] bg-[#F2F1EC]">
-          <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-8 sm:py-16">
-            <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-[#141414]/25 pb-4">
-              <p className="font-mono text-[11px] font-medium tracking-[0.14em] uppercase text-[#4D5A66]">
-                03 / Flujo de planta
-              </p>
-              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.1em] uppercase text-[#141414]">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#D65028]" />
-                <span>Control integral en Breña</span>
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 divide-y divide-[#141414]/20 sm:grid-cols-2 sm:divide-y-0 sm:gap-x-8 sm:gap-y-8 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[#141414]/20">
-              {WORKFLOW_STEPS.map((step, idx) => (
-                <div
-                  key={step.index}
-                  className={`py-5 sm:py-0 ${
-                    idx === 0
-                      ? "lg:pr-7"
-                      : idx === WORKFLOW_STEPS.length - 1
-                        ? "lg:pl-7"
-                        : "lg:px-7"
-                  }`}
-                >
-                  <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-[#D65028]">
-                    {step.index}
-                  </span>
-                  <h3 className="mt-2 font-space text-[18px] font-bold tracking-[-0.02em] text-[#141414]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 text-[13.5px] leading-[1.55] text-[#4D5A66]">
-                    {step.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 6. Plant Info & Hours Strip */}
+        {/* 6. Pre-Press Quality Flow & Own-Fleet Coverage */}
         <section
-          id="planta"
-          className="scroll-mt-14 bg-[#141414] text-[#F2F1EC]"
+          id="flota"
+          ref={flowSectionRef}
+          className="scroll-mt-16 border-b-2 border-[#0B1220] bg-[#F4F5F7] py-16 sm:py-20 lg:py-24"
         >
-          <div className="mx-auto max-w-[1440px] px-4 py-14 sm:px-8 sm:py-18">
-            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-              <div className="lg:col-span-5">
-                <div className="flex items-center gap-3">
-                  <CmykDots compact darkSurface />
-                  <span className="font-mono text-[10.5px] tracking-[0.14em] uppercase text-[#F2F1EC]/70">
-                    Planta y atención comercial
-                  </span>
+          <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.45, ease: EASE_PRESS }}
+              className="mb-12 flex flex-col justify-between gap-4 md:flex-row md:items-end"
+            >
+              <div>
+                <div className="mb-3 inline-flex items-center gap-2 border-2 border-[#0B1220] bg-white px-3 py-1 font-mono text-[11px] font-bold tracking-[0.12em] uppercase shadow-[3px_3px_0px_#00A8E8]">
+                  <span>04 / FLUJO & FLOTA</span>
                 </div>
-                <h2 className="mt-4 font-space text-[clamp(1.7rem,2.8vw,2.4rem)] font-bold leading-[1.06] tracking-[-0.03em] text-[#F2F1EC]">
-                  {CONTACT.brand}
+                <h2 className="font-archivo text-[clamp(1.85rem,3.6vw,3.1rem)] leading-[1.02] tracking-[-0.02em] text-[#0B1220]">
+                  De tu archivo PDF a tu almacén con flota propia.
                 </h2>
-                <p className="mt-2 font-mono text-[12px] tracking-[0.08em] uppercase text-[#D65028]">
-                  {CONTACT.legalOperator} · RUC {CONTACT.ruc}
-                </p>
-                <p className="mt-4 max-w-[42ch] text-[14.5px] leading-[1.6] text-[#F2F1EC]/75">
-                  Atención directa para cotizaciones corporativas, revisión de
-                  troqueles y coordinación de despacho desde Breña hacia todo
-                  Lima Metropolitana.
-                </p>
-                <a
-                  href={CONTACT.websiteUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-6 inline-flex min-h-[42px] items-center gap-2 border border-[#F2F1EC]/30 px-4 font-mono text-[11px] tracking-[0.1em] uppercase text-[#F2F1EC] transition-colors hover:border-[#D65028] hover:bg-[#D65028]"
-                >
-                  <span>Sitio oficial</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
+              </div>
+              <p className="max-w-[42ch] text-[15px] leading-[1.6] text-[#3E4C63]">
+                Controlamos preprensa, calibración, acabados y entrega directa sin depender de
+                intermediarios en Lima ni provincias.
+              </p>
+            </motion.div>
+
+            {/* 4 Numbered Stages with Scroll-Linked Animated Progress Line */}
+            <div className="relative">
+              {/* Desktop horizontal progress rail */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-[26px] right-0 left-0 hidden h-[6px] border border-[#0B1220] bg-white lg:block"
+              >
+                <motion.div
+                  style={{ scaleX: smoothFlowProgress, transformOrigin: "0% 50%" }}
+                  className="h-full w-full bg-[#00A8E8]"
+                />
               </div>
 
-              <div className="grid grid-cols-1 gap-px border border-[#F2F1EC]/20 bg-[#F2F1EC]/20 sm:grid-cols-2 lg:col-span-7">
-                <div className="bg-[#141414] p-5 sm:p-6">
-                  <MapPin className="h-4 w-4 text-[#D65028]" />
-                  <p className="mt-3 font-mono text-[10px] tracking-[0.12em] uppercase text-[#F2F1EC]/60">
-                    Dirección de planta
-                  </p>
-                  <p className="mt-1.5 font-space text-[16px] font-semibold text-[#F2F1EC]">
-                    {CONTACT.address}
-                  </p>
-                  <p className="mt-1 font-mono text-[11.5px] tabular-nums text-[#F2F1EC]/65">
-                    RUC {CONTACT.ruc}
+              {/* Mobile vertical progress rail */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 bottom-0 left-[23px] w-[5px] border border-[#0B1220] bg-white lg:hidden"
+              >
+                <motion.div
+                  style={{ scaleY: smoothFlowProgress, transformOrigin: "50% 0%" }}
+                  className="h-full w-full bg-[#E6007E]"
+                />
+              </div>
+
+              <div className="relative z-10 grid grid-cols-1 gap-6 lg:grid-cols-4">
+                {FLOW_STAGES.map((stage, idx) => {
+                  const Icon = stage.icon;
+                  return (
+                    <motion.div
+                      key={stage.step}
+                      initial={{ opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.15 }}
+                      transition={{ duration: 0.42, delay: idx * 0.08, ease: EASE_PRESS }}
+                      className="flex flex-row items-start gap-4 lg:flex-col lg:gap-5"
+                    >
+                      <div
+                        className="flex h-[52px] w-[52px] shrink-0 items-center justify-center border-2 border-[#0B1220] font-archivo text-[17px] shadow-[3px_3px_0px_#0B1220]"
+                        style={{
+                          backgroundColor: stage.accent,
+                          color: stage.textOnAccent,
+                        }}
+                      >
+                        {stage.step}
+                      </div>
+
+                      <div className="flex-1 border-2 border-[#0B1220] bg-white p-5 shadow-[4px_4px_0px_#0B1220]">
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="font-mono text-[10.5px] font-bold tracking-[0.12em] uppercase text-[#3E4C63]">
+                            {stage.tag}
+                          </span>
+                          <Icon className="h-4 w-4 shrink-0 text-[#0B1220]" />
+                        </div>
+                        <h3 className="font-space text-[18px] font-bold leading-[1.2] text-[#0B1220]">
+                          {stage.title}
+                        </h3>
+                        <p className="mt-2 text-[14px] leading-[1.6] text-[#3E4C63]">
+                          {stage.detail}
+                        </p>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Real Studio Photo & Operational Locations Card */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.48, ease: EASE_PRESS }}
+              className="mt-14 grid grid-cols-1 overflow-hidden border-2 border-[#0B1220] bg-white shadow-[8px_8px_0px_#0B1220] lg:grid-cols-12"
+            >
+              <div className="relative bg-[#0B1220] p-3 sm:p-4 lg:col-span-6">
+                <div className="relative aspect-[16/10] w-full overflow-hidden border-2 border-[#F4F5F7]">
+                  <img
+                    src={CONTACT.heroPhoto}
+                    alt="Prensa offset industrial y lotes de empaques troquelados en planta de Imprenta Peruana en Breña"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] font-semibold tracking-[0.08em] uppercase text-[#D7E0EC]">
+                  <span>PLANTA BREÑA · VISITAS PREVIA CITA</span>
+                  <span className="text-[#FFD500]">FLOTA PROPIA LIMA / PROVINCIAS</span>
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6">
+                <div>
+                  <span className="inline-block border border-[#0B1220] bg-[#FFD500] px-2.5 py-0.5 font-mono text-[10.5px] font-bold tracking-[0.1em] uppercase text-[#0B1220]">
+                    {CONTACT.legalName} · RUC {CONTACT.ruc}
+                  </span>
+                  <h3 className="mt-4 font-archivo text-[clamp(1.45rem,2.4vw,2rem)] leading-[1.08] text-[#0B1220]">
+                    Planta industrial en Breña y oficina comercial en Lince.
+                  </h3>
+                  <p className="mt-3 text-[15px] leading-[1.6] text-[#3E4C63]">
+                    Separamos operación productiva y atención administrativa para agilizar
+                    cotizaciones, emisión de facturas y entregas programadas.
                   </p>
                 </div>
 
-                <div className="bg-[#141414] p-5 sm:p-6">
-                  <Clock className="h-4 w-4 text-[#D65028]" />
-                  <p className="mt-3 font-mono text-[10px] tracking-[0.12em] uppercase text-[#F2F1EC]/60">
-                    Horario de atención
-                  </p>
-                  <p className="mt-1.5 font-mono text-[13.5px] font-medium leading-[1.5] tabular-nums text-[#F2F1EC]">
-                    Lun–Vie 08:00–18:00
-                    <br />
-                    Sáb 08:00–14:00
-                  </p>
+                <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="border-2 border-[#0B1220] bg-[#F4F5F7] p-4">
+                    <MapPin className="h-4 w-4 text-[#E6007E]" />
+                    <p className="mt-2 font-mono text-[10px] font-bold uppercase text-[#3E4C63]">
+                      Producción
+                    </p>
+                    <p className="mt-1 font-space text-[14px] font-bold text-[#0B1220]">
+                      {CONTACT.plantNote}
+                    </p>
+                  </div>
+                  <div className="border-2 border-[#0B1220] bg-[#F4F5F7] p-4">
+                    <MapPin className="h-4 w-4 text-[#00A8E8]" />
+                    <p className="mt-2 font-mono text-[10px] font-bold uppercase text-[#3E4C63]">
+                      Administración
+                    </p>
+                    <p className="mt-1 font-space text-[14px] font-bold text-[#0B1220]">
+                      Jr. Joaquín Bernal, Lince
+                    </p>
+                  </div>
                 </div>
 
-                <div className="bg-[#141414] p-5 sm:p-6">
-                  <Phone className="h-4 w-4 text-[#D65028]" />
-                  <p className="mt-3 font-mono text-[10px] tracking-[0.12em] uppercase text-[#F2F1EC]/60">
-                    Teléfono comercial
-                  </p>
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t-2 border-[#0B1220] pt-4 font-mono text-[12px] font-semibold text-[#0B1220]">
                   <a
                     href={CONTACT.phoneHref}
-                    className="mt-1.5 inline-block font-mono text-[16px] font-semibold tabular-nums text-[#F2F1EC] transition-colors hover:text-[#D65028]"
+                    className="inline-flex items-center gap-1.5 hover:text-[#E6007E]"
                   >
+                    <Phone className="h-3.5 w-3.5" />
                     {CONTACT.phone}
                   </a>
-                </div>
-
-                <div className="bg-[#141414] p-5 sm:p-6">
-                  <Mail className="h-4 w-4 text-[#D65028]" />
-                  <p className="mt-3 font-mono text-[10px] tracking-[0.12em] uppercase text-[#F2F1EC]/60">
-                    Correo para compras / RFQ
-                  </p>
                   <a
                     href={`mailto:${CONTACT.email}`}
-                    className="mt-1.5 inline-block break-all font-mono text-[14px] font-semibold text-[#F2F1EC] transition-colors hover:text-[#D65028]"
+                    className="inline-flex items-center gap-1.5 hover:text-[#00A8E8]"
                   >
+                    <Mail className="h-3.5 w-3.5" />
                     {CONTACT.email}
                   </a>
                 </div>
               </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* 7. B2B Specs FAQ & Industrial Footer */}
+        <section
+          id="faq"
+          className="scroll-mt-16 bg-white py-16 sm:py-20"
+        >
+          <div className="mx-auto max-w-[1040px] px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.45, ease: EASE_PRESS }}
+              className="mb-10"
+            >
+              <div className="mb-3 inline-flex items-center gap-2 border-2 border-[#0B1220] bg-[#F4F5F7] px-3 py-1 font-mono text-[11px] font-bold tracking-[0.12em] uppercase shadow-[3px_3px_0px_#FFD500]">
+                <span>05 / PREGUNTAS TÉCNICAS B2B</span>
+              </div>
+              <h2 className="font-archivo text-[clamp(1.75rem,3.2vw,2.6rem)] leading-[1.05] text-[#0B1220]">
+                Especificaciones frecuentes antes de imprimir.
+              </h2>
+            </motion.div>
+
+            <div className="divide-y-2 divide-[#0B1220] border-2 border-[#0B1220] bg-white shadow-[6px_6px_0px_#0B1220]">
+              {FAQ_ITEMS.map((item) => {
+                const isOpen = openFaqId === item.id;
+                return (
+                  <div key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqId(isOpen ? "" : item.id)}
+                      aria-expanded={isOpen}
+                      className={`flex min-h-[60px] w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors ${
+                        isOpen ? "bg-[#F4F5F7]" : "bg-white hover:bg-[#F4F5F7]"
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span className="hidden shrink-0 border border-[#0B1220] bg-[#0B1220] px-2 py-0.5 font-mono text-[10px] font-bold text-[#FFD500] sm:inline">
+                          {item.code}
+                        </span>
+                        <span className="font-space text-[15.5px] font-bold leading-snug text-[#0B1220] sm:text-[16.5px]">
+                          {item.q}
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={`h-5 w-5 shrink-0 text-[#0B1220] transition-transform duration-200 ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.24, ease: EASE_PRESS }}
+                          className="overflow-hidden border-t border-[#D0D7E2] bg-[#FAFBFD]"
+                        >
+                          <p className="px-5 py-4 text-[14.5px] leading-[1.65] text-[#3E4C63] sm:pl-[88px]">
+                            {item.a}
+                          </p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
             </div>
           </div>
-
-          {/* Footer with required pb-24 clearance */}
-          <footer className="border-t border-[#F2F1EC]/15 bg-[#141414] pb-24 pt-7">
-            <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-8">
-              <div className="flex items-center gap-3">
-                <CmykDots compact darkSurface />
-                <span className="font-mono text-[10.5px] tracking-[0.1em] uppercase text-[#F2F1EC]/60">
-                  {CONTACT.specBaseCode} · {CONTACT.addressShort}
-                </span>
-              </div>
-              <p className="max-w-[66ch] text-[12px] leading-[1.55] text-[#F2F1EC]/60 sm:text-right">
-                Muestra web inicial preparada para Imprenta Peruana (Breña) ·
-                ¿Deseas la versión completa con mayor diseño, animaciones e
-                impacto? Escribe a{" "}
-                <a
-                  href={`mailto:${CONTACT.authorEmail}`}
-                  className="text-[#F2F1EC]/85 underline decoration-[#D65028] underline-offset-4 transition-colors hover:text-[#D65028]"
-                >
-                  {CONTACT.authorEmail}
-                </a>
-              </p>
-            </div>
-          </footer>
         </section>
+
+        {/* Industrial Footer (pb-28 clearance for floating bar) */}
+        <footer className="bg-[#0B1220] pb-28 text-[#F4F5F7]">
+          <CmykStrip heightClass="h-1.5" />
+
+          <div className="mx-auto max-w-[1400px] px-4 pt-12 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 gap-10 pb-10 md:grid-cols-2 lg:grid-cols-12">
+              <div className="lg:col-span-4">
+                <div className="flex items-center gap-3">
+                  <BrandMark size={40} />
+                  <div>
+                    <p className="font-archivo text-[18px] leading-tight text-white">
+                      {CONTACT.brand}
+                    </p>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#FFD500]">
+                      {CONTACT.legalName}
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-4 max-w-[38ch] text-[14px] leading-[1.6] text-[#B8C5D8]">
+                  Calibración Pantone/ISO CMYK, revisión PDF proof previa a prensa y flota propia
+                  de reparto en Lima Metropolitana y provincias.
+                </p>
+                <p className="mt-4 inline-block border border-white/25 bg-[#121D33] px-3 py-1 font-mono text-[11.5px] font-bold tabular-nums text-white">
+                  RUC {CONTACT.ruc}
+                </p>
+              </div>
+
+              <div className="lg:col-span-3">
+                <p className="mb-3 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#00A8E8]">
+                  Sedes
+                </p>
+                <ul className="space-y-3 text-[13.5px] leading-[1.55] text-[#D7E0EC]">
+                  <li className="flex items-start gap-2.5">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#E6007E]" />
+                    <span>{CONTACT.plantNote}</span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#FFD500]" />
+                    <span>{CONTACT.adminOffice}</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="lg:col-span-3">
+                <p className="mb-3 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#E6007E]">
+                  Contacto & Horario
+                </p>
+                <ul className="space-y-2.5 font-mono text-[12.5px] text-[#D7E0EC]">
+                  <li className="flex items-center gap-2.5">
+                    <Phone className="h-4 w-4 shrink-0 text-[#00A8E8]" />
+                    <a href={CONTACT.phoneHref} className="hover:text-[#FFD500]">
+                      {CONTACT.phone}
+                    </a>
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <Mail className="h-4 w-4 shrink-0 text-[#FFD500]" />
+                    <a
+                      href={`mailto:${CONTACT.email}`}
+                      className="break-all hover:text-[#00A8E8]"
+                    >
+                      {CONTACT.email}
+                    </a>
+                  </li>
+                  <li className="flex items-start gap-2.5 pt-1 text-[11.5px] text-[#9FB0C7]">
+                    <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#9FB0C7]" />
+                    <span>{CONTACT.hours}</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="lg:col-span-2">
+                <p className="mb-3 font-mono text-[11px] font-bold tracking-[0.12em] uppercase text-[#FFD500]">
+                  Secciones
+                </p>
+                <ul className="space-y-2 font-space text-[13.5px] font-medium text-[#D7E0EC]">
+                  {NAV_LINKS.map((item) => (
+                    <li key={item.href}>
+                      <a href={item.href} className="hover:text-[#FFD500]">
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
+                  <li>
+                    <a href="#cotizador" className="hover:text-[#00A8E8]">
+                      Cotizador B2B
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex flex-col items-start justify-between gap-3 border-t border-white/15 pt-6 font-mono text-[11px] text-[#9FB0C7] sm:flex-row sm:items-center">
+              <p suppressHydrationWarning>
+                © {new Date().getFullYear()} {CONTACT.brand} · {CONTACT.legalName} · RUC{" "}
+                {CONTACT.ruc}
+              </p>
+              <div className="flex items-center gap-2" aria-label="Registro CMYK">
+                <span className="h-2.5 w-2.5 bg-[#00A8E8]" />
+                <span className="h-2.5 w-2.5 bg-[#E6007E]" />
+                <span className="h-2.5 w-2.5 bg-[#FFD500]" />
+                <span className="h-2.5 w-2.5 border border-white/40 bg-[#0B1220]" />
+                <span className="ml-1 tracking-[0.1em] uppercase">ISO CMYK · LIMA, PERÚ</span>
+              </div>
+            </div>
+          </div>
+        </footer>
       </div>
     </MotionConfig>
   );

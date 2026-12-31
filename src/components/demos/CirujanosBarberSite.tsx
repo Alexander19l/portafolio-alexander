@@ -1,6 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import {
+  motion,
+  MotionConfig,
+  useScroll,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
 import {
   ArrowRight,
   Check,
@@ -110,6 +118,17 @@ interface FaqItem {
 }
 
 const HERO_IMAGE = "/images/projects/cirujanos-barber-studio.webp";
+const HERO_VIDEO = "/videos/demo-cirujanos.mp4";
+
+const EDITORIAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const VIEWPORT_REVEAL = { once: true, amount: 0.15 } as const;
+const SLOT_SPRING = {
+  type: "spring",
+  stiffness: 420,
+  damping: 28,
+  mass: 0.7,
+} as const;
+const RULER_LABELS: readonly string[] = ["0.5mm", "45°", "90°", "mm"];
 
 const CATEGORIES: readonly ServiceCategory[] = [
   "Cortes",
@@ -1262,6 +1281,140 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
   );
 }
 
+function HorizontalCalibrationRuler({
+  motionX,
+  datumLabel,
+  className = "",
+}: {
+  motionX: MotionValue<number>;
+  datumLabel: string;
+  className?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`relative overflow-hidden border-y border-[#D6CFC2] bg-[#FAF8F4]/90 py-2 ${className}`}
+    >
+      {/* Fixed center surgical datum needle */}
+      <span className="pointer-events-none absolute bottom-0 left-1/2 top-0 z-10 w-px -translate-x-1/2 bg-[#5C1D24]" />
+      <span
+        className="pointer-events-none absolute left-1/2 top-1 z-10 -translate-x-1/2 bg-[#FAF8F4] px-1.5 text-[7.5px] tracking-[0.18em] text-[#5C1D24] uppercase"
+        style={FONT_MONO}
+      >
+        {datumLabel}
+      </span>
+
+      {/* Scrolling hairline calibration track */}
+      <div className="flex justify-center overflow-hidden pt-2.5">
+        <motion.div
+          style={{ x: motionX }}
+          className="flex shrink-0 items-end will-change-transform"
+        >
+          {Array.from({ length: 97 }).map((_, idx) => {
+            const isLabeled = idx % 4 === 0;
+            const isMid = !isLabeled && idx % 2 === 0;
+            const label = isLabeled
+              ? RULER_LABELS[(idx / 4) % RULER_LABELS.length]
+              : null;
+
+            return (
+              <div
+                key={`h-tick-${idx}`}
+                className="flex w-5 shrink-0 flex-col items-center justify-end"
+              >
+                {label && (
+                  <span
+                    className={`mb-1 whitespace-nowrap text-[7.5px] tabular-nums tracking-[0.06em] ${
+                      label === "90°" || label === "0.5mm"
+                        ? "text-[#5C1D24]"
+                        : "text-[#8A8D8F]"
+                    }`}
+                    style={FONT_MONO}
+                  >
+                    {label}
+                  </span>
+                )}
+                <span
+                  className={
+                    isLabeled
+                      ? "block h-3.5 w-px bg-[#5C1D24]"
+                      : isMid
+                        ? "block h-2.5 w-px bg-[#8A8D8F]"
+                        : "block h-1.5 w-px bg-[#D6CFC2]"
+                  }
+                />
+              </div>
+            );
+          })}
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+function VerticalCalibrationRuler({
+  motionY,
+  className = "",
+}: {
+  motionY: MotionValue<number>;
+  className?: string;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-y-8 right-1.5 z-10 hidden w-8 flex-col items-end justify-center overflow-hidden xl:flex 2xl:right-4 ${className}`}
+    >
+      {/* Fixed horizontal datum hairline */}
+      <span className="pointer-events-none absolute left-0 right-0 top-1/2 z-10 h-px -translate-y-1/2 bg-[#5C1D24]" />
+
+      {/* Vertical hairline rail */}
+      <span className="pointer-events-none absolute bottom-0 right-0 top-0 w-px bg-[#D6CFC2]" />
+
+      <motion.div
+        style={{ y: motionY }}
+        className="flex shrink-0 flex-col items-end will-change-transform"
+      >
+        {Array.from({ length: 49 }).map((_, idx) => {
+          const isLabeled = idx % 4 === 0;
+          const isMid = !isLabeled && idx % 2 === 0;
+          const label = isLabeled
+            ? RULER_LABELS[(idx / 4) % RULER_LABELS.length]
+            : null;
+
+          return (
+            <div
+              key={`v-tick-${idx}`}
+              className="flex h-4 w-full items-center justify-end gap-1"
+            >
+              {label && (
+                <span
+                  className={`whitespace-nowrap text-[7px] leading-none tabular-nums tracking-[0.04em] ${
+                    label === "90°" || label === "0.5mm"
+                      ? "text-[#5C1D24]"
+                      : "text-[#8A8D8F]"
+                  }`}
+                  style={FONT_MONO}
+                >
+                  {label}
+                </span>
+              )}
+              <span
+                className={
+                  isLabeled
+                    ? "block h-px w-2.5 shrink-0 bg-[#5C1D24]"
+                    : isMid
+                      ? "block h-px w-2 shrink-0 bg-[#8A8D8F]"
+                      : "block h-px w-1 shrink-0 bg-[#D6CFC2]"
+                }
+              />
+            </div>
+          );
+        })}
+      </motion.div>
+    </div>
+  );
+}
+
 interface BookingTicket {
   code: string;
   service: ServiceItem;
@@ -1292,6 +1445,31 @@ export function CirujanosBarberSite() {
   const [formError, setFormError] = useState<string | null>(null);
   const [ticket, setTicket] = useState<BookingTicket | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const lookbookSectionRef = useRef<HTMLElement>(null);
+
+  const { scrollYProgress: pageScrollProgress } = useScroll();
+  const navProgressScaleX = useSpring(pageScrollProgress, {
+    stiffness: 280,
+    damping: 36,
+    restDelta: 0.001,
+  });
+
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroSectionRef,
+    offset: ["start start", "end start"],
+  });
+  const heroRulerX = useTransform(heroScrollProgress, [0, 1], [0, -72]);
+  const heroRulerY = useTransform(heroScrollProgress, [0, 1], [-20, 56]);
+  const heroVideoY = useTransform(heroScrollProgress, [0, 1], [-10, 22]);
+
+  const { scrollYProgress: lookbookScrollProgress } = useScroll({
+    target: lookbookSectionRef,
+    offset: ["start end", "end start"],
+  });
+  const platesRulerX = useTransform(lookbookScrollProgress, [0, 1], [-56, 56]);
+  const platesRulerY = useTransform(lookbookScrollProgress, [0, 1], [-44, 44]);
 
   const servicesInCategory = useMemo(
     () => SERVICES.filter((service) => service.category === activeCategory),
@@ -1426,6 +1604,7 @@ export function CirujanosBarberSite() {
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div
       className="min-h-screen w-full overflow-x-clip bg-[#F3EFE7] text-[#161513] selection:bg-[#5C1D24] selection:text-[#F3EFE7]"
       style={FONT_BODY}
@@ -1606,17 +1785,32 @@ export function CirujanosBarberSite() {
             </p>
           </div>
         )}
+        {/* Thin Oxblood Scroll Progress Rule */}
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: navProgressScaleX }}
+          className="pointer-events-none absolute inset-x-0 -bottom-px h-[2px] origin-left bg-[#5C1D24]"
+        />
       </header>
 
       <main>
         {/* SECTION 1 — ASYMMETRIC 3-COLUMN TRIPTYCH HERO (#estudio) */}
         <section
           id="estudio"
-          className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#F3EFE7]"
+          ref={heroSectionRef}
+          className="relative scroll-mt-20 border-b border-[#D6CFC2] bg-[#F3EFE7]"
         >
-          <div className="mx-auto max-w-7xl px-5 pb-16 pt-10 sm:px-8 sm:pb-20 sm:pt-14 lg:px-12 lg:pb-24 lg:pt-16">
+          <VerticalCalibrationRuler
+            motionY={heroRulerY}
+            className="inset-y-12"
+          />
+
+          <div className="mx-auto max-w-7xl px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-14 lg:px-12 lg:pb-16 lg:pt-16">
             {/* Broadsheet Masthead Kicker */}
-            <div
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
               className="flex flex-wrap items-center justify-between gap-2 pb-5 text-[10.5px] tracking-[0.2em] text-[#5C1D24] uppercase"
               style={FONT_MONO}
             >
@@ -1624,38 +1818,32 @@ export function CirujanosBarberSite() {
               <span className="text-[#161513]/65">
                 Tres sillones privados · Visagismo craneal
               </span>
-            </div>
+            </motion.div>
 
             {/* Full-Width Commanding Roman Display Headline */}
-            <h1
+            <motion.h1
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.05, ease: EDITORIAL_EASE }}
               className="max-w-5xl text-[2.65rem] leading-[1.02] font-bold tracking-[-0.025em] text-[#161513] sm:text-6xl lg:text-[4.85rem] xl:text-[5.35rem]"
               style={FONT_DISPLAY}
             >
               Precisión quirúrgica en cada sillón.
-            </h1>
+            </motion.h1>
 
             {/* 1px Rule Separating Headline from 3-Column Editorial Triptych */}
-            <div className="mt-9 grid grid-cols-1 items-stretch gap-8 border-t border-[#D6CFC2] pt-9 lg:grid-cols-12 lg:gap-8 xl:gap-10">
-              {/* Col 1 (5 cols): Unobstructed Warm Studio Frame (ZERO overlays) */}
-              <figure className="flex flex-col lg:col-span-5">
-                <div className="border border-[#D6CFC2] bg-[#FAF8F4] p-2.5">
-                  <img
-                    src={HERO_IMAGE}
-                    alt="Sillón de cuero oscuro, tijeras japonesas, navaja libre y brocha de afeitar en Cirujanos Barber Studio, Lince"
-                    className="block aspect-[4/3] w-full object-cover object-[56%_48%]"
-                  />
-                </div>
-                <figcaption
-                  className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] tracking-[0.14em] text-[#161513]/70 uppercase"
-                  style={FONT_MONO}
-                >
-                  <span>Sala principal · Lince</span>
-                  <span className="text-[#161513]/65">Fotografía de estudio</span>
-                </figcaption>
-              </figure>
-
-              {/* Col 2 (4 cols): Studio Manifesto & Actions */}
-              <div className="flex flex-col justify-between border-t border-[#D6CFC2] pt-6 lg:col-span-4 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+            <div className="mt-9 grid grid-cols-1 items-stretch gap-y-8 border-t border-[#D6CFC2] pt-9 lg:grid-cols-12 lg:gap-x-7">
+              {/* Col 1 on desktop (4 cols): Studio Manifesto & Actions */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.55,
+                  delay: 0.14,
+                  ease: EDITORIAL_EASE,
+                }}
+                className="order-2 flex flex-col justify-between border-t border-[#D6CFC2] pt-6 lg:order-1 lg:col-span-4 lg:border-t-0 lg:pr-1 lg:pt-0"
+              >
                 <div>
                   <p
                     className="text-[10.5px] tracking-[0.2em] text-[#5C1D24] uppercase"
@@ -1724,15 +1912,18 @@ export function CirujanosBarberSite() {
                 </div>
 
                 <div className="mt-7 flex flex-wrap items-center gap-5">
-                  <button
+                  <motion.button
                     type="button"
+                    whileHover={{ y: -1.5 }}
+                    whileTap={{ scale: 0.97 }}
+                    transition={SLOT_SPRING}
                     onClick={() => scrollToSection("reserva")}
                     className="inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-none border border-[#5C1D24] bg-[#5C1D24] px-6 py-3 text-[10.5px] tracking-[0.18em] text-[#F3EFE7] uppercase transition-colors hover:border-[#161513] hover:bg-[#161513]"
                     style={FONT_MONO}
                   >
                     <span>Reservar sillón</span>
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                  </motion.button>
 
                   <a
                     href="#servicios"
@@ -1746,12 +1937,79 @@ export function CirujanosBarberSite() {
                     Ver carta
                   </a>
                 </div>
-              </div>
+              </motion.div>
+
+              {/* Col 2 Center Visual Frame (5 cols): Looping Studio Film */}
+              <motion.figure
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.6,
+                  delay: 0.08,
+                  ease: EDITORIAL_EASE,
+                }}
+                className="order-1 flex flex-col justify-center lg:order-2 lg:col-span-5 lg:border-x lg:border-[#D6CFC2] lg:px-5 xl:px-7"
+              >
+                <div className="relative border border-[#D6CFC2] bg-[#FAF8F4] p-2.5">
+                  {/* Editorial Hairline Corner Registration Marks */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -left-px -top-px h-3 w-3 border-l border-t border-[#5C1D24]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-px -top-px h-3 w-3 border-r border-t border-[#5C1D24]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-px -left-px h-3 w-3 border-b border-l border-[#5C1D24]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-px -right-px h-3 w-3 border-b border-r border-[#5C1D24]"
+                  />
+
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#161513]">
+                    <motion.video
+                      src={HERO_VIDEO}
+                      poster={HERO_IMAGE}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      aria-label="Sillón de cuero oscuro, tijeras japonesas y ritual en movimiento en Cirujanos Barber Studio, Lince"
+                      style={{ y: heroVideoY, scale: 1.08 }}
+                      className="block h-full w-full object-cover object-[56%_48%] will-change-transform"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-[#161513]/25"
+                    />
+                  </div>
+                </div>
+                <figcaption
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] tracking-[0.14em] text-[#161513]/70 uppercase"
+                  style={FONT_MONO}
+                >
+                  <span>Sala principal · Lince</span>
+                  <span className="tabular-nums text-[#5C1D24]">
+                    Escena 01 · En movimiento
+                  </span>
+                </figcaption>
+              </motion.figure>
 
               {/* Col 3 (3 cols): Live Chair Availability Board */}
-              <aside
+              <motion.aside
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.55,
+                  delay: 0.2,
+                  ease: EDITORIAL_EASE,
+                }}
                 aria-label="Disponibilidad de sillones hoy"
-                className="flex flex-col justify-between border border-[#D6CFC2] border-t-2 border-t-[#5C1D24] bg-[#FAF8F4] p-5 lg:col-span-3"
+                className="order-3 flex flex-col justify-between border border-[#D6CFC2] border-t-2 border-t-[#5C1D24] bg-[#FAF8F4] p-5 lg:col-span-3"
               >
                 <div>
                   <div className="flex items-center justify-between border-b border-[#D6CFC2] pb-3.5">
@@ -1800,9 +2058,12 @@ export function CirujanosBarberSite() {
                         </p>
                         <div className="mt-2.5 flex flex-wrap gap-2">
                           {barber.nextSlots.map((slot) => (
-                            <button
+                            <motion.button
                               key={`${barber.id}-${slot}`}
                               type="button"
+                              whileHover={{ y: -1.5 }}
+                              whileTap={{ scale: 0.96 }}
+                              transition={SLOT_SPRING}
                               onClick={() =>
                                 handleSelectBarber(barber.id, slot, true)
                               }
@@ -1810,7 +2071,7 @@ export function CirujanosBarberSite() {
                               style={FONT_MONO}
                             >
                               {slot} h
-                            </button>
+                            </motion.button>
                           ))}
                         </div>
                       </li>
@@ -1824,9 +2085,16 @@ export function CirujanosBarberSite() {
                 >
                   Elige una hora para precargar tu barbero en la reserva.
                 </p>
-              </aside>
+              </motion.aside>
             </div>
           </div>
+
+          {/* Horizontal Hairline Calibration Ruler (Scroll-linked) */}
+          <HorizontalCalibrationRuler
+            motionX={heroRulerX}
+            datumLabel="Eje Visagismo · 0.0 mm"
+            className="border-b-0"
+          />
         </section>
 
         {/* SECTION 2 — EL CLUB & LA TÉCNICA (#club) */}
@@ -1835,7 +2103,13 @@ export function CirujanosBarberSite() {
           className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#FAF8F4]"
         >
           <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_REVEAL}
+              transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
+              className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end"
+            >
               <div className="lg:col-span-7">
                 <p
                   className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
@@ -1855,12 +2129,20 @@ export function CirujanosBarberSite() {
                 sigue el mismo protocolo clínico de preparación, corte y
                 acabado, ya sea un mantenimiento quincenal o un cambio integral.
               </p>
-            </div>
+            </motion.div>
 
             <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
               {CRAFT_PILLARS.map((pillar, idx) => (
-                <article
+                <motion.article
                   key={pillar.index}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_REVEAL}
+                  transition={{
+                    duration: 0.48,
+                    delay: idx * 0.08,
+                    ease: EDITORIAL_EASE,
+                  }}
                   className={`flex h-full flex-col justify-between border border-[#D6CFC2] bg-[#F3EFE7] p-6 sm:p-7 ${
                     idx === 0 ? "border-t-2 border-t-[#5C1D24]" : "border-t-2 border-t-[#161513]"
                   }`}
@@ -1907,7 +2189,7 @@ export function CirujanosBarberSite() {
                       {pillar.specValue}
                     </dd>
                   </dl>
-                </article>
+                </motion.article>
               ))}
             </div>
 
@@ -1947,7 +2229,13 @@ export function CirujanosBarberSite() {
           className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#F3EFE7]"
         >
           <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
-            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_REVEAL}
+              transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
+              className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"
+            >
               <div>
                 <p
                   className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
@@ -1967,7 +2255,7 @@ export function CirujanosBarberSite() {
                 Despliega cada fila para revisar el criterio de visagismo, la
                 secuencia en sillón y cargarlo directamente en tu reserva.
               </p>
-            </div>
+            </motion.div>
 
             {/* Category Tabs */}
             <div
@@ -2199,7 +2487,13 @@ export function CirujanosBarberSite() {
           className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#FAF8F4]"
         >
           <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
-            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_REVEAL}
+              transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
+              className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between"
+            >
               <div>
                 <p
                   className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
@@ -2219,15 +2513,24 @@ export function CirujanosBarberSite() {
                 cada barbero y agenda directo con quien mejor calza con tu
                 estilo.
               </p>
-            </div>
+            </motion.div>
 
             <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
-              {BARBERS.map((barber) => {
+              {BARBERS.map((barber, idx) => {
                 const isSelectedBarber = selectedBarberId === barber.id;
                 return (
-                  <article
+                  <motion.article
                     key={barber.id}
-                    className={`flex h-full flex-col justify-between border bg-[#F3EFE7] ${
+                    initial={{ opacity: 0, y: 22 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    whileHover={{ y: -3 }}
+                    viewport={VIEWPORT_REVEAL}
+                    transition={{
+                      duration: 0.48,
+                      delay: idx * 0.08,
+                      ease: EDITORIAL_EASE,
+                    }}
+                    className={`flex h-full flex-col justify-between border bg-[#F3EFE7] transition-colors ${
                       isSelectedBarber
                         ? "border-[#5C1D24]"
                         : "border-[#D6CFC2]"
@@ -2302,8 +2605,11 @@ export function CirujanosBarberSite() {
                         </span>
                       </div>
 
-                      <button
+                      <motion.button
                         type="button"
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.98 }}
+                        transition={SLOT_SPRING}
                         onClick={() =>
                           handleSelectBarber(
                             barber.id,
@@ -2316,9 +2622,9 @@ export function CirujanosBarberSite() {
                       >
                         <span>Reservar con {barber.firstName}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
-                      </button>
+                      </motion.button>
                     </div>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>
@@ -2328,10 +2634,22 @@ export function CirujanosBarberSite() {
         {/* SECTION 5 — LÁMINAS DE PROPORCIÓN (#lookbook) */}
         <section
           id="lookbook"
-          className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#F3EFE7]"
+          ref={lookbookSectionRef}
+          className="relative scroll-mt-20 border-b border-[#D6CFC2] bg-[#F3EFE7]"
         >
+          <VerticalCalibrationRuler
+            motionY={platesRulerY}
+            className="inset-y-16"
+          />
+
           <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
-            <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_REVEAL}
+              transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
+              className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between"
+            >
               <div>
                 <p
                   className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
@@ -2376,13 +2694,28 @@ export function CirujanosBarberSite() {
                   );
                 })}
               </div>
-            </div>
+            </motion.div>
+
+            {/* Horizontal Visagismo Plates Ruler Parallax */}
+            <HorizontalCalibrationRuler
+              motionX={platesRulerX}
+              datumLabel="Calibración Láminas · 90°"
+              className="mt-10 border-x border-[#D6CFC2]"
+            />
 
             {/* 3-Column Specimen Plates */}
-            <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredLookbook.map((item) => (
-                <article
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {filteredLookbook.map((item, idx) => (
+                <motion.article
                   key={item.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_REVEAL}
+                  transition={{
+                    duration: 0.42,
+                    delay: (idx % 3) * 0.06,
+                    ease: EDITORIAL_EASE,
+                  }}
                   className="flex h-full flex-col justify-between border border-[#D6CFC2] bg-[#FAF8F4] p-5 sm:p-6"
                 >
                   <div>
@@ -2451,7 +2784,7 @@ export function CirujanosBarberSite() {
                     <span>Solicitar esta referencia</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
-                </article>
+                </motion.article>
               ))}
             </div>
           </div>
@@ -2463,7 +2796,13 @@ export function CirujanosBarberSite() {
           className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#FAF8F4]"
         >
           <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
-            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_REVEAL}
+              transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
+              className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between"
+            >
               <div>
                 <p
                   className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
@@ -2482,13 +2821,21 @@ export function CirujanosBarberSite() {
                 Pases pensados para quienes mantienen una agenda constante y
                 prefieren reservar el mismo sillón todo el año.
               </p>
-            </div>
+            </motion.div>
 
             {/* 3 Membership Tiers */}
             <div className="mt-12 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
-              {MEMBERSHIP_TIERS.map((tier) => (
-                <article
+              {MEMBERSHIP_TIERS.map((tier, idx) => (
+                <motion.article
                   key={tier.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_REVEAL}
+                  transition={{
+                    duration: 0.48,
+                    delay: idx * 0.08,
+                    ease: EDITORIAL_EASE,
+                  }}
                   className={`flex h-full flex-col justify-between border bg-[#F3EFE7] p-6 sm:p-8 ${
                     tier.featured
                       ? "border-[#5C1D24] border-t-4 border-t-[#5C1D24]"
@@ -2578,7 +2925,7 @@ export function CirujanosBarberSite() {
                     <span>{tier.ctaLabel}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
-                </article>
+                </motion.article>
               ))}
             </div>
 
@@ -2666,7 +3013,13 @@ export function CirujanosBarberSite() {
         {/* SECTION 7 — RESERVA PRIVADA DE SILLÓN (#reserva) */}
         <section id="reserva" className="scroll-mt-20 bg-[#F3EFE7]">
           <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
-            <div className="mb-12">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_REVEAL}
+              transition={{ duration: 0.5, ease: EDITORIAL_EASE }}
+              className="mb-12"
+            >
               <p
                 className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
                 style={FONT_MONO}
@@ -2679,7 +3032,7 @@ export function CirujanosBarberSite() {
               >
                 Agenda tu sillón.
               </h2>
-            </div>
+            </motion.div>
 
             <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
               {/* Left Rail: Live Booking Slip Summary */}
@@ -2806,7 +3159,10 @@ export function CirujanosBarberSite() {
               {/* Right Column: Booking Form or Confirmed Ticket */}
               <div className="lg:col-span-8">
                 {ticket ? (
-                  <div
+                  <motion.div
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.4, ease: EDITORIAL_EASE }}
                     role="status"
                     aria-live="polite"
                     className="relative border border-[#5C1D24] bg-[#FAF8F4] p-6 sm:p-10"
@@ -3019,7 +3375,7 @@ export function CirujanosBarberSite() {
                         <span>Modificar o agendar nueva cita</span>
                       </button>
                     </div>
-                  </div>
+                  </motion.div>
                 ) : (
                   <form
                     onSubmit={handleBookingSubmit}
@@ -3085,9 +3441,12 @@ export function CirujanosBarberSite() {
                         {BARBERS.map((barber) => {
                           const isActive = selectedBarberId === barber.id;
                           return (
-                            <button
+                            <motion.button
                               key={barber.id}
                               type="button"
+                              whileHover={{ y: -1.5 }}
+                              whileTap={{ scale: 0.985 }}
+                              transition={SLOT_SPRING}
                               onClick={() => handleSelectBarber(barber.id)}
                               aria-pressed={isActive}
                               className={`cursor-pointer rounded-none border p-4 text-left transition-colors ${
@@ -3131,7 +3490,7 @@ export function CirujanosBarberSite() {
                               >
                                 {barber.specialty}
                               </p>
-                            </button>
+                            </motion.button>
                           );
                         })}
                       </div>
@@ -3170,9 +3529,12 @@ export function CirujanosBarberSite() {
                           {TIME_SLOTS.map((slot) => {
                             const isActive = selectedTime === slot;
                             return (
-                              <button
+                              <motion.button
                                 key={slot}
                                 type="button"
+                                whileHover={{ y: -1.5 }}
+                                whileTap={{ scale: 0.96 }}
+                                transition={SLOT_SPRING}
                                 onClick={() => setSelectedTime(slot)}
                                 aria-pressed={isActive}
                                 className={`cursor-pointer rounded-none border py-2.5 text-[12px] tabular-nums tracking-[0.08em] transition-colors ${
@@ -3183,7 +3545,7 @@ export function CirujanosBarberSite() {
                                 style={FONT_MONO}
                               >
                                 {slot}
-                              </button>
+                              </motion.button>
                             );
                           })}
                         </div>
@@ -3367,6 +3729,7 @@ export function CirujanosBarberSite() {
         </div>
       </footer>
     </div>
+    </MotionConfig>
   );
 }
 

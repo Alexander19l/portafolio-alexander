@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
 import {
   ArrowDownRight,
   Check,
@@ -835,6 +843,470 @@ function BotanicalSwatchPlate({
   );
 }
 
+const BOTANICAL_EASE = [0.22, 1, 0.36, 1] as const;
+const VIEWPORT_ONCE = { once: true, amount: 0.15 } as const;
+
+function createSeededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state += 0x6d2b79f5;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+interface PetalParticle {
+  x: number;
+  y: number;
+  size: number;
+  aspect: number;
+  angle: number;
+  spin: number;
+  vy: number;
+  swayAmp: number;
+  swayFreq: number;
+  phase: number;
+  depth: number;
+  isRose: boolean;
+  alpha: number;
+  lineWidth: number;
+}
+
+interface PollenSpeck {
+  x: number;
+  y: number;
+  radius: number;
+  vy: number;
+  swayAmp: number;
+  swayFreq: number;
+  phase: number;
+  depth: number;
+  isRose: boolean;
+  alpha: number;
+}
+
+interface BotanicalStem {
+  anchorX: number;
+  anchorY: number;
+  ctrlX: number;
+  ctrlY: number;
+  endX: number;
+  endY: number;
+  swayAmp: number;
+  swayFreq: number;
+  phase: number;
+  depth: number;
+  isRose: boolean;
+  alpha: number;
+  leaves: { t: number; side: 1 | -1; length: number; width: number; tilt: number }[];
+}
+
+/**
+ * 60fps DPR-scaled ambient botanical linework canvas for the cypress hero panel.
+ * Renders thin-stroke pressed-petal outlines, arching botanical stems, and tiny
+ * pollen specks in warm linen (#F6F2EA) and dried rose (#B36A5E) with subtle
+ * pointer parallax and a static reduced-motion composition.
+ */
+function BotanicalHeroCanvas({
+  containerRef,
+}: {
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reducedMotion = mediaQuery.matches;
+    let isVisible = true;
+    let rafId = 0;
+    let lastTs = 0;
+    let elapsed = 0;
+    let width = 640;
+    let height = 700;
+
+    const pointer = { targetX: 0, targetY: 0, currentX: 0, currentY: 0 };
+
+    const rand = createSeededRandom(20260418);
+
+    // Pressed petals distributed delicately around the frame, leaning airy near copy
+    const petals: PetalParticle[] = Array.from({ length: 14 }, (_, idx) => {
+      const edgeBias = idx % 3 === 0;
+      const x = edgeBias
+        ? rand() < 0.5
+          ? 0.04 + rand() * 0.2
+          : 0.76 + rand() * 0.2
+        : 0.06 + rand() * 0.88;
+      const isRose = idx % 3 === 1;
+      return {
+        x,
+        y: rand(),
+        size: 13 + rand() * 19,
+        aspect: 0.42 + rand() * 0.24,
+        angle: rand() * Math.PI * 2,
+        spin: (rand() < 0.5 ? -1 : 1) * (0.08 + rand() * 0.14),
+        vy: 0.008 + rand() * 0.011,
+        swayAmp: 8 + rand() * 14,
+        swayFreq: 0.28 + rand() * 0.26,
+        phase: rand() * Math.PI * 2,
+        depth: 0.35 + rand() * 0.75,
+        isRose,
+        alpha: isRose ? 0.19 + rand() * 0.09 : 0.11 + rand() * 0.06,
+        lineWidth: isRose ? 0.9 : 0.75,
+      };
+    });
+
+    const specks: PollenSpeck[] = Array.from({ length: 26 }, (_, idx) => {
+      const isRose = idx % 4 === 0;
+      return {
+        x: 0.04 + rand() * 0.92,
+        y: rand(),
+        radius: 0.75 + rand() * 0.9,
+        vy: 0.006 + rand() * 0.012,
+        swayAmp: 4 + rand() * 9,
+        swayFreq: 0.35 + rand() * 0.4,
+        phase: rand() * Math.PI * 2,
+        depth: 0.25 + rand() * 0.85,
+        isRose,
+        alpha: isRose ? 0.18 + rand() * 0.09 : 0.11 + rand() * 0.06,
+      };
+    });
+
+    const stems: BotanicalStem[] = [
+      {
+        anchorX: -0.02,
+        anchorY: 0.94,
+        ctrlX: 0.14,
+        ctrlY: 0.66,
+        endX: 0.28,
+        endY: 0.44,
+        swayAmp: 10,
+        swayFreq: 0.32,
+        phase: 0.4,
+        depth: 0.5,
+        isRose: false,
+        alpha: 0.14,
+        leaves: [
+          { t: 0.28, side: 1, length: 18, width: 7, tilt: -0.55 },
+          { t: 0.46, side: -1, length: 20, width: 8, tilt: 0.58 },
+          { t: 0.64, side: 1, length: 16, width: 6.5, tilt: -0.48 },
+          { t: 0.82, side: -1, length: 13, width: 5.5, tilt: 0.42 },
+        ],
+      },
+      {
+        anchorX: 1.03,
+        anchorY: 0.16,
+        ctrlX: 0.86,
+        ctrlY: 0.22,
+        endX: 0.7,
+        endY: 0.06,
+        swayAmp: 8,
+        swayFreq: 0.28,
+        phase: 1.9,
+        depth: 0.7,
+        isRose: true,
+        alpha: 0.24,
+        leaves: [
+          { t: 0.32, side: -1, length: 17, width: 6.5, tilt: 0.5 },
+          { t: 0.56, side: 1, length: 15, width: 6, tilt: -0.45 },
+          { t: 0.78, side: -1, length: 12, width: 5, tilt: 0.38 },
+        ],
+      },
+      {
+        anchorX: 1.02,
+        anchorY: 0.86,
+        ctrlX: 0.85,
+        ctrlY: 0.68,
+        endX: 0.79,
+        endY: 0.46,
+        swayAmp: 9,
+        swayFreq: 0.25,
+        phase: 3.1,
+        depth: 0.45,
+        isRose: false,
+        alpha: 0.12,
+        leaves: [
+          { t: 0.3, side: -1, length: 15, width: 6, tilt: 0.55 },
+          { t: 0.54, side: 1, length: 17, width: 6.5, tilt: -0.52 },
+          { t: 0.77, side: -1, length: 13, width: 5, tilt: 0.44 },
+        ],
+      },
+      {
+        anchorX: 0.06,
+        anchorY: -0.02,
+        ctrlX: 0.12,
+        ctrlY: 0.14,
+        endX: 0.26,
+        endY: 0.22,
+        swayAmp: 7,
+        swayFreq: 0.34,
+        phase: 4.5,
+        depth: 0.6,
+        isRose: true,
+        alpha: 0.21,
+        leaves: [
+          { t: 0.38, side: 1, length: 13, width: 5, tilt: -0.42 },
+          { t: 0.68, side: -1, length: 11, width: 4.5, tilt: 0.46 },
+        ],
+      },
+    ];
+
+    const resize = () => {
+      const rect = container.getBoundingClientRect();
+      width = Math.max(240, rect.width);
+      height = Math.max(320, rect.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    const drawStem = (stem: BotanicalStem, t: number) => {
+      const px = pointer.currentX * 14 * stem.depth;
+      const py = pointer.currentY * 10 * stem.depth;
+      const sway = Math.sin(t * stem.swayFreq + stem.phase) * stem.swayAmp;
+
+      const x0 = stem.anchorX * width + px * 0.3;
+      const y0 = stem.anchorY * height + py * 0.3;
+      const cx = stem.ctrlX * width + px * 0.65 + sway * 0.55;
+      const cy = stem.ctrlY * height + py * 0.65 - sway * 0.18;
+      const x1 = stem.endX * width + px + sway;
+      const y1 = stem.endY * height + py - sway * 0.25;
+
+      const strokeColor = stem.isRose
+        ? `rgba(179, 106, 94, ${stem.alpha})`
+        : `rgba(246, 242, 234, ${stem.alpha})`;
+
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = stem.isRose ? 0.95 : 0.8;
+      ctx.lineCap = "round";
+
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(cx, cy, x1, y1);
+      ctx.stroke();
+
+      for (const leaf of stem.leaves) {
+        const u = 1 - leaf.t;
+        const lx = u * u * x0 + 2 * u * leaf.t * cx + leaf.t * leaf.t * x1;
+        const ly = u * u * y0 + 2 * u * leaf.t * cy + leaf.t * leaf.t * y1;
+        const dx = 2 * u * (cx - x0) + 2 * leaf.t * (x1 - cx);
+        const dy = 2 * u * (cy - y0) + 2 * leaf.t * (y1 - cy);
+        const tangent = Math.atan2(dy, dx);
+        const angle =
+          tangent +
+          leaf.side * (0.68 + Math.abs(leaf.tilt) * 0.3) +
+          Math.sin(t * (stem.swayFreq * 1.4) + stem.phase + leaf.t * 5) * 0.05;
+
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(leaf.length * 0.5, -leaf.width, leaf.length, 0);
+        ctx.quadraticCurveTo(leaf.length * 0.5, leaf.width, 0, 0);
+        ctx.stroke();
+
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(leaf.length * 0.84, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+
+    const drawPetal = (petal: PetalParticle, t: number) => {
+      const sway = Math.sin(t * petal.swayFreq + petal.phase) * petal.swayAmp;
+      const x = petal.x * width + sway + pointer.currentX * 18 * petal.depth;
+      const y = petal.y * height + pointer.currentY * 14 * petal.depth;
+      const angle = petal.angle + Math.sin(t * 0.4 + petal.phase) * 0.12;
+      const s = petal.size;
+      const w = s * petal.aspect;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.strokeStyle = petal.isRose
+        ? `rgba(179, 106, 94, ${petal.alpha})`
+        : `rgba(246, 242, 234, ${petal.alpha})`;
+      ctx.lineWidth = petal.lineWidth;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Asymmetric pressed petal contour
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.52);
+      ctx.bezierCurveTo(-w * 1.15, s * 0.18, -w * 1.05, -s * 0.46, -w * 0.18, -s * 0.52);
+      ctx.quadraticCurveTo(0, -s * 0.44, w * 0.22, -s * 0.5);
+      ctx.bezierCurveTo(w * 1.1, -s * 0.4, w * 1.12, s * 0.2, 0, s * 0.52);
+      ctx.stroke();
+
+      // Delicate midrib vein
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.44);
+      ctx.quadraticCurveTo(w * 0.08, -s * 0.02, 0, -s * 0.34);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawSpeck = (speck: PollenSpeck, t: number) => {
+      const sway = Math.sin(t * speck.swayFreq + speck.phase) * speck.swayAmp;
+      const x = speck.x * width + sway + pointer.currentX * 11 * speck.depth;
+      const y = speck.y * height + pointer.currentY * 9 * speck.depth;
+      ctx.fillStyle = speck.isRose
+        ? `rgba(179, 106, 94, ${speck.alpha})`
+        : `rgba(246, 242, 234, ${speck.alpha})`;
+      ctx.beginPath();
+      ctx.arc(x, y, speck.radius, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    const renderFrame = (dt: number) => {
+      ctx.clearRect(0, 0, width, height);
+
+      pointer.currentX += (pointer.targetX - pointer.currentX) * (reducedMotion ? 1 : 0.045);
+      pointer.currentY += (pointer.targetY - pointer.currentY) * (reducedMotion ? 1 : 0.045);
+
+      if (!reducedMotion && dt > 0) {
+        elapsed += dt;
+        for (const petal of petals) {
+          petal.y -= petal.vy * dt;
+          petal.angle += petal.spin * dt;
+          if (petal.y < -0.09) {
+            petal.y = 1.09;
+          }
+        }
+        for (const speck of specks) {
+          speck.y -= speck.vy * dt;
+          if (speck.y < -0.04) {
+            speck.y = 1.04;
+          }
+        }
+      }
+
+      for (const stem of stems) drawStem(stem, elapsed);
+      for (const petal of petals) drawPetal(petal, elapsed);
+      for (const speck of specks) drawSpeck(speck, elapsed);
+    };
+
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const tick = (ts: number) => {
+      if (reducedMotion || !isVisible || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      const dt = lastTs === 0 ? 0.016 : Math.min((ts - lastTs) / 1000, 0.05);
+      lastTs = ts;
+      renderFrame(dt);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (reducedMotion || !isVisible || document.hidden || rafId !== 0) return;
+      lastTs = 0;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    resize();
+    renderFrame(0);
+
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (reducedMotion) renderFrame(0);
+    });
+    ro.observe(container);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+        if (isVisible) {
+          startLoop();
+        } else {
+          stopLoop();
+        }
+      },
+      { threshold: 0.02 }
+    );
+    io.observe(container);
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (reducedMotion) return;
+      const rect = container.getBoundingClientRect();
+      const nx = ((event.clientX - rect.left) / Math.max(rect.width, 1) - 0.5) * 2;
+      const ny = ((event.clientY - rect.top) / Math.max(rect.height, 1) - 0.5) * 2;
+      pointer.targetX = Math.max(-1, Math.min(1, nx));
+      pointer.targetY = Math.max(-1, Math.min(1, ny));
+    };
+
+    const onPointerLeave = () => {
+      pointer.targetX = 0;
+      pointer.targetY = 0;
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    };
+
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      reducedMotion = event.matches;
+      if (reducedMotion) {
+        stopLoop();
+        pointer.targetX = 0;
+        pointer.targetY = 0;
+        pointer.currentX = 0;
+        pointer.currentY = 0;
+        renderFrame(0);
+      } else {
+        startLoop();
+      }
+    };
+
+    container.addEventListener("pointermove", onPointerMove, { passive: true });
+    container.addEventListener("pointerleave", onPointerLeave, { passive: true });
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    mediaQuery.addEventListener("change", onMotionChange);
+
+    startLoop();
+
+    return () => {
+      stopLoop();
+      ro.disconnect();
+      io.disconnect();
+      container.removeEventListener("pointermove", onPointerMove);
+      container.removeEventListener("pointerleave", onPointerLeave);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      mediaQuery.removeEventListener("change", onMotionChange);
+    };
+  }, [containerRef]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    />
+  );
+}
+
 export function AloreFloralSite() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -871,6 +1343,42 @@ export function AloreFloralSite() {
   // Care guide & FAQ state
   const [activeCareTab, setActiveCareTab] = useState<CareTabId>("rosas");
   const [openFaqId, setOpenFaqId] = useState<string>("horarios");
+
+  // Scroll & hero media refs
+  const heroSectionRef = useRef<HTMLElement | null>(null);
+  const heroLeftPanelRef = useRef<HTMLDivElement | null>(null);
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+
+  const { scrollYProgress: pageScrollProgress } = useScroll();
+  const scrollHairlineScaleX = useSpring(pageScrollProgress, {
+    stiffness: 200,
+    damping: 34,
+    restDelta: 0.001,
+  });
+
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroSectionRef,
+    offset: ["start start", "end start"],
+  });
+  const heroVideoY = useTransform(heroScrollProgress, [0, 1], ["-2%", "6%"]);
+  const heroVideoScale = useTransform(heroScrollProgress, [0, 1], [1.06, 1.12]);
+
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncPlayback = (reduce: boolean) => {
+      if (reduce) {
+        video.pause();
+      } else {
+        video.play().catch(() => {});
+      }
+    };
+    syncPlayback(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => syncPlayback(event.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -990,6 +1498,7 @@ export function AloreFloralSite() {
   ];
 
   return (
+    <MotionConfig reducedMotion="user">
     <div
       className="min-h-screen w-full overflow-x-clip bg-[#F6F2EA] text-[#26211C] selection:bg-[#233329] selection:text-[#F6F2EA]"
       style={{ fontFamily: "var(--font-jakarta), sans-serif" }}
@@ -1063,50 +1572,82 @@ export function AloreFloralSite() {
           </div>
         </div>
 
+        {/* Subtle editorial scroll-progress hairline */}
+        <motion.div
+          aria-hidden="true"
+          style={{ scaleX: scrollHairlineScaleX }}
+          className="pointer-events-none absolute right-0 -bottom-px left-0 h-[2px] origin-left bg-[#B36A5E]"
+        />
+
         {/* Mobile navigation drawer */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#D9D0C3] bg-[#FFFFFF] px-5 py-4">
-            <nav
-              className="flex flex-col divide-y divide-[#D9D0C3]"
-              aria-label="Menú móvil"
+        <AnimatePresence initial={false}>
+          {mobileMenuOpen && (
+            <motion.div
+              key="alore-mobile-menu"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.28, ease: BOTANICAL_EASE }}
+              className="overflow-hidden md:hidden border-t border-[#D9D0C3] bg-[#FFFFFF]"
             >
-              {navItems.map((item) => (
-                <button
-                  key={item.target}
-                  type="button"
-                  onClick={() => scrollToSection(item.target)}
-                  className="flex items-center justify-between py-3.5 text-left text-[13px] font-medium uppercase tracking-[0.08em] text-[#26211C]"
+              <div className="px-5 py-4">
+                <nav
+                  className="flex flex-col divide-y divide-[#D9D0C3]"
+                  aria-label="Menú móvil"
                 >
-                  <span>{item.label}</span>
-                  <ArrowDownRight className="h-4 w-4 text-[#233329]" />
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => scrollToSection("estudio")}
-                className="flex items-center justify-between py-3.5 text-left text-[13px] font-medium uppercase tracking-[0.08em] text-[#26211C]"
-              >
-                <span>Estudio y cobertura</span>
-                <ArrowDownRight className="h-4 w-4 text-[#233329]" />
-              </button>
-            </nav>
-            <p
-              className="mt-3 pt-3 border-t border-[#D9D0C3] text-[10px] uppercase tracking-[0.14em] text-[#26211C]/60"
-              style={{ fontFamily: "var(--font-mono), monospace" }}
-            >
-              Miraflores · Delivery express Lima
-            </p>
-          </div>
-        )}
+                  {navItems.map((item) => (
+                    <button
+                      key={item.target}
+                      type="button"
+                      onClick={() => scrollToSection(item.target)}
+                      className="flex items-center justify-between py-3.5 text-left text-[13px] font-medium uppercase tracking-[0.08em] text-[#26211C]"
+                    >
+                      <span>{item.label}</span>
+                      <ArrowDownRight className="h-4 w-4 text-[#233329]" />
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection("estudio")}
+                    className="flex items-center justify-between py-3.5 text-left text-[13px] font-medium uppercase tracking-[0.08em] text-[#26211C]"
+                  >
+                    <span>Estudio y cobertura</span>
+                    <ArrowDownRight className="h-4 w-4 text-[#233329]" />
+                  </button>
+                </nav>
+                <p
+                  className="mt-3 pt-3 border-t border-[#D9D0C3] text-[10px] uppercase tracking-[0.14em] text-[#26211C]/60"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  Miraflores · Delivery express Lima
+                </p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <main>
         {/* 1. Full-Viewport 50/50 Vertical Book Cover Hero */}
-        <section id="inicio" className="w-full border-b border-[#D9D0C3]">
+        <section
+          id="inicio"
+          ref={heroSectionRef}
+          className="w-full border-b border-[#D9D0C3]"
+        >
           <div className="grid grid-cols-1 lg:grid-cols-2 min-h-[600px] lg:min-h-[700px]">
-            {/* Left 50%: Solid Deep Cypress Book Cover Canvas */}
-            <div className="flex flex-col justify-between bg-[#233329] px-6 py-14 text-[#F6F2EA] sm:px-12 lg:px-14 xl:px-20 lg:py-16 min-w-0">
-              <div className="flex items-center gap-3">
+            {/* Left 50%: Solid Deep Cypress Book Cover Canvas + Floating Botanical Linework */}
+            <div
+              ref={heroLeftPanelRef}
+              className="relative flex flex-col justify-between overflow-hidden bg-[#233329] px-6 py-14 text-[#F6F2EA] sm:px-12 lg:px-14 xl:px-20 lg:py-16 min-w-0"
+            >
+              <BotanicalHeroCanvas containerRef={heroLeftPanelRef} />
+
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, ease: BOTANICAL_EASE }}
+                className="relative z-10 flex items-center gap-3"
+              >
                 <span className="h-px w-8 bg-[#B36A5E]" aria-hidden="true" />
                 <span
                   className="text-[11px] uppercase tracking-[0.18em] text-[#F6F2EA]"
@@ -1114,23 +1655,36 @@ export function AloreFloralSite() {
                 >
                   Estudio botánico · Miraflores
                 </span>
-              </div>
+              </motion.div>
 
-              <div className="my-12 lg:my-0">
-                <h1
+              <div className="relative z-10 my-12 lg:my-0">
+                <motion.h1
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.75, delay: 0.08, ease: BOTANICAL_EASE }}
                   className="font-normal text-[40px] sm:text-[54px] xl:text-[64px] leading-[1.03] tracking-[-0.025em] text-[#F6F2EA]"
                   style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
                 >
                   Flores de estación compuestas con{" "}
                   <em className="italic text-[#F6F2EA]">calma editorial</em>.
-                </h1>
+                </motion.h1>
 
-                <p className="mt-6 max-w-md text-[15px] sm:text-[16px] leading-[1.68] text-[#F6F2EA]/85">
+                <motion.p
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.7, delay: 0.16, ease: BOTANICAL_EASE }}
+                  className="mt-6 max-w-md text-[15px] sm:text-[16px] leading-[1.68] text-[#F6F2EA]/85"
+                >
                   Arreglos orgánicos armados a pedido en Miraflores con tallos de corte
                   local, cerámica en gres y tarjetas de algodón de 300 g para Lima.
-                </p>
+                </motion.p>
 
-                <div className="mt-9 flex flex-wrap items-center gap-5">
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.65, delay: 0.24, ease: BOTANICAL_EASE }}
+                  className="mt-9 flex flex-wrap items-center gap-5"
+                >
                   <button
                     type="button"
                     onClick={() => scrollToSection("taller")}
@@ -1146,31 +1700,52 @@ export function AloreFloralSite() {
                   >
                     Ver colección
                   </button>
-                </div>
+                </motion.div>
               </div>
 
-              <div
-                className="flex items-center justify-between gap-4 border-t border-[#F6F2EA]/20 pt-5 text-[10px] uppercase tracking-[0.16em] text-[#F6F2EA]/70"
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.7, delay: 0.34, ease: BOTANICAL_EASE }}
+                className="relative z-10 flex items-center justify-between gap-4 border-t border-[#F6F2EA]/20 pt-5 text-[10px] uppercase tracking-[0.16em] text-[#F6F2EA]/70"
                 style={{ fontFamily: "var(--font-mono), monospace" }}
               >
                 <span>Edición de temporada · Lima, Perú</span>
                 <span>Lám. 00</span>
-              </div>
+              </motion.div>
             </div>
 
-            {/* Right 50%: Edge-to-edge full-height unobstructed studio photo (zero overlays!) */}
-            <div className="relative h-[380px] sm:h-[460px] lg:h-auto lg:min-h-[700px] w-full bg-[#F6F2EA] overflow-hidden min-w-0">
-              <img
-                src="/images/projects/alore-diseno-floral.webp"
-                alt="Arreglo floral de temporada compuesto en el taller de Alore Diseño Floral en Miraflores"
-                className="absolute inset-0 h-full w-full object-cover object-center"
-              />
+            {/* Right 50%: Edge-to-edge looping botanical film with scroll-linked parallax (zero overlays!) */}
+            <div className="relative h-[380px] sm:h-[460px] lg:h-auto lg:min-h-[700px] w-full bg-[#233329] overflow-hidden min-w-0">
+              <motion.div
+                style={{ y: heroVideoY, scale: heroVideoScale }}
+                className="absolute inset-x-0 -top-[10%] h-[120%] w-full will-change-transform"
+              >
+                <video
+                  ref={heroVideoRef}
+                  src="/videos/demo-alore.mp4"
+                  poster="/images/projects/alore-diseno-floral.webp"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  aria-label="Arreglo floral de temporada en movimiento compuesto en el taller de Alore Diseño Floral en Miraflores"
+                  className="h-full w-full object-cover object-center"
+                />
+              </motion.div>
             </div>
           </div>
 
           {/* 3-column Hairline Dispatch Strip directly underneath hero */}
           <div className="border-t border-[#D9D0C3] bg-[#FFFFFF]">
-            <div className="mx-auto grid max-w-7xl grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#D9D0C3]">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_ONCE}
+              transition={{ duration: 0.55, ease: BOTANICAL_EASE }}
+              className="mx-auto grid max-w-7xl grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#D9D0C3]"
+            >
               <div className="px-5 py-5 md:px-10">
                 <p
                   className="text-[10px] uppercase tracking-[0.16em] text-[#B36A5E]"
@@ -1213,7 +1788,7 @@ export function AloreFloralSite() {
                   Algodón 300 g
                 </p>
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
@@ -1223,7 +1798,13 @@ export function AloreFloralSite() {
           className="scroll-mt-16 border-b border-[#D9D0C3] bg-[#F6F2EA]"
         >
           <div className="mx-auto max-w-7xl px-5 py-20 md:px-10 md:py-24">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_ONCE}
+              transition={{ duration: 0.6, ease: BOTANICAL_EASE }}
+              className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8"
+            >
               <div>
                 <p
                   className="text-[11px] uppercase tracking-[0.18em] text-[#B36A5E]"
@@ -1243,9 +1824,9 @@ export function AloreFloralSite() {
                 y carga cualquier composición directamente en el taller para ajustar
                 tamaño, dedicatoria o distrito de entrega.
               </p>
-            </div>
+            </motion.div>
 
-            {/* Filter controls */}
+            {/* Filter controls with sliding layoutId highlight */}
             <div
               className="mt-8 flex flex-wrap gap-2"
               role="tablist"
@@ -1264,15 +1845,23 @@ export function AloreFloralSite() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveCategory(category)}
-                    className={`inline-flex items-center gap-2 border px-4 py-2 text-[11px] font-medium uppercase tracking-[0.1em] transition whitespace-nowrap ${
+                    className={`relative inline-flex items-center gap-2 border px-4 py-2 text-[11px] font-medium uppercase tracking-[0.1em] transition-colors whitespace-nowrap ${
                       active
-                        ? "border-[#233329] bg-[#233329] text-[#F6F2EA]"
+                        ? "border-[#233329] text-[#F6F2EA]"
                         : "border-[#D9D0C3] bg-[#FFFFFF] text-[#26211C] hover:border-[#233329]"
                     }`}
                   >
-                    <span>{category}</span>
+                    {active && (
+                      <motion.span
+                        layoutId="alore-collection-tab-bg"
+                        transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-[#233329]"
+                      />
+                    )}
+                    <span className="relative z-10">{category}</span>
                     <span
-                      className={`text-[10px] tabular-nums ${
+                      className={`relative z-10 text-[10px] tabular-nums ${
                         active ? "text-[#F6F2EA]/75" : "text-[#26211C]/50"
                       }`}
                       style={{ fontFamily: "var(--font-mono), monospace" }}
@@ -1285,101 +1874,118 @@ export function AloreFloralSite() {
             </div>
 
             {/* Botanical print plate cards */}
-            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-l border-t border-[#D9D0C3]">
-              {filteredCollection.map((preset) => {
-                const pal =
-                  PALETTES.find((p) => p.id === preset.palette) ?? PALETTES[0];
-                const sz = SIZES.find((s) => s.id === preset.size) ?? SIZES[1];
-                const price = sz.price + getExtrasTotal(preset.extras);
-                return (
-                  <article
-                    key={preset.id}
-                    className="flex flex-col justify-between border-r border-b border-[#D9D0C3] bg-[#FFFFFF] p-6 transition hover:bg-[#F6F2EA]/50 min-w-0"
-                  >
-                    <div>
-                      <div
-                        className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.14em] text-[#26211C]/65"
-                        style={{ fontFamily: "var(--font-mono), monospace" }}
-                      >
-                        <span>
-                          {preset.edition} · {preset.category}
-                        </span>
-                        <span className="font-medium text-[#233329] tabular-nums">
-                          {formatPEN(price)}
-                        </span>
-                      </div>
-
-                      <div className="mt-4">
-                        <BotanicalSwatchPlate
-                          palette={pal}
-                          bloomTier={sz.bloomTier}
-                          heightLabel={sz.height}
-                          heightCm={sz.heightCm}
-                          showVase={preset.extras.includes("florero-gres")}
-                          showCandle={preset.extras.includes("vela-soya")}
-                          showRibbon={preset.extras.includes("lazo-seda")}
-                          compact
-                        />
-                      </div>
-
-                      <h3
-                        className="mt-5 text-[24px] leading-[1.18] text-[#26211C]"
-                        style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
-                      >
-                        {preset.name}
-                      </h3>
-                      <p
-                        className="mt-1 text-[10px] uppercase tracking-[0.13em] text-[#B36A5E]"
-                        style={{ fontFamily: "var(--font-mono), monospace" }}
-                      >
-                        {preset.subtitle} · {sz.stems}
-                      </p>
-                      <p className="mt-3 text-[13px] leading-[1.65] text-[#26211C]/80">
-                        {preset.notes}
-                      </p>
-
-                      {/* Stem composition list */}
-                      <div className="mt-4 border-t border-[#D9D0C3] pt-3">
-                        <p
-                          className="mb-2 text-[9px] uppercase tracking-[0.16em] text-[#26211C]/55"
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeCategory}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.26, ease: BOTANICAL_EASE }}
+                className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-l border-t border-[#D9D0C3]"
+              >
+                {filteredCollection.map((preset, idx) => {
+                  const pal =
+                    PALETTES.find((p) => p.id === preset.palette) ?? PALETTES[0];
+                  const sz = SIZES.find((s) => s.id === preset.size) ?? SIZES[1];
+                  const price = sz.price + getExtrasTotal(preset.extras);
+                  return (
+                    <motion.article
+                      key={preset.id}
+                      initial={{ opacity: 0, y: 12 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={VIEWPORT_ONCE}
+                      transition={{
+                        duration: 0.42,
+                        delay: Math.min(idx * 0.05, 0.2),
+                        ease: BOTANICAL_EASE,
+                      }}
+                      className="flex flex-col justify-between border-r border-b border-[#D9D0C3] bg-[#FFFFFF] p-6 transition hover:bg-[#F6F2EA]/50 min-w-0"
+                    >
+                      <div>
+                        <div
+                          className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.14em] text-[#26211C]/65"
                           style={{ fontFamily: "var(--font-mono), monospace" }}
                         >
-                          Composición de tallos
-                        </p>
-                        <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px] text-[#26211C]/80">
-                          {pal.species.map((sp, idx) => {
-                            const swatchColor = [
-                              pal.colors.primary,
-                              pal.colors.secondary,
-                              pal.colors.light,
-                              pal.colors.foliage,
-                            ][idx];
-                            return (
-                              <li key={sp} className="flex items-center gap-2 min-w-0">
-                                <span
-                                  className="h-2 w-2 shrink-0 border border-[#26211C]/25"
-                                  style={{ backgroundColor: swatchColor }}
-                                />
-                                <span className="truncate">{sp}</span>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
-                    </div>
+                          <span>
+                            {preset.edition} · {preset.category}
+                          </span>
+                          <span className="font-medium text-[#233329] tabular-nums">
+                            {formatPEN(price)}
+                          </span>
+                        </div>
 
-                    <button
-                      type="button"
-                      onClick={() => loadPreset(preset)}
-                      className="mt-6 flex w-full items-center justify-between border border-[#233329] bg-[#FFFFFF] px-4 py-3 text-[11px] font-medium uppercase tracking-[0.11em] text-[#233329] transition hover:bg-[#233329] hover:text-[#F6F2EA]"
-                    >
-                      <span>Cargar en taller</span>
-                      <ArrowDownRight className="h-3.5 w-3.5 shrink-0" />
-                    </button>
-                  </article>
-                );
-              })}
-            </div>
+                        <div className="mt-4">
+                          <BotanicalSwatchPlate
+                            palette={pal}
+                            bloomTier={sz.bloomTier}
+                            heightLabel={sz.height}
+                            heightCm={sz.heightCm}
+                            showVase={preset.extras.includes("florero-gres")}
+                            showCandle={preset.extras.includes("vela-soya")}
+                            showRibbon={preset.extras.includes("lazo-seda")}
+                            compact
+                          />
+                        </div>
+
+                        <h3
+                          className="mt-5 text-[24px] leading-[1.18] text-[#26211C]"
+                          style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                        >
+                          {preset.name}
+                        </h3>
+                        <p
+                          className="mt-1 text-[10px] uppercase tracking-[0.13em] text-[#B36A5E]"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
+                          {preset.subtitle} · {sz.stems}
+                        </p>
+                        <p className="mt-3 text-[13px] leading-[1.65] text-[#26211C]/80">
+                          {preset.notes}
+                        </p>
+
+                        {/* Stem composition list */}
+                        <div className="mt-4 border-t border-[#D9D0C3] pt-3">
+                          <p
+                            className="mb-2 text-[9px] uppercase tracking-[0.16em] text-[#26211C]/55"
+                            style={{ fontFamily: "var(--font-mono), monospace" }}
+                          >
+                            Composición de tallos
+                          </p>
+                          <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px] text-[#26211C]/80">
+                            {pal.species.map((sp, idxSp) => {
+                              const swatchColor = [
+                                pal.colors.primary,
+                                pal.colors.secondary,
+                                pal.colors.light,
+                                pal.colors.foliage,
+                              ][idxSp];
+                              return (
+                                <li key={sp} className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    className="h-2 w-2 shrink-0 border border-[#26211C]/25"
+                                    style={{ backgroundColor: swatchColor }}
+                                  />
+                                  <span className="truncate">{sp}</span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => loadPreset(preset)}
+                        className="mt-6 flex w-full items-center justify-between border border-[#233329] bg-[#FFFFFF] px-4 py-3 text-[11px] font-medium uppercase tracking-[0.11em] text-[#233329] transition hover:bg-[#233329] hover:text-[#F6F2EA]"
+                      >
+                        <span>Cargar en taller</span>
+                        <ArrowDownRight className="h-3.5 w-3.5 shrink-0" />
+                      </button>
+                    </motion.article>
+                  );
+                })}
+              </motion.div>
+            </AnimatePresence>
           </div>
         </section>
 
@@ -1389,7 +1995,13 @@ export function AloreFloralSite() {
           className="scroll-mt-16 border-b border-[#D9D0C3] bg-[#FFFFFF]"
         >
           <div className="mx-auto max-w-7xl px-5 py-20 md:px-10 md:py-24">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_ONCE}
+              transition={{ duration: 0.6, ease: BOTANICAL_EASE }}
+              className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8"
+            >
               <div>
                 <p
                   className="text-[11px] uppercase tracking-[0.18em] text-[#B36A5E]"
@@ -1409,26 +2021,35 @@ export function AloreFloralSite() {
                 de 300 g. El costo total y la tarifa por distrito en Lima se actualizan al
                 instante.
               </p>
-            </div>
+            </motion.div>
 
-            {loadedPresetLabel && !confirmation && (
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#233329] bg-[#F6F2EA] px-4 py-3 text-[13px] text-[#233329]">
-                <span className="inline-flex items-center gap-2">
-                  <Leaf className="h-3.5 w-3.5 shrink-0 text-[#B36A5E]" />
-                  <span>
-                    Lámina cargada en el taller: <strong>{loadedPresetLabel}</strong>
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setLoadedPresetLabel(null)}
-                  className="text-[10px] uppercase tracking-[0.14em] underline underline-offset-4 hover:text-[#B36A5E]"
-                  style={{ fontFamily: "var(--font-mono), monospace" }}
+            <AnimatePresence initial={false}>
+              {loadedPresetLabel && !confirmation && (
+                <motion.div
+                  key="alore-preset-banner"
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.25, ease: BOTANICAL_EASE }}
+                  className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#233329] bg-[#F6F2EA] px-4 py-3 text-[13px] text-[#233329]"
                 >
-                  Ocultar aviso
-                </button>
-              </div>
-            )}
+                  <span className="inline-flex items-center gap-2">
+                    <Leaf className="h-3.5 w-3.5 shrink-0 text-[#B36A5E]" />
+                    <span>
+                      Lámina cargada en el taller: <strong>{loadedPresetLabel}</strong>
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLoadedPresetLabel(null)}
+                    className="text-[10px] uppercase tracking-[0.14em] underline underline-offset-4 hover:text-[#B36A5E]"
+                    style={{ fontFamily: "var(--font-mono), monospace" }}
+                  >
+                    Ocultar aviso
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <form
               onSubmit={handleSubmitOrder}
@@ -1899,8 +2520,14 @@ export function AloreFloralSite() {
                 </div>
 
                 {/* Order total / confirmation */}
+                <AnimatePresence mode="wait">
                 {confirmation ? (
-                  <div
+                  <motion.div
+                    key="alore-order-confirmed"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.28, ease: BOTANICAL_EASE }}
                     role="status"
                     aria-live="polite"
                     className="border border-[#233329] bg-[#F6F2EA] p-5 space-y-4"
@@ -1982,9 +2609,16 @@ export function AloreFloralSite() {
                     >
                       Editar composición
                     </button>
-                  </div>
+                  </motion.div>
                 ) : (
-                  <div className="border border-[#D9D0C3] bg-[#F6F2EA] p-5 space-y-4">
+                  <motion.div
+                    key="alore-order-summary"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.24, ease: BOTANICAL_EASE }}
+                    className="border border-[#D9D0C3] bg-[#F6F2EA] p-5 space-y-4"
+                  >
                     <dl className="space-y-2.5 text-[13px]">
                       <div className="flex justify-between gap-3">
                         <dt className="text-[#26211C]/70">
@@ -2053,8 +2687,9 @@ export function AloreFloralSite() {
                           : activeWindow.range}
                       </span>
                     </p>
-                  </div>
+                  </motion.div>
                 )}
+                </AnimatePresence>
               </div>
             </form>
           </div>
@@ -2066,7 +2701,13 @@ export function AloreFloralSite() {
           className="scroll-mt-16 border-b border-[#D9D0C3] bg-[#F6F2EA]"
         >
           <div className="mx-auto max-w-7xl px-5 py-20 md:px-10 md:py-24">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_ONCE}
+              transition={{ duration: 0.6, ease: BOTANICAL_EASE }}
+              className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8"
+            >
               <div>
                 <p
                   className="text-[11px] uppercase tracking-[0.18em] text-[#B36A5E]"
@@ -2086,19 +2727,35 @@ export function AloreFloralSite() {
                 Diseñamos dirección floral a escala humana para casas, hoteles boutique
                 y mesas de comedor en Miraflores, Barranco y San Isidro.
               </p>
-            </div>
+            </motion.div>
 
             {/* 3 Formats Grid */}
             <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 border-l border-t border-[#D9D0C3]">
-              {EVENT_FORMATS.map((fmt) => {
+              {EVENT_FORMATS.map((fmt, idx) => {
                 const selected = fmt.id === selectedEventFormat;
                 return (
-                  <article
+                  <motion.article
                     key={fmt.id}
-                    className={`flex flex-col justify-between border-r border-b border-[#D9D0C3] p-6 sm:p-8 transition ${
+                    initial={{ opacity: 0, y: 14 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={VIEWPORT_ONCE}
+                    transition={{
+                      duration: 0.48,
+                      delay: idx * 0.06,
+                      ease: BOTANICAL_EASE,
+                    }}
+                    className={`relative flex flex-col justify-between border-r border-b border-[#D9D0C3] p-6 sm:p-8 transition-colors duration-300 ${
                       selected ? "bg-[#233329] text-[#F6F2EA]" : "bg-[#FFFFFF] text-[#26211C]"
                     }`}
                   >
+                    {selected && (
+                      <motion.span
+                        layoutId="alore-event-active-bar"
+                        transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                        aria-hidden="true"
+                        className="absolute inset-x-0 top-0 h-[3px] bg-[#B36A5E]"
+                      />
+                    )}
                     <div>
                       <div
                         className={`flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.16em] ${
@@ -2182,7 +2839,7 @@ export function AloreFloralSite() {
                       </span>
                       <ArrowDownRight className="h-3.5 w-3.5 shrink-0" />
                     </button>
-                  </article>
+                  </motion.article>
                 );
               })}
             </div>
@@ -2211,8 +2868,14 @@ export function AloreFloralSite() {
                 </div>
 
                 <div className="lg:col-span-8 min-w-0">
+                  <AnimatePresence mode="wait">
                   {eventConfirmation ? (
-                    <div
+                    <motion.div
+                      key="alore-event-confirmed"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.25, ease: BOTANICAL_EASE }}
                       role="status"
                       aria-live="polite"
                       className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#233329] bg-[#F6F2EA] p-5"
@@ -2241,9 +2904,14 @@ export function AloreFloralSite() {
                       >
                         Nueva consulta
                       </button>
-                    </div>
+                    </motion.div>
                   ) : (
-                    <form
+                    <motion.form
+                      key="alore-event-form"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.22, ease: BOTANICAL_EASE }}
                       onSubmit={handleEventInquiry}
                       className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
                     >
@@ -2339,8 +3007,9 @@ export function AloreFloralSite() {
                           Solicitar propuesta
                         </button>
                       </div>
-                    </form>
+                    </motion.form>
                   )}
+                  </AnimatePresence>
                 </div>
               </div>
             </div>
@@ -2353,7 +3022,13 @@ export function AloreFloralSite() {
           className="scroll-mt-16 border-b border-[#D9D0C3] bg-[#FFFFFF]"
         >
           <div className="mx-auto max-w-7xl px-5 py-20 md:px-10 md:py-24">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT_ONCE}
+              transition={{ duration: 0.6, ease: BOTANICAL_EASE }}
+              className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8"
+            >
               <div>
                 <p
                   className="text-[11px] uppercase tracking-[0.18em] text-[#B36A5E]"
@@ -2372,9 +3047,9 @@ export function AloreFloralSite() {
                 Cada flor responde distinto a la humedad y la luz de Lima. Consulta agua,
                 corte de tallo, iluminación y ritmo de cambio por especie.
               </p>
-            </div>
+            </motion.div>
 
-            {/* Care Guide Tabs */}
+            {/* Care Guide Tabs with sliding hairline */}
             <div
               role="tablist"
               aria-label="Guía de cuidado por especie"
@@ -2391,20 +3066,34 @@ export function AloreFloralSite() {
                     aria-selected={selected}
                     aria-controls={`panel-${guide.id}`}
                     onClick={() => setActiveCareTab(guide.id)}
-                    className={`-mb-px border-b-2 px-4 sm:px-6 py-3.5 text-[13px] transition whitespace-nowrap ${
+                    className={`relative -mb-px px-4 sm:px-6 py-3.5 text-[13px] transition-colors whitespace-nowrap ${
                       selected
-                        ? "border-[#233329] text-[#233329] font-medium"
-                        : "border-transparent text-[#26211C]/60 hover:text-[#26211C]"
+                        ? "text-[#233329] font-medium"
+                        : "text-[#26211C]/60 hover:text-[#26211C]"
                     }`}
                   >
                     {guide.label}
+                    {selected && (
+                      <motion.span
+                        layoutId="alore-care-tab-indicator"
+                        transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                        aria-hidden="true"
+                        className="absolute right-0 bottom-0 left-0 h-[2px] bg-[#233329]"
+                      />
+                    )}
                   </button>
                 );
               })}
             </div>
 
             {/* Active Tab Panel */}
-            <div
+            <AnimatePresence mode="wait">
+            <motion.div
+              key={activeCare.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.28, ease: BOTANICAL_EASE }}
               role="tabpanel"
               id={`panel-${activeCare.id}`}
               aria-labelledby={`tab-${activeCare.id}`}
@@ -2541,11 +3230,13 @@ export function AloreFloralSite() {
                           {metric.valueLabel}
                         </span>
                       </div>
-                      <div className="h-2 w-full bg-[#FFFFFF] border border-[#D9D0C3]">
-                        <div
-                          className="h-full transition-all duration-300"
+                      <div className="h-2 w-full overflow-hidden bg-[#FFFFFF] border border-[#D9D0C3]">
+                        <motion.div
+                          initial={{ width: "0%" }}
+                          animate={{ width: `${metric.percent}%` }}
+                          transition={{ duration: 0.65, ease: BOTANICAL_EASE }}
+                          className="h-full"
                           style={{
-                            width: `${metric.percent}%`,
                             backgroundColor:
                               metric.tone === "cypress" ? "#233329" : "#B36A5E",
                           }}
@@ -2583,7 +3274,8 @@ export function AloreFloralSite() {
                   {activeCare.limaTip}
                 </div>
               </div>
-            </div>
+            </motion.div>
+            </AnimatePresence>
 
             {/* Accordion FAQ */}
             <div className="mt-20 grid grid-cols-1 lg:grid-cols-12 gap-10 border-t border-[#D9D0C3] pt-16">
@@ -2632,14 +3324,23 @@ export function AloreFloralSite() {
                           )}
                         </span>
                       </button>
-                      {isOpen && (
-                        <div
-                          id={`faq-panel-${item.id}`}
-                          className="pb-5 pr-8 text-[14px] leading-[1.7] text-[#26211C]/80"
-                        >
-                          {item.answer}
-                        </div>
-                      )}
+                      <AnimatePresence initial={false}>
+                        {isOpen && (
+                          <motion.div
+                            key={`faq-panel-${item.id}`}
+                            id={`faq-panel-${item.id}`}
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.28, ease: BOTANICAL_EASE }}
+                            className="overflow-hidden"
+                          >
+                            <div className="pb-5 pr-8 text-[14px] leading-[1.7] text-[#26211C]/80">
+                              {item.answer}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   );
                 })}
@@ -2657,7 +3358,12 @@ export function AloreFloralSite() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
               {/* Left: Hours & Lima coverage zones */}
               <div className="lg:col-span-7 min-w-0 space-y-8">
-                <div>
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={VIEWPORT_ONCE}
+                  transition={{ duration: 0.6, ease: BOTANICAL_EASE }}
+                >
                   <p
                     className="text-[11px] uppercase tracking-[0.18em] text-[#B36A5E]"
                     style={{ fontFamily: "var(--font-mono), monospace" }}
@@ -2675,7 +3381,7 @@ export function AloreFloralSite() {
                     un distrito de cobertura para actualizar al instante el estimado de
                     envío en tu resumen express.
                   </p>
-                </div>
+                </motion.div>
 
                 {/* Hours */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 border border-[#D9D0C3] bg-[#FFFFFF] divide-y sm:divide-y-0 sm:divide-x divide-[#D9D0C3]">
@@ -2766,7 +3472,13 @@ export function AloreFloralSite() {
               </div>
 
               {/* Right: Flat Summary Card */}
-              <div className="lg:col-span-5 min-w-0">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={VIEWPORT_ONCE}
+                transition={{ duration: 0.6, delay: 0.08, ease: BOTANICAL_EASE }}
+                className="lg:col-span-5 min-w-0"
+              >
                 <div className="border border-[#233329] bg-[#FFFFFF] p-6 sm:p-8 space-y-6">
                   <div className="border-b border-[#D9D0C3] pb-4">
                     <p
@@ -2864,7 +3576,7 @@ export function AloreFloralSite() {
                     </button>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
         </section>
@@ -2944,8 +3656,14 @@ export function AloreFloralSite() {
       </footer>
 
       {/* Flat Slide-Over Order Summary Drawer */}
+      <AnimatePresence>
       {drawerOpen && (
-        <div
+        <motion.div
+          key="alore-drawer-root"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.24, ease: BOTANICAL_EASE }}
           className="fixed inset-0 z-50 flex justify-end"
           role="dialog"
           aria-modal="true"
@@ -2957,7 +3675,13 @@ export function AloreFloralSite() {
             onClick={() => setDrawerOpen(false)}
             aria-label="Cerrar resumen de pedido"
           />
-          <div className="flex h-full w-full max-w-md flex-col border-l border-[#D9D0C3] bg-[#FFFFFF] text-[#26211C]">
+          <motion.div
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ duration: 0.34, ease: BOTANICAL_EASE }}
+            className="flex h-full w-full max-w-md flex-col border-l border-[#D9D0C3] bg-[#FFFFFF] text-[#26211C]"
+          >
             <div className="flex items-center justify-between border-b border-[#D9D0C3] px-6 py-5">
               <div>
                 <p
@@ -3088,24 +3812,31 @@ export function AloreFloralSite() {
               </div>
 
               {/* Confirmation inside drawer if confirmed */}
-              {confirmation && (
-                <div
-                  role="status"
-                  aria-live="polite"
-                  className="border border-[#233329] bg-[#F6F2EA] p-4 space-y-1.5"
-                >
-                  <p
-                    className="text-[10px] uppercase tracking-[0.16em] text-[#B36A5E]"
-                    style={{ fontFamily: "var(--font-mono), monospace" }}
+              <AnimatePresence initial={false}>
+                {confirmation && (
+                  <motion.div
+                    key="alore-drawer-confirmation"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.24, ease: BOTANICAL_EASE }}
+                    role="status"
+                    aria-live="polite"
+                    className="border border-[#233329] bg-[#F6F2EA] p-4 space-y-1.5"
                   >
-                    Pedido confirmado · {confirmation.code}
-                  </p>
-                  <p className="text-[12px] leading-[1.55] text-[#26211C]/80">
-                    Simulación registrada para {confirmation.district} (
-                    {confirmation.windowRange}). No se realizó ningún cobro real.
-                  </p>
-                </div>
-              )}
+                    <p
+                      className="text-[10px] uppercase tracking-[0.16em] text-[#B36A5E]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
+                      Pedido confirmado · {confirmation.code}
+                    </p>
+                    <p className="text-[12px] leading-[1.55] text-[#26211C]/80">
+                      Simulación registrada para {confirmation.district} (
+                      {confirmation.windowRange}). No se realizó ningún cobro real.
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             <div className="border-t border-[#D9D0C3] bg-[#F6F2EA] px-6 py-5 space-y-3">
@@ -3150,10 +3881,12 @@ export function AloreFloralSite() {
                 Personalizar en taller
               </button>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }
 

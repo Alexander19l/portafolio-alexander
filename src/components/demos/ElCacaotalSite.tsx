@@ -1,6 +1,15 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 import {
   ArrowDownRight,
   ArrowRight,
@@ -516,6 +525,293 @@ function CacaoEmblem({ className }: { className?: string }) {
   );
 }
 
+const MONO_EASE = [0.22, 1, 0.36, 1] as const;
+
+const TOPO_PEAKS = [
+  { label: 'PIURA 340m', cx: 0.19, cy: 0.28, rx: 0.2, ry: 0.26, rings: 5, phase: 0.2, depth: 1.0 },
+  { label: 'AMAZONAS 720m', cx: 0.52, cy: 0.22, rx: 0.24, ry: 0.28, rings: 5, phase: 1.7, depth: 0.75 },
+  { label: 'SAN MARTÍN 410m', cx: 0.82, cy: 0.72, rx: 0.22, ry: 0.3, rings: 6, phase: 3.1, depth: 1.15 },
+  { label: 'CUSCO 980m', cx: 0.34, cy: 0.84, rx: 0.26, ry: 0.28, rings: 6, phase: 4.5, depth: 0.85 },
+] as const;
+
+function TopographicContourCanvas({
+  className,
+  showLabels = true,
+  density = 'full',
+}: {
+  className?: string;
+  showLabels?: boolean;
+  density?: 'full' | 'compact';
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let prefersReduced = motionQuery.matches;
+    let isVisible = true;
+    let rafId = 0;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let startTime = performance.now();
+
+    const pointerTarget = { x: 0, y: 0 };
+    const pointerCurrent = { x: 0, y: 0 };
+
+    const computedMono = getComputedStyle(canvas).getPropertyValue('--font-mono').trim();
+    const labelFont = `500 9.5px ${computedMono || 'ui-monospace, SFMono-Regular, Menlo, monospace'}`;
+
+    const drawContours = (elapsedSec: number) => {
+      if (width <= 0 || height <= 0) return;
+
+      ctx.clearRect(0, 0, width, height);
+
+      const px = pointerCurrent.x;
+      const py = pointerCurrent.y;
+      const lineCount = density === 'full' ? 14 : 10;
+      const xStep = density === 'full' ? 18 : 14;
+      const bandTop = -height * 0.06;
+      const bandBottom = height * 1.06;
+      const bandSpan = bandBottom - bandTop;
+
+      // 1. Flowing Andean elevation isolines across the full dark cacao ground
+      for (let i = 0; i < lineCount; i += 1) {
+        const t = i / (lineCount - 1);
+        const baseY = bandTop + t * bandSpan;
+        const isMajor = i % 3 === 0;
+        const depth = 0.35 + (i % 4) * 0.16;
+
+        ctx.beginPath();
+        ctx.strokeStyle = isMajor
+          ? 'rgba(194, 155, 72, 0.18)'
+          : 'rgba(239, 231, 217, 0.08)';
+        ctx.lineWidth = isMajor ? 1 : 0.7;
+
+        for (let x = -24; x <= width + 24; x += xStep) {
+          const nx = x / Math.max(width, 1);
+          const wave1 = Math.sin(nx * Math.PI * 2.1 + elapsedSec * 0.18 + i * 0.42) * 18;
+          const wave2 = Math.cos(nx * Math.PI * 4.3 - elapsedSec * 0.11 + i * 0.65) * 8;
+          const ridge =
+            Math.sin((nx - 0.15) * Math.PI * 1.2) * (t - 0.5) * 26 +
+            Math.exp(-Math.pow((nx - 0.28) / 0.22, 2)) * (t - 0.4) * -28 +
+            Math.exp(-Math.pow((nx - 0.78) / 0.25, 2)) * (t - 0.55) * 24;
+          const y = baseY + wave1 + wave2 + ridge + py * 12 * depth + Math.sin(nx * Math.PI) * px * 5 * depth;
+
+          if (x === -24) {
+            ctx.moveTo(x + px * 8 * depth, y);
+          } else {
+            ctx.lineTo(x + px * 8 * depth, y);
+          }
+        }
+        ctx.stroke();
+      }
+
+      // 2. Concentric closed isoline rings around Peruvian cacao highland massifs
+      const peaksToDraw = density === 'full' ? TOPO_PEAKS : TOPO_PEAKS.slice(0, 2);
+      const ringSegments = 64;
+
+      for (let pIdx = 0; pIdx < peaksToDraw.length; pIdx += 1) {
+        const peak = peaksToDraw[pIdx];
+        const centerX =
+          peak.cx * width +
+          Math.sin(elapsedSec * 0.14 + peak.phase) * 8 +
+          px * 16 * peak.depth;
+        const centerY =
+          peak.cy * height +
+          Math.cos(elapsedSec * 0.12 + peak.phase) * 6 +
+          py * 12 * peak.depth;
+        const maxRx = peak.rx * width;
+        const maxRy = peak.ry * height;
+
+        for (let r = 1; r <= peak.rings; r += 1) {
+          const scale = r / peak.rings;
+          const isMajorRing = r === 2 || r === peak.rings;
+          ctx.beginPath();
+          ctx.strokeStyle = isMajorRing
+            ? 'rgba(194, 155, 72, 0.18)'
+            : 'rgba(239, 231, 217, 0.08)';
+          ctx.lineWidth = isMajorRing ? 0.95 : 0.65;
+
+          for (let s = 0; s <= ringSegments; s += 1) {
+            const angle = (s / ringSegments) * Math.PI * 2;
+            const warp =
+              1 +
+              0.14 * Math.sin(angle * 3 + peak.phase + elapsedSec * 0.15 + r * 0.35) +
+              0.08 * Math.cos(angle * 2 - peak.phase * 0.7 - elapsedSec * 0.11);
+            const rx = maxRx * scale * warp;
+            const ry = maxRy * scale * warp;
+            const x = centerX + Math.cos(angle) * rx;
+            const y = centerY + Math.sin(angle) * ry;
+            if (s === 0) {
+              ctx.moveTo(x, y);
+            } else {
+              ctx.lineTo(x, y);
+            }
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+
+      // 3. Engraved elevation benchmark crosshairs & Peruvian origin coordinates
+      if (showLabels) {
+        const isNarrow = width < 640;
+        const padX = isNarrow ? 16 : Math.max(24, (width - 1280) / 2 + 40);
+        const midX = width * 0.545;
+
+        const labelSpecs: readonly {
+          text: string;
+          x: number;
+          y: number;
+          align: CanvasTextAlign;
+          depth: number;
+        }[] = isNarrow
+          ? [
+              { text: 'PIURA 340m', x: padX, y: 20, align: 'left', depth: 0.6 },
+              { text: 'AMAZONAS 720m', x: width - padX, y: 20, align: 'right', depth: 0.6 },
+              { text: 'CUSCO 980m', x: padX, y: height - 18, align: 'left', depth: 0.6 },
+              { text: 'SAN MARTÍN 410m', x: width - padX, y: height - 18, align: 'right', depth: 0.6 },
+            ]
+          : [
+              { text: 'PIURA 340m', x: padX, y: Math.max(82, height * 0.145), align: 'left', depth: 0.7 },
+              { text: 'AMAZONAS 720m', x: midX, y: Math.max(82, height * 0.145), align: 'right', depth: 0.9 },
+              { text: 'CUSCO 980m', x: padX, y: Math.min(height - 20, height * 0.915), align: 'left', depth: 0.8 },
+              { text: 'SAN MARTÍN 410m', x: midX, y: Math.min(height - 20, height * 0.915), align: 'right', depth: 0.65 },
+            ];
+
+        ctx.font = labelFont;
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i < labelSpecs.length; i += 1) {
+          const item = labelSpecs[i];
+          const x = item.x + px * 7 * item.depth;
+          const y = item.y + py * 5 * item.depth;
+          const tickDir = item.align === 'left' ? 1 : -1;
+
+          // Benchmark crosshair tick in muted harvest gold
+          ctx.strokeStyle = 'rgba(194, 155, 72, 0.34)';
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(x - 3.5, y);
+          ctx.lineTo(x + 3.5, y);
+          ctx.moveTo(x, y - 3.5);
+          ctx.lineTo(x, y + 3.5);
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(239, 231, 217, 0.30)';
+          ctx.textAlign = item.align;
+          ctx.fillText(item.text, x + tickDir * 10, y + 0.5);
+        }
+      }
+    };
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      width = Math.max(1, Math.round(rect.width));
+      height = Math.max(1, Math.round(rect.height));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawContours(prefersReduced ? 0 : (performance.now() - startTime) / 1000);
+    };
+
+    const tick = (now: number) => {
+      if (prefersReduced || !isVisible) {
+        rafId = 0;
+        return;
+      }
+      pointerCurrent.x += (pointerTarget.x - pointerCurrent.x) * 0.045;
+      pointerCurrent.y += (pointerTarget.y - pointerCurrent.y) * 0.045;
+      drawContours((now - startTime) / 1000);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (prefersReduced || !isVisible || rafId !== 0) return;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const handlePointerMove = (event: PointerEvent) => {
+      if (prefersReduced) return;
+      const nx = (event.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
+      const ny = (event.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
+      pointerTarget.x = Math.max(-1, Math.min(1, nx));
+      pointerTarget.y = Math.max(-1, Math.min(1, ny));
+    };
+
+    const handleMotionChange = (event: MediaQueryListEvent) => {
+      prefersReduced = event.matches;
+      if (prefersReduced) {
+        stopLoop();
+        pointerCurrent.x = 0;
+        pointerCurrent.y = 0;
+        pointerTarget.x = 0;
+        pointerTarget.y = 0;
+        drawContours(0);
+      } else {
+        startTime = performance.now();
+        startLoop();
+      }
+    };
+
+    resize();
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    resizeObserver?.observe(canvas);
+
+    const intersectionObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0];
+              isVisible = entry ? entry.isIntersecting : true;
+              if (isVisible) {
+                startLoop();
+              } else {
+                stopLoop();
+              }
+            },
+            { threshold: 0 }
+          )
+        : null;
+    intersectionObserver?.observe(canvas);
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    motionQuery.addEventListener('change', handleMotionChange);
+    startLoop();
+
+    return () => {
+      stopLoop();
+      resizeObserver?.disconnect();
+      intersectionObserver?.disconnect();
+      window.removeEventListener('pointermove', handlePointerMove);
+      motionQuery.removeEventListener('change', handleMotionChange);
+    };
+  }, [density, showLabels]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className={`pointer-events-none block h-full w-full ${className ?? ''}`}
+    />
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Main Component                                                            */
 /* -------------------------------------------------------------------------- */
@@ -537,6 +833,34 @@ export function ElCacaotalSite() {
   const [formError, setFormError] = useState<string | null>(null);
   const [voucher, setVoucher] = useState<VoucherData | null>(null);
   const [copiedFolio, setCopiedFolio] = useState(false);
+
+  const heroRef = useRef<HTMLElement | null>(null);
+  const heroVideoRef = useRef<HTMLVideoElement | null>(null);
+  const shouldReduceMotion = useReducedMotion();
+
+  const { scrollYProgress: pageScrollProgress } = useScroll();
+  const smoothScrollScale = useSpring(pageScrollProgress, {
+    stiffness: 180,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroMediaY = useTransform(heroScrollProgress, [0, 1], ['-4%', '7%']);
+  const heroMediaScale = useTransform(heroScrollProgress, [0, 1], [1.08, 1.14]);
+
+  useEffect(() => {
+    const video = heroVideoRef.current;
+    if (!video) return;
+    if (shouldReduceMotion) {
+      video.pause();
+    } else {
+      video.play().catch(() => {});
+    }
+  }, [shouldReduceMotion]);
 
   const activeRegion = useMemo(
     () => REGIONS.find((r) => r.id === activeRegionId) ?? REGIONS[0],
@@ -655,92 +979,43 @@ export function ElCacaotalSite() {
   ];
 
   return (
-    <div
-      className="min-h-screen w-full overflow-x-clip bg-[#EFE7D9] text-[#201511] selection:bg-[#C29B48] selection:text-[#201511]"
-      style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
-    >
-      {/* ------------------------------------------------------------------ */}
-      {/*  1. Monograph Header                                               */}
-      {/* ------------------------------------------------------------------ */}
-      <header className="sticky top-0 z-40 border-b border-[#EFE7D9]/15 bg-[#201511] text-[#EFE7D9]">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-10">
-          <a
-            href="#inicio"
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToSection('inicio');
-            }}
-            className="flex min-w-0 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C29B48]"
-          >
-            <CacaoEmblem className="h-6 w-6 shrink-0 text-[#C29B48]" />
-            <div className="min-w-0 leading-none">
-              <span
-                className="block truncate text-sm font-medium tracking-[0.22em] uppercase sm:text-base"
-                style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
-              >
-                EL CACAOTAL
-              </span>
-              <span
-                className="mt-1 block truncate text-[10px] tracking-[0.2em] text-[#C9BCAE] uppercase"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
-              >
-                JR. COLINA 111
-              </span>
-            </div>
-          </a>
-
-          <nav aria-label="Navegación principal" className="hidden items-center gap-8 md:flex">
-            {navItems.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection(item.id);
-                }}
-                className="text-xs tracking-[0.18em] text-[#EFE7D9]/80 uppercase transition-colors hover:text-[#C29B48] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C29B48]"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
-              >
-                {item.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => scrollToSection('cata')}
-              className="hidden cursor-pointer items-center gap-2 border border-[#C29B48] bg-[#C29B48] px-4 py-2 text-xs font-medium tracking-[0.14em] text-[#201511] uppercase transition-colors hover:border-[#EFE7D9] hover:bg-[#EFE7D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C29B48] sm:inline-flex"
-              style={{ fontFamily: 'var(--font-mono), monospace' }}
+    <MotionConfig reducedMotion="user">
+      <div
+        className="min-h-screen w-full overflow-x-clip bg-[#EFE7D9] text-[#201511] selection:bg-[#C29B48] selection:text-[#201511]"
+        style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
+      >
+        {/* ------------------------------------------------------------------ */}
+        {/*  1. Monograph Header                                               */}
+        {/* ------------------------------------------------------------------ */}
+        <header className="sticky top-0 z-40 border-b border-[#EFE7D9]/15 bg-[#201511]/95 text-[#EFE7D9] backdrop-blur-sm">
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-10">
+            <a
+              href="#inicio"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection('inicio');
+              }}
+              className="flex min-w-0 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C29B48]"
             >
-              <span>Reservar cata</span>
-              <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+              <CacaoEmblem className="h-6 w-6 shrink-0 text-[#C29B48]" />
+              <div className="min-w-0 leading-none">
+                <span
+                  className="block truncate text-sm font-medium tracking-[0.22em] uppercase sm:text-base"
+                  style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
+                >
+                  EL CACAOTAL
+                </span>
+                <span
+                  className="mt-1 block truncate text-[10px] tracking-[0.2em] text-[#C9BCAE] uppercase"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
+                  JR. COLINA 111
+                </span>
+              </div>
+            </a>
 
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((open) => !open)}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-nav-drawer"
-              aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center border border-[#EFE7D9]/25 text-[#EFE7D9] transition-colors hover:border-[#C29B48] hover:text-[#C29B48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C29B48] md:hidden"
-            >
-              {mobileMenuOpen ? (
-                <X className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <Menu className="h-5 w-5" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {mobileMenuOpen && (
-          <div
-            id="mobile-nav-drawer"
-            className="border-t border-[#EFE7D9]/15 bg-[#19100D] px-4 py-5 md:hidden"
-          >
-            <nav aria-label="Navegación móvil" className="flex flex-col divide-y divide-[#EFE7D9]/10">
-              {navItems.map((item, idx) => (
+            <nav aria-label="Navegación principal" className="hidden items-center gap-8 md:flex">
+              {navItems.map((item) => (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
@@ -748,117 +1023,255 @@ export function ElCacaotalSite() {
                     e.preventDefault();
                     scrollToSection(item.id);
                   }}
-                  className="flex items-center justify-between py-3.5 text-xs tracking-[0.2em] text-[#EFE7D9] uppercase transition-colors hover:text-[#C29B48]"
+                  className="text-xs tracking-[0.18em] text-[#EFE7D9]/80 uppercase transition-colors hover:text-[#C29B48] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C29B48]"
                   style={{ fontFamily: 'var(--font-mono), monospace' }}
                 >
-                  <span>{item.label}</span>
-                  <span className="text-[#C29B48]">0{idx + 1}</span>
+                  {item.label}
                 </a>
               ))}
             </nav>
-            <button
-              type="button"
-              onClick={() => scrollToSection('cata')}
-              className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 bg-[#C29B48] px-4 py-3 text-xs font-medium tracking-[0.16em] text-[#201511] uppercase transition-colors hover:bg-[#EFE7D9]"
-              style={{ fontFamily: 'var(--font-mono), monospace' }}
-            >
-              <span>Reservar cata</span>
-              <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-      </header>
 
-      <main>
-        {/* ---------------------------------------------------------------- */}
-        {/*  2. Full-Bleed Dark Editorial Hero                               */}
-        {/* ---------------------------------------------------------------- */}
-        <section
-          id="inicio"
-          className="relative flex min-h-[600px] w-full flex-col justify-between overflow-hidden bg-[#201511] text-[#EFE7D9] lg:min-h-[700px]"
-        >
-          {/* Subtle botanical monograph frame header */}
-          <div
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => scrollToSection('cata')}
+                className="hidden cursor-pointer items-center gap-2 border border-[#C29B48] bg-[#C29B48] px-4 py-2 text-xs font-medium tracking-[0.14em] text-[#201511] uppercase transition-colors hover:border-[#EFE7D9] hover:bg-[#EFE7D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C29B48] sm:inline-flex"
+                style={{ fontFamily: 'var(--font-mono), monospace' }}
+              >
+                <span>Reservar cata</span>
+                <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((open) => !open)}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-nav-drawer"
+                aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center border border-[#EFE7D9]/25 text-[#EFE7D9] transition-colors hover:border-[#C29B48] hover:text-[#C29B48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C29B48] md:hidden"
+              >
+                {mobileMenuOpen ? (
+                  <X className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <Menu className="h-5 w-5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Delicate harvest-gold scroll-progress hairline */}
+          <motion.div
             aria-hidden="true"
-            className="pointer-events-none mx-auto hidden w-full max-w-7xl px-6 pt-7 lg:block lg:px-10"
+            className="pointer-events-none absolute right-0 bottom-0 left-0 h-[1.5px] origin-left bg-[#C29B48]"
+            style={{ scaleX: smoothScrollScale }}
+          />
+
+          <AnimatePresence initial={false}>
+            {mobileMenuOpen && (
+              <motion.div
+                id="mobile-nav-drawer"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.28, ease: MONO_EASE }}
+                className="overflow-hidden border-t border-[#EFE7D9]/15 bg-[#19100D] md:hidden"
+              >
+                <div className="px-4 py-5">
+                  <nav aria-label="Navegación móvil" className="flex flex-col divide-y divide-[#EFE7D9]/10">
+                    {navItems.map((item, idx) => (
+                      <a
+                        key={item.id}
+                        href={`#${item.id}`}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          scrollToSection(item.id);
+                        }}
+                        className="flex items-center justify-between py-3.5 text-xs tracking-[0.2em] text-[#EFE7D9] uppercase transition-colors hover:text-[#C29B48]"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        <span>{item.label}</span>
+                        <span className="text-[#C29B48]">0{idx + 1}</span>
+                      </a>
+                    ))}
+                  </nav>
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('cata')}
+                    className="mt-5 flex w-full cursor-pointer items-center justify-center gap-2 bg-[#C29B48] px-4 py-3 text-xs font-medium tracking-[0.16em] text-[#201511] uppercase transition-colors hover:bg-[#EFE7D9]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    <span>Reservar cata</span>
+                    <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </header>
+
+        <main>
+          {/* ---------------------------------------------------------------- */}
+          {/*  2. Full-Bleed Dark Editorial Hero                               */}
+          {/* ---------------------------------------------------------------- */}
+          <section
+            ref={heroRef}
+            id="inicio"
+            className="relative flex min-h-[600px] w-full flex-col justify-between overflow-hidden bg-[#201511] text-[#EFE7D9] lg:min-h-[700px]"
           >
-            <div className="flex items-center justify-between border-t border-[#C29B48]/35 pt-3 text-[10px] tracking-[0.22em] text-[#C9BCAE] uppercase">
-              <span style={{ fontFamily: 'var(--font-mono), monospace' }}>
-                MONOGRAFÍA BOTÁNICA · THEOBROMA CACAO L.
-              </span>
-              <span style={{ fontFamily: 'var(--font-mono), monospace' }}>
-                12°08′56″ S · 77°01′22″ O
-              </span>
-            </div>
-          </div>
+            {/* Upper hero canvas area with live Peruvian topographic isolines */}
+            <div className="relative flex flex-1 flex-col justify-between">
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+                <TopographicContourCanvas showLabels density="full" />
+              </div>
 
-          <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-stretch gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10 lg:py-16">
-            <div className="flex flex-col justify-center lg:col-span-7">
-              <p
-                className="mb-5 flex items-center gap-3 text-[11px] tracking-[0.22em] text-[#C29B48] uppercase"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
+              {/* Subtle botanical monograph frame header */}
+              <motion.div
+                aria-hidden="true"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, ease: MONO_EASE }}
+                className="pointer-events-none relative z-10 mx-auto hidden w-full max-w-7xl px-6 pt-7 lg:block lg:px-10"
               >
-                <span className="inline-block h-px w-8 bg-[#C29B48]" aria-hidden="true" />
-                <span>Barranco · Lima — Barra bean-to-bar</span>
-              </p>
+                <div className="flex items-center justify-between border-t border-[#C29B48]/35 pt-3 text-[10px] tracking-[0.22em] text-[#C9BCAE] uppercase">
+                  <span style={{ fontFamily: 'var(--font-mono), monospace' }}>
+                    MONOGRAFÍA BOTÁNICA · THEOBROMA CACAO L.
+                  </span>
+                  <span style={{ fontFamily: 'var(--font-mono), monospace' }}>
+                    12°08′56″ S · 77°01′22″ O
+                  </span>
+                </div>
+              </motion.div>
 
-              <h1
-                className="text-[2.6rem] leading-[1.03] font-normal tracking-[-0.02em] text-[#EFE7D9] sm:text-6xl lg:text-[4.25rem] xl:text-[4.85rem]"
-                style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
-              >
-                Del grano nativo
-                <br />
-                <em className="font-normal text-[#C29B48] italic">a la barra</em>
-              </h1>
+              <div className="relative z-10 mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-stretch gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10 lg:py-16">
+                <div className="flex flex-col justify-center lg:col-span-7">
+                  <motion.p
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.55, ease: MONO_EASE }}
+                    className="mb-5 flex items-center gap-3 text-[11px] tracking-[0.22em] text-[#C29B48] uppercase"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    <span className="inline-block h-px w-8 bg-[#C29B48]" aria-hidden="true" />
+                    <span>Barranco · Lima — Barra bean-to-bar</span>
+                  </motion.p>
 
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-[#EFE7D9]/85 sm:text-lg">
-                El Perú resguarda una biodiversidad única de cacao fino de aroma. Trabajamos por
-                cosecha directa junto a productores de Piura, Amazonas, Cusco y San Martín para
-                tostar, refinar y catar cada origen sin atajos.
-              </p>
+                  <motion.h1
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.7, delay: 0.08, ease: MONO_EASE }}
+                    className="text-[2.6rem] leading-[1.03] font-normal tracking-[-0.02em] text-[#EFE7D9] sm:text-6xl lg:text-[4.25rem] xl:text-[4.85rem]"
+                    style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
+                  >
+                    Del grano nativo
+                    <br />
+                    <em className="font-normal text-[#C29B48] italic">a la barra</em>
+                  </motion.h1>
 
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('terroir')}
-                  className="inline-flex cursor-pointer items-center justify-center gap-2.5 bg-[#C29B48] px-6 py-3.5 text-xs font-medium tracking-[0.16em] text-[#201511] uppercase transition-colors hover:bg-[#EFE7D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C29B48]"
-                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  <motion.p
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.65, delay: 0.16, ease: MONO_EASE }}
+                    className="mt-6 max-w-xl text-base leading-relaxed text-[#EFE7D9]/85 sm:text-lg"
+                  >
+                    El Perú resguarda una biodiversidad única de cacao fino de aroma. Trabajamos por
+                    cosecha directa junto a productores de Piura, Amazonas, Cusco y San Martín para
+                    tostar, refinar y catar cada origen sin atajos.
+                  </motion.p>
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6, delay: 0.24, ease: MONO_EASE }}
+                    className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('terroir')}
+                      className="inline-flex cursor-pointer items-center justify-center gap-2.5 bg-[#C29B48] px-6 py-3.5 text-xs font-medium tracking-[0.16em] text-[#201511] uppercase transition-colors hover:bg-[#EFE7D9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C29B48]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      <span>Explorar terroir</span>
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('vuelo')}
+                      className="inline-flex cursor-pointer items-center justify-center gap-2.5 border border-[#EFE7D9]/45 bg-[#201511]/85 px-6 py-3.5 text-xs font-medium tracking-[0.16em] text-[#EFE7D9] uppercase transition-colors hover:border-[#C29B48] hover:text-[#C29B48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C29B48]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      <span>Armar vuelo de 3 barras</span>
+                    </button>
+                  </motion.div>
+                </div>
+
+                {/* High-contrast botanical specimen film plate with subtle scroll parallax */}
+                <motion.figure
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.8, delay: 0.14, ease: MONO_EASE }}
+                  className="flex flex-col border border-[#C29B48]/35 bg-[#19100D] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.65)] lg:col-span-5"
                 >
-                  <span>Explorar terroir</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('vuelo')}
-                  className="inline-flex cursor-pointer items-center justify-center gap-2.5 border border-[#EFE7D9]/45 bg-[#201511] px-6 py-3.5 text-xs font-medium tracking-[0.16em] text-[#EFE7D9] uppercase transition-colors hover:border-[#C29B48] hover:text-[#C29B48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C29B48]"
-                  style={{ fontFamily: 'var(--font-mono), monospace' }}
-                >
-                  <span>Armar vuelo de 3 barras</span>
-                </button>
+                  <figcaption
+                    className="flex items-center justify-between gap-2 border-b border-[#EFE7D9]/15 px-4 py-2.5 text-[10px] tracking-[0.18em] text-[#C9BCAE] uppercase"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    <span className="text-[#C29B48]">Lám. 01 · Filme</span>
+                    <span>Cacao fino de aroma · Perú</span>
+                  </figcaption>
+                  <div className="relative flex-1 overflow-hidden bg-[#19100D]">
+                    <motion.div
+                      className="h-full w-full will-change-transform"
+                      style={
+                        shouldReduceMotion
+                          ? undefined
+                          : { y: heroMediaY, scale: heroMediaScale }
+                      }
+                    >
+                      <video
+                        ref={heroVideoRef}
+                        src="/videos/demo-cacaotal.mp4"
+                        poster="/images/projects/el-cacaotal.webp"
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="metadata"
+                        aria-label="Mazorca abierta de cacao fino de aroma peruano, granos tostados y tabletas de chocolate negro en movimiento"
+                        className="aspect-[16/10] h-full w-full object-cover object-center lg:aspect-auto"
+                      />
+                    </motion.div>
+
+                    {/* Delicate monograph framing corner registration ticks */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-2.5 left-2.5 h-3 w-3 border-t border-l border-[#C29B48]/75"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-2.5 right-2.5 h-3 w-3 border-t border-r border-[#C29B48]/75"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-2.5 left-2.5 h-3 w-3 border-b border-l border-[#C29B48]/75"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-2.5 bottom-2.5 h-3 w-3 border-r border-b border-[#C29B48]/75"
+                    />
+                  </div>
+                  <div
+                    className="flex items-center justify-between gap-2 border-t border-[#EFE7D9]/15 px-4 py-2 text-[10px] tracking-[0.16em] text-[#C9BCAE] uppercase"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    <span className="truncate">05°–13° S · Bosques nativos</span>
+                    <span className="shrink-0 text-[#C29B48] tabular-nums">Loop · 06s</span>
+                  </div>
+                </motion.figure>
               </div>
             </div>
 
-            {/* Clean un-scrimmed botanical specimen plate */}
-            <figure className="flex flex-col border border-[#EFE7D9]/18 bg-[#19100D] lg:col-span-5">
-              <figcaption
-                className="flex items-center justify-between gap-2 border-b border-[#EFE7D9]/15 px-4 py-2.5 text-[10px] tracking-[0.18em] text-[#C9BCAE] uppercase"
-                style={{ fontFamily: 'var(--font-mono), monospace' }}
-              >
-                <span className="text-[#C29B48]">Lám. 01</span>
-                <span>Cacao fino de aroma · Perú</span>
-              </figcaption>
-              <div className="relative flex-1 overflow-hidden bg-[#19100D]">
-                <img
-                  src="/images/projects/el-cacaotal.webp"
-                  alt="Mazorca abierta de cacao fino de aroma peruano, granos tostados y trozos de chocolate negro sobre pizarra"
-                  className="aspect-[4/3] h-full w-full object-cover object-[66%_45%] lg:aspect-auto"
-                />
-              </div>
-            </figure>
-          </div>
-
-          {/* Specimen specification ledger anchored at hero base */}
-          <div className="border-t border-[#EFE7D9]/18 bg-[#19100D]">
+            {/* Specimen specification ledger anchored at hero base */}
+            <div className="relative z-10 border-t border-[#EFE7D9]/18 bg-[#19100D]">
             <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-[#EFE7D9]/12 sm:divide-y-0 lg:grid-cols-4">
               <div className="px-4 py-4 sm:px-6 lg:px-8">
                 <p
@@ -925,7 +1338,13 @@ export function ElCacaotalSite() {
         {/* ---------------------------------------------------------------- */}
         <section id="terroir" className="scroll-mt-16 border-b border-[#201511]/15 bg-[#EFE7D9] py-16 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-            <div className="flex flex-col justify-between gap-6 border-b border-[#201511]/20 pb-8 lg:flex-row lg:items-end">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.65, ease: MONO_EASE }}
+              className="flex flex-col justify-between gap-6 border-b border-[#201511]/20 pb-8 lg:flex-row lg:items-end"
+            >
               <div>
                 <p
                   className="text-[11px] tracking-[0.22em] text-[#7A5B1A] uppercase"
@@ -944,7 +1363,7 @@ export function ElCacaotalSite() {
                 Selecciona una región o un pin sobre la lámina cartográfica para consultar su
                 altitud, linaje genético, perfil de tueste y lectura sensorial.
               </p>
-            </div>
+            </motion.div>
 
             {/* Region selector ledger tabs */}
             <div
@@ -969,12 +1388,14 @@ export function ElCacaotalSite() {
                         : 'bg-[#F5EFE4] text-[#201511] hover:bg-[#E6DCCB]'
                     }`}
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`absolute top-0 right-0 left-0 h-[3px] transition-colors ${
-                        isActive ? 'bg-[#C29B48]' : 'bg-transparent'
-                      }`}
-                    />
+                    {isActive && (
+                      <motion.span
+                        layoutId="terroir-active-tab-bar"
+                        aria-hidden="true"
+                        transition={{ duration: 0.35, ease: MONO_EASE }}
+                        className="absolute top-0 right-0 left-0 h-[3px] bg-[#C29B48]"
+                      />
+                    )}
                     <div
                       className={`flex items-center justify-between text-[10px] tracking-[0.18em] uppercase ${
                         isActive ? 'text-[#C29B48]' : 'text-[#6B3826]'
@@ -996,23 +1417,41 @@ export function ElCacaotalSite() {
             </div>
 
             {/* Active botanical plate */}
-            <div
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.65, ease: MONO_EASE }}
               id={`panel-${activeRegion.id}`}
               role="tabpanel"
               aria-labelledby={`tab-${activeRegion.id}`}
               className="mt-8 grid grid-cols-1 border border-[#201511]/25 bg-[#F5EFE4] lg:grid-cols-12"
             >
-              {/* Left: Custom Peru elevation & region pin SVG schematic */}
-              <div className="flex flex-col justify-between border-b border-[#201511]/20 bg-[#201511] p-5 text-[#EFE7D9] sm:p-7 lg:col-span-5 lg:border-r lg:border-b-0">
+              {/* Left: Custom Peru elevation & region pin SVG schematic over live contours */}
+              <div className="relative flex flex-col justify-between overflow-hidden border-b border-[#201511]/20 bg-[#201511] p-5 text-[#EFE7D9] sm:p-7 lg:col-span-5 lg:border-r lg:border-b-0">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-75">
+                  <TopographicContourCanvas showLabels={false} density="compact" />
+                </div>
+
                 <div
-                  className="flex items-center justify-between gap-2 border-b border-[#EFE7D9]/15 pb-3 text-[10px] tracking-[0.2em] text-[#C9BCAE] uppercase"
+                  className="relative z-10 flex items-center justify-between gap-2 border-b border-[#EFE7D9]/15 pb-3 text-[10px] tracking-[0.2em] text-[#C9BCAE] uppercase"
                   style={{ fontFamily: 'var(--font-mono), monospace' }}
                 >
-                  <span>{activeRegion.plateNumber}</span>
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={activeRegion.plateNumber}
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.22, ease: MONO_EASE }}
+                    >
+                      {activeRegion.plateNumber}
+                    </motion.span>
+                  </AnimatePresence>
                   <span>ESQUEMA ALTITUDINAL · PERÚ</span>
                 </div>
 
-                <div className="my-4 w-full">
+                <div className="relative z-10 my-4 w-full">
                   <svg
                     viewBox="0 0 360 448"
                     className="mx-auto block h-auto w-full max-w-[360px]"
@@ -1071,6 +1510,7 @@ export function ElCacaotalSite() {
                     <path
                       d={PERU_OUTLINE_PATH}
                       fill="#2D1E18"
+                      fillOpacity="0.92"
                       stroke="#C29B48"
                       strokeOpacity="0.62"
                       strokeWidth="1.2"
@@ -1113,6 +1553,28 @@ export function ElCacaotalSite() {
                       </text>
                     </g>
 
+                    {/* Gliding crosshair reticle locked on active cacao origin */}
+                    <motion.g
+                      animate={{ x: activeRegion.svgX, y: activeRegion.svgY }}
+                      transition={{ duration: 0.45, ease: MONO_EASE }}
+                      className="pointer-events-none"
+                    >
+                      <circle
+                        cx={0}
+                        cy={0}
+                        r="14"
+                        fill="#C29B48"
+                        fillOpacity="0.14"
+                        stroke="#C29B48"
+                        strokeOpacity="0.75"
+                        strokeWidth="0.9"
+                      />
+                      <line x1={-18} y1={0} x2={-9} y2={0} stroke="#C29B48" strokeWidth="0.85" />
+                      <line x1={9} y1={0} x2={18} y2={0} stroke="#C29B48" strokeWidth="0.85" />
+                      <line x1={0} y1={-18} x2={0} y2={-9} stroke="#C29B48" strokeWidth="0.85" />
+                      <line x1={0} y1={9} x2={0} y2={18} stroke="#C29B48" strokeWidth="0.85" />
+                    </motion.g>
+
                     {/* All 4 cacao origin pins (clickable & keyboard focusable) */}
                     {REGIONS.map((region) => {
                       const isActive = region.id === activeRegion.id;
@@ -1131,52 +1593,6 @@ export function ElCacaotalSite() {
                           }}
                           className="cursor-pointer outline-none"
                         >
-                          {isActive && (
-                            <>
-                              <circle
-                                cx={region.svgX}
-                                cy={region.svgY}
-                                r="14"
-                                fill="#C29B48"
-                                fillOpacity="0.14"
-                                stroke="#C29B48"
-                                strokeOpacity="0.75"
-                                strokeWidth="0.9"
-                              />
-                              <line
-                                x1={region.svgX - 18}
-                                y1={region.svgY}
-                                x2={region.svgX - 9}
-                                y2={region.svgY}
-                                stroke="#C29B48"
-                                strokeWidth="0.85"
-                              />
-                              <line
-                                x1={region.svgX + 9}
-                                y1={region.svgY}
-                                x2={region.svgX + 18}
-                                y2={region.svgY}
-                                stroke="#C29B48"
-                                strokeWidth="0.85"
-                              />
-                              <line
-                                x1={region.svgX}
-                                y1={region.svgY - 18}
-                                x2={region.svgX}
-                                y2={region.svgY - 9}
-                                stroke="#C29B48"
-                                strokeWidth="0.85"
-                              />
-                              <line
-                                x1={region.svgX}
-                                y1={region.svgY + 9}
-                                x2={region.svgX}
-                                y2={region.svgY + 18}
-                                stroke="#C29B48"
-                                strokeWidth="0.85"
-                              />
-                            </>
-                          )}
                           <circle
                             cx={region.svgX}
                             cy={region.svgY}
@@ -1232,19 +1648,33 @@ export function ElCacaotalSite() {
                       {REGIONS.map((region) => {
                         const xStart = 34 + (region.altitudeMin / 1200) * 292;
                         const xEnd = 34 + (region.altitudeMax / 1200) * 292;
-                        const isActive = region.id === activeRegion.id;
                         return (
                           <rect
                             key={`elev-${region.id}`}
                             x={xStart}
-                            y={isActive ? 21 : 24}
+                            y={24}
                             width={Math.max(xEnd - xStart, 10)}
-                            height={isActive ? 11 : 5}
-                            fill={isActive ? '#C29B48' : '#6B3826'}
-                            fillOpacity={isActive ? 1 : 0.65}
+                            height={5}
+                            fill="#6B3826"
+                            fillOpacity={0.65}
                           />
                         );
                       })}
+                      {/* Smoothly gliding gold highlight window for active altitude band */}
+                      <motion.rect
+                        y={21}
+                        height={11}
+                        fill="#C29B48"
+                        initial={false}
+                        animate={{
+                          x: 34 + (activeRegion.altitudeMin / 1200) * 292,
+                          width: Math.max(
+                            ((activeRegion.altitudeMax - activeRegion.altitudeMin) / 1200) * 292,
+                            10
+                          ),
+                        }}
+                        transition={{ duration: 0.45, ease: MONO_EASE }}
+                      />
                       <g
                         fill="#C9BCAE"
                         fillOpacity="0.7"
@@ -1266,133 +1696,157 @@ export function ElCacaotalSite() {
                 </div>
 
                 <div
-                  className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EFE7D9]/15 pt-3 text-[10px] tracking-[0.16em] text-[#C9BCAE] uppercase"
+                  className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFE7D9]/15 pt-3 text-[10px] tracking-[0.16em] text-[#C9BCAE] uppercase"
                   style={{ fontFamily: 'var(--font-mono), monospace' }}
                 >
-                  <span className="tabular-nums">{activeRegion.coordinatesLabel}</span>
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={activeRegion.coordinatesLabel}
+                      initial={{ opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -3 }}
+                      transition={{ duration: 0.2, ease: MONO_EASE }}
+                      className="tabular-nums"
+                    >
+                      {activeRegion.coordinatesLabel}
+                    </motion.span>
+                  </AnimatePresence>
                   <span>{activeRegion.valley}</span>
                 </div>
               </div>
 
-              {/* Right: High-contrast monograph specimen sheet & sensory bars */}
+              {/* Right: High-contrast monograph specimen sheet & animated sensory bars */}
               <div className="flex flex-col justify-between p-5 sm:p-8 lg:col-span-7 lg:p-10">
                 <div>
-                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#201511]/15 pb-5">
-                    <div>
-                      <p
-                        className="text-[10px] tracking-[0.2em] text-[#7A5B1A] uppercase"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        {activeRegion.valley}
-                      </p>
-                      <h3
-                        className="mt-1.5 text-2xl font-normal text-[#201511] sm:text-3xl"
-                        style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
-                      >
-                        {activeRegion.label}
-                      </h3>
-                      <p
-                        className="mt-1 text-sm text-[#6B3826] italic"
-                        style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
-                      >
-                        {activeRegion.botanicalNote}
-                      </p>
-                    </div>
-                    <div className="border border-[#201511]/25 bg-[#EFE7D9] px-3.5 py-2 text-right">
-                      <span
-                        className="block text-[9px] tracking-[0.18em] text-[#5C473C] uppercase"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        Cacao de referencia
-                      </span>
-                      <span
-                        className="block text-2xl font-medium text-[#201511] tabular-nums"
-                        style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
-                      >
-                        {activeRegion.cacaoPercent}%
-                      </span>
-                    </div>
-                  </div>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={activeRegion.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.26, ease: MONO_EASE }}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#201511]/15 pb-5">
+                        <div>
+                          <p
+                            className="text-[10px] tracking-[0.2em] text-[#7A5B1A] uppercase"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            {activeRegion.valley}
+                          </p>
+                          <h3
+                            className="mt-1.5 text-2xl font-normal text-[#201511] sm:text-3xl"
+                            style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
+                          >
+                            {activeRegion.label}
+                          </h3>
+                          <p
+                            className="mt-1 text-sm text-[#6B3826] italic"
+                            style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
+                          >
+                            {activeRegion.botanicalNote}
+                          </p>
+                        </div>
+                        <div className="border border-[#201511]/25 bg-[#EFE7D9] px-3.5 py-2 text-right">
+                          <span
+                            className="block text-[9px] tracking-[0.18em] text-[#5C473C] uppercase"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            Cacao de referencia
+                          </span>
+                          <span
+                            className="block text-2xl font-medium text-[#201511] tabular-nums"
+                            style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
+                          >
+                            {activeRegion.cacaoPercent}%
+                          </span>
+                        </div>
+                      </div>
 
-                  <p className="mt-5 text-sm leading-relaxed text-[#3B2B23] sm:text-base">
-                    {activeRegion.summary}
-                  </p>
+                      <p className="mt-5 text-sm leading-relaxed text-[#3B2B23] sm:text-base">
+                        {activeRegion.summary}
+                      </p>
 
-                  {/* Editorial specification table */}
-                  <dl className="mt-6 grid grid-cols-1 border-t border-l border-[#201511]/18 sm:grid-cols-2">
-                    <div className="border-r border-b border-[#201511]/18 p-3.5">
-                      <dt
-                        className="text-[10px] tracking-[0.18em] text-[#7A5B1A] uppercase"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        Altitud
-                      </dt>
-                      <dd className="mt-1 text-sm font-medium text-[#201511] tabular-nums">
-                        {activeRegion.altitudeLabel}
-                      </dd>
-                    </div>
-                    <div className="border-r border-b border-[#201511]/18 p-3.5">
-                      <dt
-                        className="text-[10px] tracking-[0.18em] text-[#7A5B1A] uppercase"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        Variedad genética
-                      </dt>
-                      <dd className="mt-1 text-sm font-medium text-[#201511]">
-                        {activeRegion.geneticVariety}
-                      </dd>
-                    </div>
-                    <div className="border-r border-b border-[#201511]/18 p-3.5">
-                      <dt
-                        className="text-[10px] tracking-[0.18em] text-[#7A5B1A] uppercase"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        Perfil de tueste
-                      </dt>
-                      <dd className="mt-1 text-sm font-medium text-[#201511]">
-                        {activeRegion.roastProfile}{' '}
-                        <span
-                          className="text-xs font-normal text-[#5C473C] tabular-nums"
+                      {/* Editorial specification table */}
+                      <dl className="mt-6 grid grid-cols-1 border-t border-l border-[#201511]/18 sm:grid-cols-2">
+                        <div className="border-r border-b border-[#201511]/18 p-3.5">
+                          <dt
+                            className="text-[10px] tracking-[0.18em] text-[#7A5B1A] uppercase"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            Altitud
+                          </dt>
+                          <dd className="mt-1 text-sm font-medium text-[#201511] tabular-nums">
+                            {activeRegion.altitudeLabel}
+                          </dd>
+                        </div>
+                        <div className="border-r border-b border-[#201511]/18 p-3.5">
+                          <dt
+                            className="text-[10px] tracking-[0.18em] text-[#7A5B1A] uppercase"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            Variedad genética
+                          </dt>
+                          <dd className="mt-1 text-sm font-medium text-[#201511]">
+                            {activeRegion.geneticVariety}
+                          </dd>
+                        </div>
+                        <div className="border-r border-b border-[#201511]/18 p-3.5">
+                          <dt
+                            className="text-[10px] tracking-[0.18em] text-[#7A5B1A] uppercase"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            Perfil de tueste
+                          </dt>
+                          <dd className="mt-1 text-sm font-medium text-[#201511]">
+                            {activeRegion.roastProfile}{' '}
+                            <span
+                              className="text-xs font-normal text-[#5C473C] tabular-nums"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            >
+                              ({activeRegion.roastCurve})
+                            </span>
+                          </dd>
+                        </div>
+                        <div className="border-r border-b border-[#201511]/18 p-3.5">
+                          <dt
+                            className="text-[10px] tracking-[0.18em] text-[#7A5B1A] uppercase"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            Beneficio & cosecha
+                          </dt>
+                          <dd className="mt-1 text-sm font-medium text-[#201511]">
+                            {activeRegion.fermentation} · {activeRegion.harvestWindow}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      {/* Tasting notes */}
+                      <div className="mt-6">
+                        <p
+                          className="text-[10px] tracking-[0.2em] text-[#7A5B1A] uppercase"
                           style={{ fontFamily: 'var(--font-mono), monospace' }}
                         >
-                          ({activeRegion.roastCurve})
-                        </span>
-                      </dd>
-                    </div>
-                    <div className="border-r border-b border-[#201511]/18 p-3.5">
-                      <dt
-                        className="text-[10px] tracking-[0.18em] text-[#7A5B1A] uppercase"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        Beneficio & cosecha
-                      </dt>
-                      <dd className="mt-1 text-sm font-medium text-[#201511]">
-                        {activeRegion.fermentation} · {activeRegion.harvestWindow}
-                      </dd>
-                    </div>
-                  </dl>
+                          Notas de cata percibidas
+                        </p>
+                        <ul className="mt-2.5 flex flex-wrap gap-2">
+                          {activeRegion.tastingNotes.map((note, idx) => (
+                            <motion.li
+                              key={note}
+                              initial={{ opacity: 0, y: 6 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: 0.25, delay: idx * 0.04, ease: MONO_EASE }}
+                              className="border border-[#6B3826]/40 bg-[#EFE7D9] px-3 py-1 text-xs font-medium text-[#201511]"
+                            >
+                              {note}
+                            </motion.li>
+                          ))}
+                        </ul>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
 
-                  {/* Tasting notes */}
-                  <div className="mt-6">
-                    <p
-                      className="text-[10px] tracking-[0.2em] text-[#7A5B1A] uppercase"
-                      style={{ fontFamily: 'var(--font-mono), monospace' }}
-                    >
-                      Notas de cata percibidas
-                    </p>
-                    <ul className="mt-2.5 flex flex-wrap gap-2">
-                      {activeRegion.tastingNotes.map((note) => (
-                        <li
-                          key={note}
-                          className="border border-[#6B3826]/40 bg-[#EFE7D9] px-3 py-1 text-xs font-medium text-[#201511]"
-                        >
-                          {note}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Sensory meter bars */}
+                  {/* Sensory meter bars — persistently mounted so widths glide smoothly on toggle */}
                   <div className="mt-7 border-t border-[#201511]/15 pt-6">
                     <div className="flex items-center justify-between">
                       <p
@@ -1410,7 +1864,7 @@ export function ElCacaotalSite() {
                     </div>
 
                     <div className="mt-4 space-y-3">
-                      {SENSORY_LABELS.map((item) => {
+                      {SENSORY_LABELS.map((item, idx) => {
                         const value = activeRegion.sensory[item.key];
                         return (
                           <div key={item.key} className="grid grid-cols-[106px_1fr_34px] items-center gap-3 sm:grid-cols-[120px_1fr_38px]">
@@ -1421,17 +1875,28 @@ export function ElCacaotalSite() {
                               {item.label}
                             </span>
                             <div
-                              className="relative h-2.5 w-full bg-[#201511]/12"
+                              className="relative h-2.5 w-full overflow-hidden bg-[#201511]/12"
                               role="meter"
                               aria-label={item.label}
                               aria-valuemin={0}
                               aria-valuemax={10}
                               aria-valuenow={value}
                             >
-                              <div
-                                className="h-full bg-[#6B3826] transition-[width] duration-300 ease-out motion-reduce:transition-none"
-                                style={{ width: `${value * 10}%` }}
-                              />
+                              <motion.div
+                                initial={false}
+                                animate={{ width: `${value * 10}%` }}
+                                transition={{
+                                  duration: 0.55,
+                                  delay: idx * 0.035,
+                                  ease: MONO_EASE,
+                                }}
+                                className="relative h-full bg-[#6B3826]"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute top-0 right-0 bottom-0 w-[2px] bg-[#C29B48]"
+                                />
+                              </motion.div>
                               <span
                                 aria-hidden="true"
                                 className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-px bg-[#F5EFE4]/80"
@@ -1441,7 +1906,18 @@ export function ElCacaotalSite() {
                               className="text-right text-xs font-medium text-[#201511] tabular-nums"
                               style={{ fontFamily: 'var(--font-mono), monospace' }}
                             >
-                              {value}/10
+                              <AnimatePresence mode="wait">
+                                <motion.span
+                                  key={`${activeRegion.id}-${item.key}-${value}`}
+                                  initial={{ opacity: 0, y: 3 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  exit={{ opacity: 0, y: -3 }}
+                                  transition={{ duration: 0.18, ease: MONO_EASE }}
+                                  className="inline-block"
+                                >
+                                  {value}/10
+                                </motion.span>
+                              </AnimatePresence>
                             </span>
                           </div>
                         );
@@ -1468,7 +1944,7 @@ export function ElCacaotalSite() {
                   </button>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </div>
         </section>
 
@@ -1477,7 +1953,13 @@ export function ElCacaotalSite() {
         {/* ---------------------------------------------------------------- */}
         <section id="vuelo" className="scroll-mt-16 border-b border-[#EFE7D9]/15 bg-[#201511] py-16 text-[#EFE7D9] sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-            <div className="flex flex-col justify-between gap-6 border-b border-[#EFE7D9]/20 pb-8 lg:flex-row lg:items-end">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.65, ease: MONO_EASE }}
+              className="flex flex-col justify-between gap-6 border-b border-[#EFE7D9]/20 pb-8 lg:flex-row lg:items-end"
+            >
               <div>
                 <p
                   className="text-[11px] tracking-[0.22em] text-[#C29B48] uppercase"
@@ -1527,25 +2009,31 @@ export function ElCacaotalSite() {
                   <span>Limpiar</span>
                 </button>
               </div>
-            </div>
+            </motion.div>
 
-            {flightNotice && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="mt-6 flex items-center justify-between gap-4 border border-[#C29B48] bg-[#2D1E18] px-4 py-3 text-xs text-[#EFE7D9]"
-              >
-                <span>{flightNotice}</span>
-                <button
-                  type="button"
-                  onClick={() => setFlightNotice(null)}
-                  aria-label="Cerrar aviso"
-                  className="cursor-pointer text-[#C29B48] hover:text-[#EFE7D9]"
+            <AnimatePresence initial={false}>
+              {flightNotice && (
+                <motion.div
+                  role="status"
+                  aria-live="polite"
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: MONO_EASE }}
+                  className="mt-6 flex items-center justify-between gap-4 border border-[#C29B48] bg-[#2D1E18] px-4 py-3 text-xs text-[#EFE7D9]"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            )}
+                  <span>{flightNotice}</span>
+                  <button
+                    type="button"
+                    onClick={() => setFlightNotice(null)}
+                    aria-label="Cerrar aviso"
+                    className="cursor-pointer text-[#C29B48] hover:text-[#EFE7D9]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
               {/* Bar catalog */}
@@ -1759,34 +2247,43 @@ export function ElCacaotalSite() {
 
                   {/* Pairing recommendation */}
                   <div className="mt-6 border-t border-b border-[#201511]/20 py-5">
-                    <div className="flex items-start gap-3">
-                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-[#6B3826]/40 bg-[#201511] text-[#C29B48]">
-                        <Coffee className="h-4 w-4" aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0">
-                        <p
-                          className="text-[10px] tracking-[0.18em] text-[#7A5B1A] uppercase"
-                          style={{ fontFamily: 'var(--font-mono), monospace' }}
-                        >
-                          Maridaje recomendado
-                        </p>
-                        <h4
-                          className="mt-0.5 text-lg font-medium text-[#201511]"
-                          style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
-                        >
-                          {pairing.beverage}
-                        </h4>
-                        <p
-                          className="mt-0.5 text-[11px] text-[#6B3826] tabular-nums"
-                          style={{ fontFamily: 'var(--font-mono), monospace' }}
-                        >
-                          {pairing.temperature} · {pairing.preparation}
-                        </p>
-                        <p className="mt-2 text-xs leading-relaxed text-[#3B2B23]">
-                          {pairing.rationale}
-                        </p>
-                      </div>
-                    </div>
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={pairing.beverage}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.24, ease: MONO_EASE }}
+                        className="flex items-start gap-3"
+                      >
+                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border border-[#6B3826]/40 bg-[#201511] text-[#C29B48]">
+                          <Coffee className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0">
+                          <p
+                            className="text-[10px] tracking-[0.18em] text-[#7A5B1A] uppercase"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            Maridaje recomendado
+                          </p>
+                          <h4
+                            className="mt-0.5 text-lg font-medium text-[#201511]"
+                            style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
+                          >
+                            {pairing.beverage}
+                          </h4>
+                          <p
+                            className="mt-0.5 text-[11px] text-[#6B3826] tabular-nums"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            {pairing.temperature} · {pairing.preparation}
+                          </p>
+                          <p className="mt-2 text-xs leading-relaxed text-[#3B2B23]">
+                            {pairing.rationale}
+                          </p>
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
                   </div>
 
                   {/* Flight total */}
@@ -1831,7 +2328,13 @@ export function ElCacaotalSite() {
         {/* ---------------------------------------------------------------- */}
         <section id="cata" className="scroll-mt-16 bg-[#EFE7D9] py-16 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-            <div className="flex flex-col justify-between gap-6 border-b border-[#201511]/20 pb-8 lg:flex-row lg:items-end">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.65, ease: MONO_EASE }}
+              className="flex flex-col justify-between gap-6 border-b border-[#201511]/20 pb-8 lg:flex-row lg:items-end"
+            >
               <div>
                 <p
                   className="text-[11px] tracking-[0.22em] text-[#7A5B1A] uppercase"
@@ -1850,7 +2353,7 @@ export function ElCacaotalSite() {
                 Catas íntimas de uno a seis asistentes en Jr. Colina 111. Elige el formato, fecha y
                 horario para emitir tu vale de sala al instante.
               </p>
-            </div>
+            </motion.div>
 
             <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
               {/* Booking form */}
@@ -2057,12 +2560,18 @@ export function ElCacaotalSite() {
 
               {/* Right: Live preview ledger OR issued Voucher */}
               <div className="lg:col-span-5">
-                {voucher ? (
-                  <div
-                    role="status"
-                    aria-live="polite"
-                    className="relative border-2 border-[#201511] bg-[#201511] p-6 text-[#EFE7D9] sm:p-8"
-                  >
+                <AnimatePresence mode="wait">
+                  {voucher ? (
+                    <motion.div
+                      key={`voucher-${voucher.folio}`}
+                      role="status"
+                      aria-live="polite"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.32, ease: MONO_EASE }}
+                      className="relative border-2 border-[#201511] bg-[#201511] p-6 text-[#EFE7D9] sm:p-8"
+                    >
                     <div className="border border-[#C29B48]/55 p-5 sm:p-6">
                       <div className="flex items-start justify-between gap-3 border-b border-[#EFE7D9]/20 pb-4">
                         <div className="flex items-center gap-2.5">
@@ -2200,9 +2709,16 @@ export function ElCacaotalSite() {
                         </button>
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 ) : (
-                  <div className="flex h-full flex-col justify-between border border-[#201511]/25 bg-[#F5EFE4] p-6 sm:p-8">
+                  <motion.div
+                    key="booking-preview"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.28, ease: MONO_EASE }}
+                    className="flex h-full flex-col justify-between border border-[#201511]/25 bg-[#F5EFE4] p-6 sm:p-8"
+                  >
                     <div>
                       <p
                         className="text-[10px] tracking-[0.2em] text-[#7A5B1A] uppercase"
@@ -2297,8 +2813,9 @@ export function ElCacaotalSite() {
                     >
                       Jr. Colina 111 · Barranco, Lima
                     </div>
-                  </div>
+                  </motion.div>
                 )}
+                </AnimatePresence>
               </div>
             </div>
           </div>
@@ -2388,9 +2905,10 @@ export function ElCacaotalSite() {
             <p>Concepto de rediseño funcional — Caso de estudio de portafolio</p>
             <p className="text-[#C29B48]/90 uppercase">Lámina 05 · El Cacaotal</p>
           </div>
-        </div>
-      </footer>
-    </div>
+          </div>
+        </footer>
+      </div>
+    </MotionConfig>
   );
 }
 

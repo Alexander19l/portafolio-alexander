@@ -1,7 +1,14 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -636,6 +643,28 @@ const CORPORATE_PROGRAMS: CorporateProgram[] = [
   },
 ];
 
+const OVEN_MARQUEE_ITEMS = [
+  { time: '07:00', label: 'BAGUETTE TRADICIÓN' },
+  { time: '08:30', label: 'CAMPESINO MASA MADRE' },
+  { time: '10:00', label: 'CROISSANT DE MANTEQUILLA' },
+  { time: '11:30', label: 'FOCACCIA DE ROMERO' },
+  { time: '13:00', label: 'INTEGRAL CON SEMILLAS' },
+  { time: '16:00', label: 'TANDA DE TARDE' },
+] as const;
+
+const FERMENTATION_STAGES = [
+  { hours: '0h', label: 'Harina de piedra' },
+  { hours: '18h', label: 'Fermentación en frío' },
+  { hours: '36h', label: 'Horno de piso' },
+] as const;
+
+const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as const;
+
+const SECTION_REVEAL_VIEWPORT = {
+  once: true,
+  amount: 0.15,
+} as const;
+
 const FAQ_ITEMS: FaqEntry[] = [
   {
     id: 'conservacion',
@@ -719,6 +748,27 @@ export function PanDeLaCholaSite() {
   const [activeProgramId, setActiveProgramId] = useState<CorporateProgramId>('cafeterias');
   const [openFaqId, setOpenFaqId] = useState<string | null>('conservacion');
   const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const heroRef = useRef<HTMLElement | null>(null);
+  const fermentationRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroVideoY = useTransform(heroScrollProgress, [0, 1], ['0%', '14%']);
+  const heroVideoScale = useTransform(heroScrollProgress, [0, 1], [1.06, 1.14]);
+  const heroCopyY = useTransform(heroScrollProgress, [0, 1], [0, -24]);
+
+  const { scrollYProgress: fermentationScrollProgress } = useScroll({
+    target: fermentationRef,
+    offset: ['start 85%', 'end 25%'],
+  });
+  const fermentationScaleX = useSpring(fermentationScrollProgress, {
+    stiffness: 140,
+    damping: 26,
+    restDelta: 0.001,
+  });
 
   const itemsById = useMemo(() => {
     const map = new Map<string, BakeryItem>();
@@ -943,6 +993,36 @@ export function PanDeLaCholaSite() {
         className="min-h-screen w-full overflow-x-clip bg-[#1D1511] text-[#FFF9F0]"
         style={SANS_STYLE}
       >
+        <style>{`
+          @keyframes chola-oven-marquee {
+            from {
+              transform: translate3d(0, 0, 0);
+            }
+            to {
+              transform: translate3d(-50%, 0, 0);
+            }
+          }
+          .chola-marquee-track {
+            animation: chola-oven-marquee 34s linear infinite;
+            will-change: transform;
+          }
+          .chola-marquee:hover .chola-marquee-track,
+          .chola-marquee:focus-within .chola-marquee-track {
+            animation-play-state: paused;
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .chola-marquee {
+              overflow-x: auto;
+            }
+            .chola-marquee-track {
+              animation: none !important;
+              transform: none !important;
+            }
+            .chola-marquee-duplicate {
+              display: none !important;
+            }
+          }
+        `}</style>
         {/* NAVBAR SÓLIDA PLANA #1D1511 */}
         <header className="fixed inset-x-0 top-0 z-40 border-b border-[#F6D88C]/30 bg-[#1D1511]">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:px-6 lg:px-10">
@@ -1101,87 +1181,122 @@ export function PanDeLaCholaSite() {
         </header>
 
         <main>
-          {/* 1. HERO POSTER PLANO: BANDA TERRACOTA #8E3B23 + FOTO FULL-BLEED LIMPIA + DOCK SÓLIDO #1D1511 */}
-          <section id="inicio" className="w-full bg-[#8E3B23] pt-16 sm:pt-[72px]">
-            {/* Banda superior sólida del póster */}
-            <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-10 lg:py-14">
-              <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                <div className="min-w-0 max-w-4xl">
-                  <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.45 }}
-                    className="inline-flex max-w-full items-center gap-2 rounded-full bg-[#F6D88C] px-3.5 py-1.5 text-[#1D1511]"
-                  >
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#8E3B23]" />
-                    <span
-                      className="truncate text-[10px] font-bold uppercase tracking-[0.16em] sm:text-[11px]"
-                      style={MONO_STYLE}
-                    >
-                      Horno activo · Masa madre 48 h · Lima
-                    </span>
-                  </motion.div>
+          {/* 1. HERO FULL-BLEED 92VH CON VIDEO EN BUCLE + PARALLAX + DOCK SÓLIDO #1D1511 */}
+          <section
+            id="inicio"
+            ref={heroRef}
+            className="relative flex min-h-[92svh] w-full flex-col bg-[#1D1511] pt-16 sm:pt-[72px]"
+          >
+            {/* Escenario full-bleed con video de obrador y parallax suave */}
+            <div className="relative flex flex-1 flex-col justify-end overflow-hidden border-t-[3px] border-[#8E3B23] bg-[#1D1511]">
+              <motion.div
+                style={{ y: heroVideoY, scale: heroVideoScale }}
+                className="pointer-events-none absolute -top-[14%] -bottom-[14%] inset-x-0 will-change-transform"
+              >
+                <video
+                  src="/videos/demo-chola.mp4"
+                  poster="/images/projects/el-pan-de-la-chola.webp"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  aria-hidden="true"
+                  className="h-full w-full object-cover object-[50%_54%]"
+                />
+              </motion.div>
 
-                  <motion.h1
+              {/* Velo editorial cálido de alto contraste sin blurs pesados */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[#8E3B23]/22 mix-blend-multiply"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1D1511]/95 via-[#1D1511]/52 to-[#1D1511]/40"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#1D1511]/82 via-[#1D1511]/34 to-transparent"
+              />
+
+              <motion.div
+                style={{ y: heroCopyY }}
+                className="relative z-10 mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-10 lg:py-20"
+              >
+                <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+                  <div className="min-w-0 max-w-4xl">
+                    <motion.div
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
+                      className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#1D1511]/25 bg-[#F6D88C] px-3.5 py-1.5 text-[#1D1511]"
+                    >
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-[#8E3B23]" />
+                      <span
+                        className="truncate text-[10px] font-bold uppercase tracking-[0.16em] sm:text-[11px]"
+                        style={MONO_STYLE}
+                      >
+                        Horno activo · Masa madre 48 h · Lima
+                      </span>
+                    </motion.div>
+
+                    <motion.h1
+                      initial={{ opacity: 0, y: 18 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.65, delay: 0.08, ease: EDITORIAL_EASE }}
+                      className="mt-5 font-normal leading-[0.94] tracking-[-0.03em] text-[#FFF9F0]"
+                      style={{
+                        ...SERIF_STYLE,
+                        fontSize: 'clamp(2.9rem, 8.2vw, 6.5rem)',
+                        textShadow: '0 2px 24px rgba(29, 21, 17, 0.48)',
+                      }}
+                    >
+                      Harina, agua, sal{' '}
+                      <span className="italic text-[#F6D88C]">y tiempo.</span>
+                    </motion.h1>
+                  </div>
+
+                  <motion.div
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-                    className="mt-5 font-normal leading-[0.94] tracking-[-0.03em] text-[#FFF9F0]"
-                    style={{
-                      ...SERIF_STYLE,
-                      fontSize: 'clamp(2.85rem, 8.2vw, 6.4rem)',
-                    }}
+                    transition={{ duration: 0.58, delay: 0.18, ease: EDITORIAL_EASE }}
+                    className="max-w-md space-y-5 lg:pb-1"
                   >
-                    Harina, agua, sal{' '}
-                    <span className="italic text-[#F6D88C]">y tiempo.</span>
-                  </motion.h1>
+                    <p
+                      className="text-sm leading-relaxed text-[#FFF9F0]/95 sm:text-base"
+                      style={{ textShadow: '0 1px 12px rgba(29, 21, 17, 0.5)' }}
+                    >
+                      Obrador artesanal de Lima con harinas orgánicas molidas en
+                      piedra, sal de Maras y fermentación natural en frío. Bollería
+                      laminada a mano y café peruano en cuatro barrios.
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      <a
+                        href="#horneado"
+                        className="inline-flex items-center gap-2 rounded-full border-2 border-[#8E3B23] bg-[#8E3B23] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FFF9F0] transition-colors hover:border-[#A8482C] hover:bg-[#A8482C]"
+                        style={MONO_STYLE}
+                      >
+                        <Flame className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
+                        Ver tandas de hoy
+                      </a>
+                      <a
+                        href="#carta"
+                        className="inline-flex items-center gap-2 rounded-full border-2 border-[#FFF9F0]/85 bg-[#1D1511]/60 px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#FFF9F0] transition-colors hover:bg-[#FFF9F0] hover:text-[#1D1511]"
+                        style={MONO_STYLE}
+                      >
+                        Explorar carta
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
+                      </a>
+                    </div>
+                  </motion.div>
                 </div>
-
-                <motion.div
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.55, delay: 0.18 }}
-                  className="max-w-md space-y-5 lg:pb-1"
-                >
-                  <p className="text-sm leading-relaxed text-[#FFF9F0]/92 sm:text-base">
-                    Obrador artesanal de Lima con harinas orgánicas molidas en
-                    piedra, sal de Maras y fermentación natural en frío. Bollería
-                    laminada a mano y café peruano en cuatro barrios.
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-3">
-                    <a
-                      href="#horneado"
-                      className="inline-flex items-center gap-2 rounded-full bg-[#1D1511] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#F6D88C] transition-colors hover:bg-[#2F221C]"
-                      style={MONO_STYLE}
-                    >
-                      <Flame className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
-                      Ver tandas de hoy
-                    </a>
-                    <a
-                      href="#carta"
-                      className="inline-flex items-center gap-2 rounded-full border-2 border-[#FFF9F0] bg-[#8E3B23] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#FFF9F0] transition-colors hover:bg-[#FFF9F0] hover:text-[#1D1511]"
-                      style={MONO_STYLE}
-                    >
-                      Explorar carta
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
-                    </a>
-                  </div>
-                </motion.div>
-              </div>
-            </div>
-
-            {/* Fotografía full-bleed completamente limpia y sin capas superpuestas */}
-            <div className="w-full overflow-hidden border-y-2 border-[#1D1511] bg-[#1D1511]">
-              <img
-                src="/images/projects/el-pan-de-la-chola.webp"
-                alt="Hogazas de masa madre y bollería laminada recién salidas del horno sobre mesa de piedra en El Pan de la Chola"
-                className="block h-[270px] w-full object-cover object-[50%_58%] sm:h-[410px] lg:h-[520px]"
-              />
+              </motion.div>
             </div>
 
             {/* Dock sólido inferior de estado del horno */}
-            <div className="w-full border-b-2 border-[#1D1511] bg-[#1D1511]">
+            <div className="relative z-10 w-full border-t-2 border-[#8E3B23] bg-[#1D1511]">
               <div className="mx-auto max-w-7xl">
                 <div className="flex flex-col divide-y divide-[#FFF9F0]/14 sm:flex-row sm:items-stretch sm:justify-between sm:divide-x sm:divide-y-0">
                   <div className="grid flex-1 grid-cols-2 divide-x divide-[#FFF9F0]/14 lg:grid-cols-3">
@@ -1255,13 +1370,62 @@ export function PanDeLaCholaSite() {
             </div>
           </section>
 
+          {/* CINTA CONTINUA DEL HORNO — #F6D88C / #1D1511 */}
+          <div
+            className="chola-marquee relative w-full overflow-hidden border-y-2 border-[#1D1511] bg-[#F6D88C] py-3 text-[#1D1511] sm:py-3.5"
+            role="region"
+            aria-label="Horarios de salida del horno"
+          >
+            <div className="chola-marquee-track flex w-max items-center">
+              {[false, true].map((isDuplicate) => (
+                <ul
+                  key={isDuplicate ? 'duplicate' : 'primary'}
+                  aria-hidden={isDuplicate ? true : undefined}
+                  className={`flex shrink-0 items-center gap-6 pr-6 sm:gap-9 sm:pr-9 ${
+                    isDuplicate ? 'chola-marquee-duplicate' : ''
+                  }`}
+                >
+                  {OVEN_MARQUEE_ITEMS.map((entry) => (
+                    <li
+                      key={`${isDuplicate ? 'dup' : 'main'}-${entry.time}`}
+                      className="flex shrink-0 items-center gap-6 sm:gap-9"
+                    >
+                      <a
+                        href="#horneado"
+                        tabIndex={isDuplicate ? -1 : undefined}
+                        className="inline-flex items-center gap-2.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.16em] text-[#1D1511] transition-colors hover:text-[#8E3B23] sm:text-xs"
+                        style={MONO_STYLE}
+                      >
+                        <span className="tabular-nums text-[#8E3B23]">
+                          {entry.time}
+                        </span>
+                        <span>{entry.label}</span>
+                      </a>
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 shrink-0 rotate-45 bg-[#8E3B23]"
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ))}
+            </div>
+          </div>
+
           {/* 2. #horneado — BANDA MANTEQUILLA #F6D88C */}
           <section
             id="horneado"
+            ref={fermentationRef}
             className="scroll-mt-16 w-full bg-[#F6D88C] py-16 text-[#1D1511] sm:py-24"
           >
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-              <div className="flex flex-col justify-between gap-6 border-b-2 border-[#1D1511] pb-8 lg:flex-row lg:items-end">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={SECTION_REVEAL_VIEWPORT}
+                transition={{ duration: 0.55, ease: EDITORIAL_EASE }}
+                className="flex flex-col justify-between gap-6 border-b-2 border-[#1D1511] pb-8 lg:flex-row lg:items-end"
+              >
                 <div className="min-w-0">
                   <p
                     className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8E3B23]"
@@ -1290,7 +1454,73 @@ export function PanDeLaCholaSite() {
                     5 tandas diarias · Cierre de mostrador 17:00
                   </p>
                 </div>
-              </div>
+              </motion.div>
+
+              {/* Barra de fermentación vinculada al scroll */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={SECTION_REVEAL_VIEWPORT}
+                transition={{ duration: 0.5, delay: 0.06, ease: EDITORIAL_EASE }}
+                className="mt-8 rounded-2xl border-2 border-[#1D1511] bg-[#FFF9F0] px-4 py-4 sm:px-6 sm:py-5"
+              >
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8E3B23] sm:text-[11px]"
+                    style={MONO_STYLE}
+                  >
+                    <Wheat className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                    Viaje de la masa · Progreso de fermentación
+                  </span>
+                  <span
+                    className="text-[10px] font-semibold uppercase tracking-[0.14em] tabular-nums text-[#1D1511]/65 sm:text-[11px]"
+                    style={MONO_STYLE}
+                  >
+                    0h → 18h → 36h
+                  </span>
+                </div>
+
+                <div
+                  className="relative h-2.5 w-full overflow-hidden rounded-full border border-[#1D1511]/20 bg-[#F4EBD9]"
+                  aria-hidden="true"
+                >
+                  <motion.div
+                    className="h-full w-full rounded-full bg-[#8E3B23]"
+                    style={{
+                      scaleX: fermentationScaleX,
+                      transformOrigin: '0% 50%',
+                    }}
+                  />
+                </div>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 text-[10px] sm:gap-4 sm:text-xs">
+                  {FERMENTATION_STAGES.map((stage, index) => (
+                    <div
+                      key={stage.hours}
+                      className={`flex flex-col ${
+                        index === 1
+                          ? 'items-center text-center'
+                          : index === 2
+                            ? 'items-end text-right'
+                            : 'items-start text-left'
+                      }`}
+                    >
+                      <span
+                        className="font-bold tabular-nums text-[#8E3B23]"
+                        style={MONO_STYLE}
+                      >
+                        {stage.hours}
+                      </span>
+                      <span
+                        className="mt-0.5 italic leading-tight text-[#1D1511]"
+                        style={SERIF_STYLE}
+                      >
+                        {stage.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
 
               <div className="mt-10">
                 <div className="mb-3 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.16em] text-[#1D1511]/75">
@@ -1537,7 +1767,13 @@ export function PanDeLaCholaSite() {
             className="scroll-mt-16 w-full border-t-2 border-[#1D1511] bg-[#8E3B23] py-16 text-[#FFF9F0] sm:py-24"
           >
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-              <div className="flex flex-col justify-between gap-6 border-b border-[#F6D88C]/40 pb-8 lg:flex-row lg:items-end">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={SECTION_REVEAL_VIEWPORT}
+                transition={{ duration: 0.55, ease: EDITORIAL_EASE }}
+                className="flex flex-col justify-between gap-6 border-b border-[#F6D88C]/40 pb-8 lg:flex-row lg:items-end"
+              >
                 <div className="min-w-0">
                   <p
                     className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F6D88C]"
@@ -1564,7 +1800,7 @@ export function PanDeLaCholaSite() {
                     hora para ver cuándo sale del horno.
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
               {/* Filtros por categoría */}
               <div
@@ -1858,7 +2094,13 @@ export function PanDeLaCholaSite() {
             className="scroll-mt-16 w-full border-t-2 border-[#1D1511] bg-[#FFF9F0] py-16 text-[#1D1511] sm:py-24"
           >
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-              <div className="flex flex-col justify-between gap-6 border-b-2 border-[#1D1511] pb-8 lg:flex-row lg:items-end">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={SECTION_REVEAL_VIEWPORT}
+                transition={{ duration: 0.55, ease: EDITORIAL_EASE }}
+                className="flex flex-col justify-between gap-6 border-b-2 border-[#1D1511] pb-8 lg:flex-row lg:items-end"
+              >
                 <div className="min-w-0 max-w-3xl">
                   <p
                     className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8E3B23]"
@@ -1878,15 +2120,23 @@ export function PanDeLaCholaSite() {
                   decisiones simples: tiempo en frío, molienda íntegra y materia
                   prima peruana con origen conocido.
                 </p>
-              </div>
+              </motion.div>
 
               {/* 3 pilares concretos del oficio */}
               <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
-                {CRAFT_PILLARS.map((pillar) => {
+                {CRAFT_PILLARS.map((pillar, idx) => {
                   const Icon = pillar.icon;
                   return (
-                    <article
+                    <motion.article
                       key={pillar.number}
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={SECTION_REVEAL_VIEWPORT}
+                      transition={{
+                        duration: 0.5,
+                        delay: idx * 0.08,
+                        ease: EDITORIAL_EASE,
+                      }}
                       className="flex flex-col justify-between rounded-2xl border-2 border-[#1D1511] bg-[#F4EBD9] p-6"
                     >
                       <div>
@@ -1917,13 +2167,19 @@ export function PanDeLaCholaSite() {
                       >
                         Pilar {pillar.number} / 03
                       </p>
-                    </article>
+                    </motion.article>
                   );
                 })}
               </div>
 
               {/* Tabla de origen de ingredientes */}
-              <div className="mt-12 overflow-hidden rounded-2xl border-2 border-[#1D1511] bg-[#FFF9F0]">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={SECTION_REVEAL_VIEWPORT}
+                transition={{ duration: 0.55, ease: EDITORIAL_EASE }}
+                className="mt-12 overflow-hidden rounded-2xl border-2 border-[#1D1511] bg-[#FFF9F0]"
+              >
                 <div className="flex flex-col justify-between gap-2 border-b-2 border-[#1D1511] bg-[#1D1511] px-5 py-4 text-[#FFF9F0] sm:flex-row sm:items-center sm:px-6">
                   <p
                     className="text-xs font-bold uppercase tracking-[0.18em] text-[#F6D88C]"
@@ -2021,7 +2277,7 @@ export function PanDeLaCholaSite() {
                     </tbody>
                   </table>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </section>
 
@@ -2031,7 +2287,13 @@ export function PanDeLaCholaSite() {
             className="scroll-mt-16 w-full border-t-2 border-[#1D1511] bg-[#F6D88C] py-16 text-[#1D1511] sm:py-24"
           >
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-              <div className="flex flex-col justify-between gap-6 border-b-2 border-[#1D1511] pb-8 lg:flex-row lg:items-end">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={SECTION_REVEAL_VIEWPORT}
+                transition={{ duration: 0.55, ease: EDITORIAL_EASE }}
+                className="flex flex-col justify-between gap-6 border-b-2 border-[#1D1511] pb-8 lg:flex-row lg:items-end"
+              >
                 <div className="min-w-0">
                   <p
                     className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8E3B23]"
@@ -2059,14 +2321,22 @@ export function PanDeLaCholaSite() {
                     canasta de pre-pedido y pasar por mostrador sin filas.
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
               <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {BRANCHES.map((branch, idx) => {
                   const isActiveBranch = branch.name === selectedBranch;
                   return (
-                    <article
+                    <motion.article
                       key={branch.name}
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={SECTION_REVEAL_VIEWPORT}
+                      transition={{
+                        duration: 0.48,
+                        delay: idx * 0.06,
+                        ease: EDITORIAL_EASE,
+                      }}
                       className={`flex flex-col justify-between rounded-2xl border-2 p-6 transition-colors ${
                         isActiveBranch
                           ? 'border-[#1D1511] bg-[#1D1511] text-[#FFF9F0]'
@@ -2168,7 +2438,7 @@ export function PanDeLaCholaSite() {
                         </span>
                         <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
                       </button>
-                    </article>
+                    </motion.article>
                   );
                 })}
               </div>
@@ -2181,7 +2451,13 @@ export function PanDeLaCholaSite() {
             className="scroll-mt-16 w-full border-t-2 border-[#1D1511] bg-[#8E3B23] py-16 text-[#FFF9F0] sm:py-24"
           >
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-              <div className="flex flex-col justify-between gap-6 border-b border-[#F6D88C]/40 pb-8 lg:flex-row lg:items-end">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={SECTION_REVEAL_VIEWPORT}
+                transition={{ duration: 0.55, ease: EDITORIAL_EASE }}
+                className="flex flex-col justify-between gap-6 border-b border-[#F6D88C]/40 pb-8 lg:flex-row lg:items-end"
+              >
                 <div className="min-w-0 max-w-3xl">
                   <p
                     className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F6D88C]"
@@ -2200,11 +2476,17 @@ export function PanDeLaCholaSite() {
                   Programas de panadería para cafeterías y oficinas en Lima, más
                   todo lo que necesitas saber sobre conservación y alérgenos.
                 </p>
-              </div>
+              </motion.div>
 
               <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
                 {/* Tarjeta corporativa */}
-                <div className="rounded-2xl border-2 border-[#1D1511] bg-[#1D1511] p-6 text-[#FFF9F0] sm:p-8 lg:col-span-5">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={SECTION_REVEAL_VIEWPORT}
+                  transition={{ duration: 0.52, ease: EDITORIAL_EASE }}
+                  className="rounded-2xl border-2 border-[#1D1511] bg-[#1D1511] p-6 text-[#FFF9F0] sm:p-8 lg:col-span-5"
+                >
                   <div className="flex items-center gap-2 text-[#F6D88C]">
                     <Building2 className="h-4 w-4 shrink-0" strokeWidth={1.9} />
                     <span
@@ -2328,10 +2610,16 @@ export function PanDeLaCholaSite() {
                       </span>
                     </button>
                   </div>
-                </div>
+                </motion.div>
 
                 {/* Acordeón de preguntas frecuentes */}
-                <div className="overflow-hidden rounded-2xl border-2 border-[#1D1511] bg-[#FFF9F0] text-[#1D1511] lg:col-span-7">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={SECTION_REVEAL_VIEWPORT}
+                  transition={{ duration: 0.52, delay: 0.08, ease: EDITORIAL_EASE }}
+                  className="overflow-hidden rounded-2xl border-2 border-[#1D1511] bg-[#FFF9F0] text-[#1D1511] lg:col-span-7"
+                >
                   <div className="border-b-2 border-[#1D1511] bg-[#F6D88C] px-5 py-4 sm:px-6">
                     <p
                       className="text-xs font-bold uppercase tracking-[0.16em] text-[#1D1511]"
@@ -2403,7 +2691,7 @@ export function PanDeLaCholaSite() {
                       );
                     })}
                   </div>
-                </div>
+                </motion.div>
               </div>
             </div>
           </section>

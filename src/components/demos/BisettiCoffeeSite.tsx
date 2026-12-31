@@ -1,7 +1,14 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import {
   ArrowUpRight,
   Check,
@@ -550,7 +557,182 @@ function buildRoastCurvePath(
   return d;
 }
 
+const TIMER_RING_SIZE = 240;
+const TIMER_RING_CENTER = TIMER_RING_SIZE / 2;
+const TIMER_RING_RADIUS = 104;
+const TIMER_RING_CIRCUMFERENCE = 2 * Math.PI * TIMER_RING_RADIUS;
+
+interface AromaWisp {
+  xRatio: number;
+  phase: number;
+  speed: number;
+  swayAmp: number;
+  swayFreq: number;
+  heightRatio: number;
+  lineWidth: number;
+  maxAlpha: number;
+  tone: "clay" | "ink";
+  cycleOffset: number;
+  curlDir: 1 | -1;
+}
+
+const AROMA_WISPS: readonly AromaWisp[] = [
+  { xRatio: 0.08, phase: 0.3, speed: 0.036, swayAmp: 26, swayFreq: 1.4, heightRatio: 0.34, lineWidth: 1.0, maxAlpha: 0.095, tone: "clay", cycleOffset: 0.08, curlDir: 1 },
+  { xRatio: 0.14, phase: 1.8, speed: 0.029, swayAmp: 34, swayFreq: 1.1, heightRatio: 0.42, lineWidth: 0.85, maxAlpha: 0.055, tone: "ink", cycleOffset: 0.44, curlDir: -1 },
+  { xRatio: 0.21, phase: 0.9, speed: 0.033, swayAmp: 22, swayFreq: 1.6, heightRatio: 0.3, lineWidth: 0.9, maxAlpha: 0.085, tone: "clay", cycleOffset: 0.72, curlDir: 1 },
+  { xRatio: 0.29, phase: 2.5, speed: 0.027, swayAmp: 30, swayFreq: 1.25, heightRatio: 0.38, lineWidth: 0.8, maxAlpha: 0.048, tone: "ink", cycleOffset: 0.26, curlDir: -1 },
+  { xRatio: 0.37, phase: 4.1, speed: 0.032, swayAmp: 24, swayFreq: 1.35, heightRatio: 0.28, lineWidth: 0.85, maxAlpha: 0.06, tone: "clay", cycleOffset: 0.58, curlDir: 1 },
+  { xRatio: 0.46, phase: 5.0, speed: 0.028, swayAmp: 28, swayFreq: 1.15, heightRatio: 0.32, lineWidth: 0.75, maxAlpha: 0.045, tone: "ink", cycleOffset: 0.89, curlDir: -1 },
+  { xRatio: 0.54, phase: 1.2, speed: 0.031, swayAmp: 26, swayFreq: 1.3, heightRatio: 0.3, lineWidth: 0.85, maxAlpha: 0.062, tone: "clay", cycleOffset: 0.17, curlDir: 1 },
+  { xRatio: 0.63, phase: 3.4, speed: 0.026, swayAmp: 32, swayFreq: 1.05, heightRatio: 0.36, lineWidth: 0.8, maxAlpha: 0.05, tone: "ink", cycleOffset: 0.63, curlDir: -1 },
+  { xRatio: 0.71, phase: 0.6, speed: 0.034, swayAmp: 25, swayFreq: 1.5, heightRatio: 0.33, lineWidth: 0.95, maxAlpha: 0.09, tone: "clay", cycleOffset: 0.35, curlDir: 1 },
+  { xRatio: 0.79, phase: 2.1, speed: 0.03, swayAmp: 36, swayFreq: 1.2, heightRatio: 0.4, lineWidth: 0.85, maxAlpha: 0.058, tone: "ink", cycleOffset: 0.81, curlDir: -1 },
+  { xRatio: 0.86, phase: 4.7, speed: 0.035, swayAmp: 28, swayFreq: 1.45, heightRatio: 0.35, lineWidth: 1.0, maxAlpha: 0.1, tone: "clay", cycleOffset: 0.51, curlDir: 1 },
+  { xRatio: 0.93, phase: 1.5, speed: 0.028, swayAmp: 24, swayFreq: 1.3, heightRatio: 0.32, lineWidth: 0.85, maxAlpha: 0.054, tone: "ink", cycleOffset: 0.12, curlDir: -1 },
+];
+
+function AromaCanvas() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const parent = canvas?.parentElement;
+    if (!canvas || !parent) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reduceMotion = mediaQuery.matches;
+    let width = 0;
+    let height = 0;
+    let rafId = 0;
+    let elapsed = 0;
+    let lastTime = 0;
+
+    const drawFrame = (timeSec: number) => {
+      if (width <= 0 || height <= 0) return;
+      ctx.clearRect(0, 0, width, height);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const scaleFactor = Math.min(1, Math.max(0.55, width / 1200));
+
+      for (const wisp of AROMA_WISPS) {
+        const cycle = (wisp.cycleOffset + timeSec * wisp.speed) % 1;
+        const envelope = Math.sin(cycle * Math.PI);
+        const alpha = wisp.maxAlpha * Math.pow(Math.max(0, envelope), 0.9);
+        if (alpha < 0.004) continue;
+
+        const wispH = height * wisp.heightRatio;
+        const baseY = height + wispH * 0.25 - cycle * (height + wispH * 0.9);
+        const baseX =
+          wisp.xRatio * width +
+          Math.sin(timeSec * wisp.swayFreq * 0.55 + wisp.phase) *
+            wisp.swayAmp *
+            0.5 *
+            scaleFactor;
+        const amp = wisp.swayAmp * scaleFactor;
+        const drift =
+          Math.sin(timeSec * wisp.swayFreq * 0.7 + wisp.phase + 0.8) * amp;
+        const dir = wisp.curlDir;
+
+        const segH = wispH / 3;
+        const x0 = baseX;
+        const y0 = baseY;
+
+        const c1x = baseX + dir * amp * 0.85 + drift * 0.25;
+        const c1y = y0 - segH * 0.52;
+        const x1 = baseX + dir * amp * 0.18 + drift * 0.35;
+        const y1 = y0 - segH;
+
+        const c2x = x1 - dir * amp * 0.9 + drift * 0.25;
+        const c2y = y1 - segH * 0.5;
+        const x2 = baseX - dir * amp * 0.12 + drift * 0.55;
+        const y2 = y1 - segH;
+
+        const c3x = x2 + dir * amp * 0.78 + drift * 0.3;
+        const c3y = y2 - segH * 0.52;
+        const x3 = baseX + dir * amp * 0.28 + drift * 0.65;
+        const y3 = y2 - segH;
+
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(c1x, c1y, x1, y1);
+        ctx.quadraticCurveTo(c2x, c2y, x2, y2);
+        ctx.quadraticCurveTo(c3x, c3y, x3, y3);
+        ctx.lineWidth = wisp.lineWidth;
+        ctx.strokeStyle =
+          wisp.tone === "clay"
+            ? `rgba(139, 74, 43, ${alpha.toFixed(4)})`
+            : `rgba(35, 31, 29, ${alpha.toFixed(4)})`;
+        ctx.stroke();
+      }
+    };
+
+    const resize = () => {
+      const rect = parent.getBoundingClientRect();
+      width = Math.max(1, Math.floor(rect.width));
+      height = Math.max(1, Math.floor(rect.height));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawFrame(elapsed);
+    };
+
+    const tick = (now: number) => {
+      if (reduceMotion) return;
+      if (lastTime === 0) lastTime = now;
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+      elapsed += dt;
+      drawFrame(elapsed);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      window.cancelAnimationFrame(rafId);
+      lastTime = 0;
+      if (reduceMotion) {
+        drawFrame(elapsed);
+        return;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const handleMotionChange = (event: MediaQueryListEvent) => {
+      reduceMotion = event.matches;
+      startLoop();
+    };
+
+    const observer = new ResizeObserver(resize);
+    observer.observe(parent);
+    mediaQuery.addEventListener("change", handleMotionChange);
+
+    resize();
+    startLoop();
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer.disconnect();
+      mediaQuery.removeEventListener("change", handleMotionChange);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 h-full w-full"
+    />
+  );
+}
+
 function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
+  const prefersReducedMotion = useReducedMotion();
   const xMin = 48;
   const xMax = 528;
   const xSpan = xMax - xMin;
@@ -583,14 +765,47 @@ function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
   const dropX = toX(dropPt.minute);
   const dropY = toY(dropPt.temp);
 
-  const tpLabelX = tpX;
-  const tpLabelY = tpY - 48;
+  const tpLabelX = tpX + 2;
+  const tpLabelY = tpY - 62;
 
   const maillardLabelX = maillardX + 10;
   const maillardLabelY = maillardY + 28;
 
   const dropLabelCenter = Math.min(xMax - 40, Math.max(firstCrackX + 46, dropX));
   const dropLabelY = Math.max(firstCrackY + 28, dropY + 42);
+
+  const dotCenterStyle = {
+    transformBox: "fill-box" as const,
+    transformOrigin: "center" as const,
+  };
+
+  const makeMilestoneVariant = (delay: number) => ({
+    hidden: {
+      opacity: prefersReducedMotion ? 1 : 0,
+      scale: prefersReducedMotion ? 1 : 0.2,
+    },
+    visible: {
+      opacity: 1,
+      scale: 1,
+      transition: prefersReducedMotion
+        ? { duration: 0 }
+        : { delay, duration: 0.36, ease: EASE_OUT },
+    },
+  });
+
+  const makeLabelVariant = (delay: number) => ({
+    hidden: {
+      opacity: prefersReducedMotion ? 1 : 0,
+      y: prefersReducedMotion ? 0 : 4,
+    },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: prefersReducedMotion
+        ? { duration: 0 }
+        : { delay, duration: 0.4, ease: EASE_OUT },
+    },
+  });
 
   return (
     <div className="border-t border-[#E3DDD2] pt-8">
@@ -627,7 +842,13 @@ function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
         </div>
       </div>
 
-      <div className="mt-6 bg-[#FAF8F4]">
+      <motion.div
+        key={origin.id}
+        initial={prefersReducedMotion ? "visible" : "hidden"}
+        whileInView="visible"
+        viewport={{ once: true, amount: 0.15 }}
+        className="mt-6 bg-[#FAF8F4]"
+      >
         <svg
           viewBox="0 0 560 242"
           className="block h-auto w-full max-w-full"
@@ -691,7 +912,7 @@ function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
           })}
 
           {/* First Crack vertical reference rule */}
-          <line
+          <motion.line
             x1={firstCrackX}
             y1={yTop}
             x2={firstCrackX}
@@ -700,49 +921,93 @@ function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
             strokeOpacity="0.45"
             strokeDasharray="3 3"
             strokeWidth="1"
+            variants={{
+              hidden: {
+                pathLength: prefersReducedMotion ? 1 : 0,
+                opacity: prefersReducedMotion ? 1 : 0,
+              },
+              visible: {
+                pathLength: 1,
+                opacity: 1,
+                transition: prefersReducedMotion
+                  ? { duration: 0 }
+                  : { delay: 0.68, duration: 0.45, ease: EASE_OUT },
+              },
+            }}
           />
 
           {/* Main bean temperature curve */}
-          <path
+          <motion.path
             d={linePath}
             fill="none"
             stroke="#231F1D"
             strokeWidth="1.5"
             strokeLinecap="round"
+            variants={{
+              hidden: {
+                pathLength: prefersReducedMotion ? 1 : 0,
+                opacity: prefersReducedMotion ? 1 : 0.25,
+              },
+              visible: {
+                pathLength: 1,
+                opacity: 1,
+                transition: prefersReducedMotion
+                  ? { duration: 0 }
+                  : {
+                      pathLength: { duration: 1.15, ease: EASE_OUT },
+                      opacity: { duration: 0.25, ease: EASE_OUT },
+                    },
+              },
+            }}
           />
 
-          {/* Turning Point milestone */}
-          <line
+          {/* Secado / Turning Point milestone */}
+          <motion.line
             x1={tpX}
             y1={tpY - 5}
-            x2={tpLabelX}
-            y2={tpLabelY + 6}
+            x2={tpLabelX + 10}
+            y2={tpLabelY + 18}
             stroke="#78716A"
             strokeOpacity="0.5"
             strokeWidth="0.9"
             strokeDasharray="2 2"
+            variants={makeLabelVariant(0.24)}
           />
-          <circle
+          <motion.circle
             cx={tpX}
             cy={tpY}
             r="3.5"
             fill="#8B4A2B"
             stroke="#FAF8F4"
             strokeWidth="1.5"
+            style={dotCenterStyle}
+            variants={makeMilestoneVariant(0.22)}
           />
-          <text
-            x={tpLabelX}
-            y={tpLabelY}
-            textAnchor="start"
-            fill="#231F1D"
-            fontSize="9.5"
-            style={MONO_FONT}
-          >
-            TP · {tpPt.temp}°C
-          </text>
+          <motion.g variants={makeLabelVariant(0.28)}>
+            <text
+              x={tpLabelX}
+              y={tpLabelY}
+              textAnchor="start"
+              fill="#231F1D"
+              fontSize="9.5"
+              style={MONO_FONT}
+            >
+              Secado
+            </text>
+            <text
+              x={tpLabelX}
+              y={tpLabelY + 12}
+              textAnchor="start"
+              fill="#78716A"
+              fontSize="9"
+              style={MONO_FONT}
+            >
+              TP · {tpPt.temp}°C
+            </text>
+          </motion.g>
 
           {/* Maillard milestone */}
-          <line
+          <motion.line
             x1={maillardX + 2}
             y1={maillardY + 5}
             x2={maillardLabelX - 2}
@@ -751,48 +1016,55 @@ function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
             strokeOpacity="0.5"
             strokeWidth="0.9"
             strokeDasharray="2 2"
+            variants={makeLabelVariant(0.48)}
           />
-          <circle
+          <motion.circle
             cx={maillardX}
             cy={maillardY}
             r="3.5"
             fill="#8B4A2B"
             stroke="#FAF8F4"
             strokeWidth="1.5"
+            style={dotCenterStyle}
+            variants={makeMilestoneVariant(0.46)}
           />
-          <text
+          <motion.text
             x={maillardLabelX}
             y={maillardLabelY}
             textAnchor="start"
             fill="#231F1D"
             fontSize="9.5"
             style={MONO_FONT}
+            variants={makeLabelVariant(0.52)}
           >
             Maillard · {maillardPt.temp}°C
-          </text>
+          </motion.text>
 
-          {/* First Crack milestone */}
-          <circle
+          {/* Primer crack milestone */}
+          <motion.circle
             cx={firstCrackX}
             cy={firstCrackY}
             r="3.5"
             fill="#8B4A2B"
             stroke="#FAF8F4"
             strokeWidth="1.5"
+            style={dotCenterStyle}
+            variants={makeMilestoneVariant(0.76)}
           />
-          <text
+          <motion.text
             x={firstCrackX - 6}
             y={yTop - 12}
             textAnchor="end"
             fill="#8B4A2B"
             fontSize="9.5"
             style={MONO_FONT}
+            variants={makeLabelVariant(0.8)}
           >
-            1er Crack · {origin.firstCrackMin.toFixed(1)}m
-          </text>
+            Primer crack · {origin.firstCrackMin.toFixed(1)}m
+          </motion.text>
 
           {/* Drop / Descarga milestone */}
-          <line
+          <motion.line
             x1={dropX}
             y1={dropY + 5}
             x2={dropLabelCenter}
@@ -801,37 +1073,61 @@ function RoastCurveChart({ origin }: { origin: CoffeeOrigin }) {
             strokeOpacity="0.55"
             strokeWidth="0.9"
             strokeDasharray="2 2"
+            variants={makeLabelVariant(0.96)}
           />
-          <circle
+          {!prefersReducedMotion && (
+            <motion.circle
+              cx={dropX}
+              cy={dropY}
+              r="4"
+              fill="none"
+              stroke="#8B4A2B"
+              strokeWidth="1"
+              style={dotCenterStyle}
+              variants={{
+                hidden: { opacity: 0, scale: 0.9 },
+                visible: {
+                  opacity: [0, 0.45, 0],
+                  scale: [0.9, 2.35, 2.6],
+                  transition: { delay: 0.98, duration: 0.85, ease: EASE_OUT },
+                },
+              }}
+            />
+          )}
+          <motion.circle
             cx={dropX}
             cy={dropY}
             r="4"
             fill="#8B4A2B"
             stroke="#FAF8F4"
             strokeWidth="1.5"
+            style={dotCenterStyle}
+            variants={makeMilestoneVariant(0.94)}
           />
-          <text
-            x={dropLabelCenter}
-            y={dropLabelY}
-            textAnchor="middle"
-            fill="#231F1D"
-            fontSize="9.5"
-            style={MONO_FONT}
-          >
-            Descarga
-          </text>
-          <text
-            x={dropLabelCenter}
-            y={dropLabelY + 13}
-            textAnchor="middle"
-            fill="#78716A"
-            fontSize="9"
-            style={MONO_FONT}
-          >
-            {origin.dropTemp}°C · {origin.dropMin.toFixed(1)}m
-          </text>
+          <motion.g variants={makeLabelVariant(1.0)}>
+            <text
+              x={dropLabelCenter}
+              y={dropLabelY}
+              textAnchor="middle"
+              fill="#231F1D"
+              fontSize="9.5"
+              style={MONO_FONT}
+            >
+              Descarga
+            </text>
+            <text
+              x={dropLabelCenter}
+              y={dropLabelY + 13}
+              textAnchor="middle"
+              fill="#78716A"
+              fontSize="9"
+              style={MONO_FONT}
+            >
+              {origin.dropTemp}°C · {origin.dropMin.toFixed(1)}m
+            </text>
+          </motion.g>
         </svg>
-      </div>
+      </motion.div>
 
       <div className="mt-6 grid grid-cols-1 gap-5 border-t border-[#E3DDD2] pt-5 sm:grid-cols-3">
         <div>
@@ -924,6 +1220,19 @@ function SensoryMeter({
 }
 
 export function BisettiCoffeeSite() {
+  const prefersReducedMotion = useReducedMotion();
+  const heroMediaRef = useRef<HTMLElement>(null);
+  const { scrollYProgress: heroMediaScroll } = useScroll({
+    target: heroMediaRef,
+    offset: ["start end", "end start"],
+  });
+  const heroVideoScale = useTransform(
+    heroMediaScroll,
+    [0, 0.5, 1],
+    [1.07, 1.02, 1.08]
+  );
+  const heroVideoY = useTransform(heroMediaScroll, [0, 1], [-18, 18]);
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -1313,7 +1622,9 @@ export function BisettiCoffeeSite() {
 
         <main id="inicio">
           {/* Hero — Centered Contemplative Ma Vertical Stack */}
-          <section className="mx-auto max-w-6xl px-5 pb-14 pt-16 sm:px-8 lg:pb-16 lg:pt-20">
+          <section className="relative w-full overflow-hidden">
+            <AromaCanvas />
+            <div className="relative z-10 mx-auto max-w-6xl px-5 pb-14 pt-16 sm:px-8 lg:pb-16 lg:pt-20">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1364,18 +1675,32 @@ export function BisettiCoffeeSite() {
               aria-hidden="true"
             />
 
-            {/* Wide Centered Panoramic Photograph (Zero Overlays) */}
+            {/* Wide Centered Panoramic Roastery Video (Zero Overlays) */}
             <motion.figure
+              ref={heroMediaRef}
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.08, ease: EASE_OUT }}
               className="mx-auto max-w-5xl"
             >
-              <img
-                src="/images/projects/tostaduria-bisetti.webp"
-                alt="Barista preparando un filtrado lento en V60 con tetera de bronce frente al tambor tostador de Tostaduría Bisetti"
-                className="block aspect-[16/9] max-h-[460px] w-full rounded-none object-cover object-[52%_center]"
-              />
+              <div className="relative aspect-[16/9] max-h-[460px] w-full overflow-hidden bg-[#F1EDE5]">
+                <motion.video
+                  src="/videos/demo-bisetti.mp4"
+                  poster="/images/projects/tostaduria-bisetti.webp"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  aria-label="Barista preparando un filtrado lento en V60 con tetera de bronce frente al tambor tostador de Tostaduría Bisetti"
+                  style={
+                    prefersReducedMotion
+                      ? undefined
+                      : { scale: heroVideoScale, y: heroVideoY }
+                  }
+                  className="block h-full w-full rounded-none object-cover object-[52%_center] will-change-transform"
+                />
+              </div>
               <figcaption
                 className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em] text-[#78716A]"
                 style={MONO_FONT}
@@ -1444,6 +1769,7 @@ export function BisettiCoffeeSite() {
                 </dd>
               </div>
             </dl>
+            </div>
           </section>
 
           {/* La Casona & Herencia — Asymmetric Editorial Band */}
@@ -2057,70 +2383,206 @@ export function BisettiCoffeeSite() {
                     </span>
                   </div>
 
-                  <p
-                    aria-live="polite"
-                    className="mt-5 text-[clamp(4rem,11vw,6.75rem)] font-normal leading-none tracking-[-0.03em] text-[#231F1D] tabular-nums"
-                    style={MONO_FONT}
-                  >
-                    {formatClock(secondsLeft)}
-                  </p>
+                  <div className="mt-6 flex flex-col items-center gap-7 sm:flex-row sm:items-center sm:gap-10">
+                    {/* Live SVG Circular Extraction Timer Ring */}
+                    <div className="relative flex h-[236px] w-[236px] shrink-0 items-center justify-center sm:h-[264px] sm:w-[264px]">
+                      <svg
+                        viewBox={`0 0 ${TIMER_RING_SIZE} ${TIMER_RING_SIZE}`}
+                        className="h-full w-full overflow-visible"
+                        aria-hidden="true"
+                      >
+                        <circle
+                          cx={TIMER_RING_CENTER}
+                          cy={TIMER_RING_CENTER}
+                          r={TIMER_RING_RADIUS - 11}
+                          fill="none"
+                          stroke="#E3DDD2"
+                          strokeOpacity="0.6"
+                          strokeWidth="0.75"
+                        />
 
-                  <div className="mt-6 h-[2px] w-full bg-[#E3DDD2]">
+                        <circle
+                          cx={TIMER_RING_CENTER}
+                          cy={TIMER_RING_CENTER}
+                          r={TIMER_RING_RADIUS}
+                          fill="none"
+                          stroke="#E3DDD2"
+                          strokeWidth="1.5"
+                        />
+
+                        {/* Stage boundary ticks mapped along the extraction dial */}
+                        {selectedMethod.stages.map((stage, idx) => {
+                          const ratio =
+                            selectedMethod.durationSec > 0
+                              ? stage.endSec / selectedMethod.durationSec
+                              : 0;
+                          const angle = -Math.PI / 2 + ratio * Math.PI * 2;
+                          const innerR = TIMER_RING_RADIUS - 5;
+                          const outerR = TIMER_RING_RADIUS + 5;
+                          const reached =
+                            isFinished || elapsedSec >= stage.endSec;
+                          return (
+                            <line
+                              key={`${selectedMethod.id}-tick-${idx}`}
+                              x1={TIMER_RING_CENTER + Math.cos(angle) * innerR}
+                              y1={TIMER_RING_CENTER + Math.sin(angle) * innerR}
+                              x2={TIMER_RING_CENTER + Math.cos(angle) * outerR}
+                              y2={TIMER_RING_CENTER + Math.sin(angle) * outerR}
+                              stroke={reached ? "#8B4A2B" : "#78716A"}
+                              strokeOpacity={reached ? 0.9 : 0.4}
+                              strokeWidth={
+                                idx === selectedMethod.stages.length - 1
+                                  ? 1.5
+                                  : 1
+                              }
+                            />
+                          );
+                        })}
+
+                        {/* Sweeping arc in roasted clay #8B4A2B (sumi ink when finished) */}
+                        <g
+                          transform={`rotate(-90 ${TIMER_RING_CENTER} ${TIMER_RING_CENTER})`}
+                        >
+                          <motion.circle
+                            cx={TIMER_RING_CENTER}
+                            cy={TIMER_RING_CENTER}
+                            r={TIMER_RING_RADIUS}
+                            fill="none"
+                            stroke={isFinished ? "#231F1D" : "#8B4A2B"}
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeDasharray={TIMER_RING_CIRCUMFERENCE}
+                            initial={false}
+                            animate={{
+                              strokeDashoffset:
+                                TIMER_RING_CIRCUMFERENCE *
+                                (1 - progressPct / 100),
+                            }}
+                            transition={
+                              prefersReducedMotion
+                                ? { duration: 0 }
+                                : elapsedSec === 0
+                                  ? { duration: 0.35, ease: EASE_OUT }
+                                  : { duration: 0.95, ease: "linear" }
+                            }
+                          />
+                        </g>
+                      </svg>
+
+                      {/* Rotating arc-tip marker locked to exact circle center */}
+                      <motion.div
+                        aria-hidden="true"
+                        initial={false}
+                        animate={{ rotate: progressPct * 3.6 }}
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : elapsedSec === 0
+                              ? { duration: 0.35, ease: EASE_OUT }
+                              : { duration: 0.95, ease: "linear" }
+                        }
+                        className="pointer-events-none absolute inset-0"
+                      >
+                        <span
+                          className={`absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#F1EDE5] transition-colors ${
+                            isFinished
+                              ? "h-2.5 w-2.5 bg-[#231F1D]"
+                              : isTimerActive
+                                ? "h-2.5 w-2.5 bg-[#8B4A2B]"
+                                : "h-2 w-2 bg-[#8B4A2B]"
+                          }`}
+                          style={{
+                            top: `${
+                              ((TIMER_RING_CENTER - TIMER_RING_RADIUS) /
+                                TIMER_RING_SIZE) *
+                              100
+                            }%`,
+                          }}
+                        />
+                      </motion.div>
+
+                      {/* Centered timer readout */}
+                      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+                        <span
+                          className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                          style={MONO_FONT}
+                        >
+                          {selectedMethod.name} · 1:{selectedMethod.ratio}
+                        </span>
+                        <p
+                          aria-live="polite"
+                          className="mt-2 text-[clamp(2.55rem,7vw,3.35rem)] font-normal leading-none tracking-[-0.03em] text-[#231F1D] tabular-nums"
+                          style={MONO_FONT}
+                        >
+                          {formatClock(secondsLeft)}
+                        </p>
+                        <span
+                          className="mt-2.5 text-[10px] uppercase tracking-[0.16em] text-[#8B4A2B] tabular-nums"
+                          style={MONO_FONT}
+                        >
+                          {Math.round(progressPct)}% · {selectedMethod.tempC}°C
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Active stage cue & controls */}
+                    <div className="min-w-0 flex-1 text-center sm:text-left">
+                      <p
+                        className="text-2xl font-normal text-[#231F1D] sm:text-[1.85rem]"
+                        style={DISPLAY_FONT}
+                      >
+                        {isFinished ? "Servir y disfrutar" : activeStage.name}
+                      </p>
+                      <p className="mx-auto mt-2 max-w-[44ch] text-[14px] leading-[1.68] text-[#78716A] sm:mx-0">
+                        {isFinished
+                          ? `${totalWaterMl} ml extraídos en ${formatClock(selectedMethod.durationSec)}. Retira el filtro y remueve suavemente la jarra.`
+                          : activeStage.cue}
+                      </p>
+
+                      <div className="mt-7 flex flex-wrap justify-center gap-3 sm:justify-start">
+                        <button
+                          type="button"
+                          onClick={handleStartOrPause}
+                          className={`inline-flex items-center justify-center gap-2 rounded-none px-7 py-3.5 text-[11px] uppercase tracking-[0.18em] text-[#FAF8F4] transition-colors ${
+                            isTimerActive
+                              ? "bg-[#8B4A2B] hover:bg-[#231F1D]"
+                              : "bg-[#231F1D] hover:bg-[#8B4A2B]"
+                          }`}
+                          style={MONO_FONT}
+                        >
+                          {isTimerActive ? (
+                            <>
+                              <Pause className="h-3.5 w-3.5" strokeWidth={1.7} />
+                              Pausar
+                            </>
+                          ) : (
+                            <>
+                              <Play className="h-3.5 w-3.5" strokeWidth={1.7} />
+                              {isFinished ? "Iniciar de nuevo" : "Iniciar"}
+                            </>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleResetTimer}
+                          className="inline-flex items-center justify-center gap-2 rounded-none border border-[#231F1D]/30 bg-transparent px-6 py-3.5 text-[11px] uppercase tracking-[0.18em] text-[#231F1D] transition-colors hover:border-[#231F1D]"
+                          style={MONO_FONT}
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
+                          Reiniciar
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-8 h-[2px] w-full bg-[#E3DDD2]">
                     <div
                       className={`h-full transition-[width] duration-300 ease-linear ${
                         isFinished ? "bg-[#231F1D]" : "bg-[#8B4A2B]"
                       }`}
                       style={{ width: `${progressPct}%` }}
                     />
-                  </div>
-
-                  <div className="mt-6">
-                    <p
-                      className="text-2xl font-normal text-[#231F1D] sm:text-[1.85rem]"
-                      style={DISPLAY_FONT}
-                    >
-                      {isFinished ? "Servir y disfrutar" : activeStage.name}
-                    </p>
-                    <p className="mt-1.5 max-w-[54ch] text-[14px] leading-[1.68] text-[#78716A]">
-                      {isFinished
-                        ? `${totalWaterMl} ml extraídos en ${formatClock(selectedMethod.durationSec)}. Retira el filtro y remueve suavemente la jarra.`
-                        : activeStage.cue}
-                    </p>
-                  </div>
-
-                  <div className="mt-7 flex flex-wrap gap-3">
-                    <button
-                      type="button"
-                      onClick={handleStartOrPause}
-                      className={`inline-flex items-center justify-center gap-2 rounded-none px-7 py-3.5 text-[11px] uppercase tracking-[0.18em] text-[#FAF8F4] transition-colors ${
-                        isTimerActive
-                          ? "bg-[#8B4A2B] hover:bg-[#231F1D]"
-                          : "bg-[#231F1D] hover:bg-[#8B4A2B]"
-                      }`}
-                      style={MONO_FONT}
-                    >
-                      {isTimerActive ? (
-                        <>
-                          <Pause className="h-3.5 w-3.5" strokeWidth={1.7} />
-                          Pausar
-                        </>
-                      ) : (
-                        <>
-                          <Play className="h-3.5 w-3.5" strokeWidth={1.7} />
-                          {isFinished ? "Iniciar de nuevo" : "Iniciar"}
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleResetTimer}
-                      className="inline-flex items-center justify-center gap-2 rounded-none border border-[#231F1D]/30 bg-transparent px-6 py-3.5 text-[11px] uppercase tracking-[0.18em] text-[#231F1D] transition-colors hover:border-[#231F1D]"
-                      style={MONO_FONT}
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
-                      Reiniciar
-                    </button>
                   </div>
 
                   {/* Minimalist 4-Stage Pour List */}

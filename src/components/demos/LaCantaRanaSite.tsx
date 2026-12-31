@@ -1,7 +1,13 @@
 "use client";
 
-import React, { useId, useMemo, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  AnimatePresence,
+  MotionConfig,
+  motion,
+  useScroll,
+  useSpring,
+} from "framer-motion";
 import {
   ArrowDown,
   ArrowRight,
@@ -88,6 +94,77 @@ const FONT_MONO: React.CSSProperties = {
 };
 
 const CARTEL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const CARTEL_SPRING = {
+  type: "spring" as const,
+  stiffness: 420,
+  damping: 30,
+  mass: 0.8,
+};
+
+const MOOD_SPRING = {
+  type: "spring" as const,
+  stiffness: 460,
+  damping: 32,
+};
+
+interface SpiceMoodMeta {
+  id: SpiceLevel;
+  label: string;
+  dots: 1 | 2 | 3;
+  callout: string;
+  shortTag: string;
+  accentHex: string;
+  underlineHex: string;
+  accentTextHex: string;
+  crestStroke: string;
+  waveSpeed: number;
+  waveAmp: number;
+}
+
+const SPICE_MOOD_ORDER: SpiceLevel[] = ["Suave", "Picante", "Bravo"];
+
+const SPICE_MOODS: Record<SpiceLevel, SpiceMoodMeta> = {
+  Suave: {
+    id: "Suave",
+    label: "Suave",
+    dots: 1,
+    callout: "Para ir despacio y disfrutar el limón",
+    shortTag: "Brisa cítrica",
+    accentHex: "#38BDF8",
+    underlineHex: "#38BDF8",
+    accentTextHex: "#08243E",
+    crestStroke: "rgba(56, 189, 248, 0.45)",
+    waveSpeed: 0.72,
+    waveAmp: 0.86,
+  },
+  Picante: {
+    id: "Picante",
+    label: "Picante",
+    dots: 2,
+    callout: "El punto exacto de Barranco",
+    shortTag: "Ají amarillo",
+    accentHex: "#F6C731",
+    underlineHex: "#E23D28",
+    accentTextHex: "#08243E",
+    crestStroke: "rgba(246, 199, 49, 0.44)",
+    waveSpeed: 1.0,
+    waveAmp: 1.08,
+  },
+  Bravo: {
+    id: "Bravo",
+    label: "Bravo",
+    dots: 3,
+    callout: "Solo para valientes con leche de tigre",
+    shortTag: "Rocoto pleno",
+    accentHex: "#E23D28",
+    underlineHex: "#E23D28",
+    accentTextHex: "#FFFFFF",
+    crestStroke: "rgba(226, 61, 40, 0.48)",
+    waveSpeed: 1.4,
+    waveAmp: 1.32,
+  },
+};
 
 const CATEGORY_FILTERS: CategoryFilter[] = [
   "Todo",
@@ -463,17 +540,304 @@ function CheckIcon() {
   );
 }
 
+function PacificWaveCanvas({
+  containerRef,
+  mood,
+}: {
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  mood: SpiceLevel;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const moodRef = useRef<SpiceLevel>(mood);
+
+  useEffect(() => {
+    moodRef.current = mood;
+  }, [mood]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const host = containerRef.current;
+    if (!canvas || !host) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let phase = 0;
+    let rafId = 0;
+    let lastTs = 0;
+    let destroyed = false;
+
+    const pointer = {
+      tx: 0.5,
+      ty: 0.55,
+      tActive: 0,
+      x: 0.5,
+      y: 0.55,
+      active: 0,
+    };
+
+    const motionState = {
+      speed: SPICE_MOODS[moodRef.current].waveSpeed,
+      amp: SPICE_MOODS[moodRef.current].waveAmp,
+    };
+
+    const waveDefs = [
+      {
+        yRatio: 0.58,
+        baseAmp: 22,
+        freq: Math.PI * 2.1,
+        harmonicAmp: 8,
+        harmonicFreq: Math.PI * 4.2,
+        phaseMul: 1.0,
+        phaseOffset: 0.2,
+        pointerBoost: 24,
+        swellHeight: 28,
+        fill: "rgba(8, 36, 62, 0.35)",
+        stroke: null as string | null,
+      },
+      {
+        yRatio: 0.71,
+        baseAmp: 19,
+        freq: Math.PI * 2.65,
+        harmonicAmp: 6,
+        harmonicFreq: Math.PI * 5.1,
+        phaseMul: -1.32,
+        phaseOffset: 1.9,
+        pointerBoost: 20,
+        swellHeight: 22,
+        fill: "rgba(246, 199, 49, 0.16)",
+        stroke: "mood",
+      },
+      {
+        yRatio: 0.83,
+        baseAmp: 16,
+        freq: Math.PI * 3.1,
+        harmonicAmp: 5,
+        harmonicFreq: Math.PI * 6.2,
+        phaseMul: 1.58,
+        phaseOffset: 3.4,
+        pointerBoost: 16,
+        swellHeight: 16,
+        fill: "rgba(255, 255, 255, 0.12)",
+        stroke: "rgba(255, 255, 255, 0.2)",
+      },
+    ];
+
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reducedMotion = mediaQuery.matches;
+
+    function resize() {
+      if (!canvas || !host || !ctx) return;
+      const rect = host.getBoundingClientRect();
+      width = Math.max(1, Math.round(rect.width));
+      height = Math.max(1, Math.round(rect.height));
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawFrame();
+    }
+
+    function drawFrame() {
+      if (!ctx || width <= 0 || height <= 0) return;
+      ctx.clearRect(0, 0, width, height);
+
+      const moodMeta = SPICE_MOODS[moodRef.current];
+      const step = Math.max(10, Math.round(width / 96));
+      const verticalLift = (1 - pointer.y) * 1.1 + 0.35;
+
+      for (let i = 0; i < waveDefs.length; i += 1) {
+        const layer = waveDefs[i];
+        const baseY = height * layer.yRatio;
+        const amp =
+          (layer.baseAmp + pointer.active * layer.pointerBoost * verticalLift) *
+          motionState.amp;
+        const harmonicAmp = layer.harmonicAmp * motionState.amp;
+        const pPhase = phase * layer.phaseMul + layer.phaseOffset;
+
+        ctx.beginPath();
+        ctx.moveTo(0, height);
+
+        for (let x = 0; x <= width + step; x += step) {
+          const clampedX = x > width ? width : x;
+          const nx = clampedX / width;
+          const dist = (nx - pointer.x) / 0.24;
+          const swell =
+            pointer.active *
+            Math.exp(-(dist * dist)) *
+            layer.swellHeight *
+            verticalLift;
+          const y =
+            baseY +
+            Math.sin(nx * layer.freq + pPhase) * amp +
+            Math.sin(nx * layer.harmonicFreq - pPhase * 0.65) * harmonicAmp -
+            swell;
+          ctx.lineTo(clampedX, y);
+        }
+
+        ctx.lineTo(width, height);
+        ctx.closePath();
+        ctx.fillStyle = layer.fill;
+        ctx.fill();
+
+        if (layer.stroke) {
+          ctx.beginPath();
+          for (let x = 0; x <= width + step; x += step) {
+            const clampedX = x > width ? width : x;
+            const nx = clampedX / width;
+            const dist = (nx - pointer.x) / 0.24;
+            const swell =
+              pointer.active *
+              Math.exp(-(dist * dist)) *
+              layer.swellHeight *
+              verticalLift;
+            const y =
+              baseY +
+              Math.sin(nx * layer.freq + pPhase) * amp +
+              Math.sin(nx * layer.harmonicFreq - pPhase * 0.65) * harmonicAmp -
+              swell;
+            if (x === 0) {
+              ctx.moveTo(clampedX, y);
+            } else {
+              ctx.lineTo(clampedX, y);
+            }
+          }
+          ctx.strokeStyle =
+            layer.stroke === "mood" ? moodMeta.crestStroke : layer.stroke;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+    }
+
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastTs = 0;
+    }
+
+    function tick(ts: number) {
+      if (destroyed || reducedMotion || document.hidden) {
+        stopLoop();
+        return;
+      }
+
+      const dt = lastTs ? Math.min((ts - lastTs) / 1000, 0.05) : 0.016;
+      lastTs = ts;
+
+      const targetMood = SPICE_MOODS[moodRef.current];
+      const lerpFactor = Math.min(1, dt * 6);
+
+      motionState.speed += (targetMood.waveSpeed - motionState.speed) * lerpFactor;
+      motionState.amp += (targetMood.waveAmp - motionState.amp) * lerpFactor;
+
+      pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 8);
+      pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 8);
+      pointer.active += (pointer.tActive - pointer.active) * Math.min(1, dt * 5);
+
+      phase += dt * motionState.speed;
+      drawFrame();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startLoop() {
+      if (destroyed || reducedMotion || document.hidden || rafId) return;
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function handlePointerMove(event: PointerEvent) {
+      if (!host || reducedMotion) return;
+      const rect = host.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      pointer.tx = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+      pointer.ty = Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+      pointer.tActive = 1;
+    }
+
+    function handlePointerLeave() {
+      pointer.tActive = 0;
+    }
+
+    function handleMotionChange(event: MediaQueryListEvent) {
+      reducedMotion = event.matches;
+      if (reducedMotion) {
+        stopLoop();
+        pointer.tActive = 0;
+        pointer.active = 0;
+        drawFrame();
+      } else {
+        startLoop();
+      }
+    }
+
+    function handleVisibilityChange() {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    }
+
+    const observer = new ResizeObserver(resize);
+    observer.observe(host);
+
+    host.addEventListener("pointermove", handlePointerMove, { passive: true });
+    host.addEventListener("pointerleave", handlePointerLeave, { passive: true });
+    mediaQuery.addEventListener("change", handleMotionChange);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    resize();
+    if (!reducedMotion) {
+      startLoop();
+    }
+
+    return () => {
+      destroyed = true;
+      stopLoop();
+      observer.disconnect();
+      host.removeEventListener("pointermove", handlePointerMove);
+      host.removeEventListener("pointerleave", handlePointerLeave);
+      mediaQuery.removeEventListener("change", handleMotionChange);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [containerRef]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    />
+  );
+}
+
 export function LaCantaRanaSite() {
   const idPrefix = useId();
   const nameInputId = `${idPrefix}-diner-name`;
   const phoneInputId = `${idPrefix}-diner-phone`;
+  const heroBandRef = useRef<HTMLDivElement | null>(null);
+
+  // Scroll-progress hairline bar under sticky header
+  const { scrollYProgress } = useScroll();
+  const scrollScaleX = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 32,
+    restDelta: 0.001,
+  });
 
   // Header mobile drawer
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
-  // Carta Marina filters
+  // Carta Marina filters + synced Superlist spice mood
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("Todo");
   const [activeSpice, setActiveSpice] = useState<SpiceFilter>("Todos");
+  const [spiceMood, setSpiceMood] = useState<SpiceLevel>("Picante");
+  const moodMeta = SPICE_MOODS[spiceMood];
 
   // Mesa Criolla estimator
   const [tableItems, setTableItems] = useState<TableItem[]>(INITIAL_TABLE);
@@ -505,6 +869,18 @@ export function LaCantaRanaSite() {
     }
     return map;
   }, [tableItems]);
+
+  const spiceCounts = useMemo<Record<SpiceLevel, number>>(() => {
+    const counts: Record<SpiceLevel, number> = {
+      Suave: 0,
+      Picante: 0,
+      Bravo: 0,
+    };
+    for (const dish of MENU_DISHES) {
+      counts[dish.spice] += 1;
+    }
+    return counts;
+  }, []);
 
   const filteredDishes = useMemo(() => {
     return MENU_DISHES.filter((dish) => {
@@ -679,6 +1055,18 @@ export function LaCantaRanaSite() {
     }
   }
 
+  function handleSelectMood(mood: SpiceLevel) {
+    setSpiceMood(mood);
+    setActiveSpice(mood);
+  }
+
+  function handleSelectSpiceFilter(spice: SpiceFilter) {
+    setActiveSpice(spice);
+    if (spice !== "Todos") {
+      setSpiceMood(spice);
+    }
+  }
+
   function handleResetFilters() {
     setActiveCategory("Todo");
     setActiveSpice("Todos");
@@ -755,7 +1143,7 @@ export function LaCantaRanaSite() {
         className="min-h-screen w-full overflow-x-clip bg-[#0F4C81] text-[#08243E] selection:bg-[#F6C731] selection:text-[#08243E]"
       >
         {/* 1. HEADER — Deep Navy Bauhaus Bar */}
-        <header className="sticky top-0 z-40 w-full border-b-[3px] border-[#F6C731] bg-[#08243E] text-[#FFFFFF]">
+        <header className="sticky top-0 z-40 w-full bg-[#08243E] text-[#FFFFFF]">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
             <a
               href="#inicio"
@@ -917,6 +1305,16 @@ export function LaCantaRanaSite() {
               </motion.div>
             )}
           </AnimatePresence>
+          {/* Thin Ají Limo Scroll-Progress Bar */}
+          <div
+            aria-hidden="true"
+            className="relative h-[3px] w-full bg-[#F6C731]/25"
+          >
+            <motion.div
+              style={{ scaleX: scrollScaleX }}
+              className="h-full w-full origin-left bg-[#F6C731]"
+            />
+          </div>
         </header>
 
         {/* 2. HERO — Vibrant Pacific Blue Full-Impact Poster */}
@@ -924,235 +1322,377 @@ export function LaCantaRanaSite() {
           id="inicio"
           className="relative overflow-x-clip bg-[#0F4C81] text-[#FFFFFF]"
         >
-          {/* Decorative Bauhaus Poster Geometry */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#08243E]/45 sm:h-96 sm:w-96"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-12 -left-16 h-40 w-40 rounded-full border-[18px] border-[#F6C731]/20 sm:h-56 sm:w-56"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-14 right-[8%] hidden h-16 w-16 bg-[#E23D28] lg:block"
-          />
+          <div ref={heroBandRef} className="relative overflow-hidden">
+            {/* 60fps Pacific Coastal Wave Canvas (DPR-scaled, pointer-responsive) */}
+            <PacificWaveCanvas containerRef={heroBandRef} mood={spiceMood} />
 
-          <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-20 lg:pt-16">
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
-              {/* Left Cartel Headline */}
-              <div className="lg:col-span-7">
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, ease: CARTEL_EASE }}
-                  className="mb-5 flex flex-wrap items-center gap-2"
-                >
-                  <span
-                    style={FONT_MONO}
-                    className="inline-flex items-center gap-1.5 bg-[#F6C731] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#08243E] shadow-[3px_3px_0_#08243E] sm:text-[11px]"
-                  >
-                    <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    Calle Génova 101 · Barranco
-                  </span>
-                  <span
-                    style={FONT_MONO}
-                    className="bg-[#E23D28] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#FFFFFF] shadow-[3px_3px_0_#08243E] sm:text-[11px]"
-                  >
-                    Cebichería de culto
-                  </span>
-                </motion.div>
+            {/* Decorative Bauhaus Poster Geometry */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#08243E]/45 sm:h-96 sm:w-96"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-12 -left-16 h-40 w-40 rounded-full border-[18px] border-[#F6C731]/20 sm:h-56 sm:w-56"
+            />
+            <motion.div
+              aria-hidden="true"
+              animate={{ backgroundColor: moodMeta.accentHex }}
+              transition={{ duration: 0.35, ease: CARTEL_EASE }}
+              className="pointer-events-none absolute bottom-14 right-[8%] hidden h-16 w-16 lg:block"
+            />
 
-                <motion.h1
-                  style={FONT_DISPLAY}
-                  initial={{ opacity: 0, y: 22 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.52, delay: 0.06, ease: CARTEL_EASE }}
-                  className="break-words text-[2.5rem] uppercase leading-[0.89] tracking-[-0.03em] text-[#FFFFFF] sm:text-[4rem] lg:text-[4.55rem] xl:text-[5.35rem]"
-                >
-                  <span className="block">LIMÓN,</span>
-                  <span className="mt-1 block">
-                    <span className="relative inline-block text-[#F6C731]">
-                      AJÍ
-                      <span
-                        aria-hidden="true"
-                        className="absolute -bottom-1 left-0 h-2 w-full bg-[#E23D28] sm:h-2.5"
-                      />
-                    </span>{" "}
-                    <span className="text-[#FFFFFF]">Y</span>
-                  </span>
-                  <span className="mt-1 block text-[#F6C731]">BARRANCO</span>
-                </motion.h1>
-
-                <motion.p
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.48, delay: 0.14, ease: CARTEL_EASE }}
-                  className="mt-6 max-w-[52ch] text-base font-medium leading-relaxed text-[#FFFFFF]/90 sm:text-lg"
-                >
-                  Más de cuatro décadas frente a la esquina de Calle Génova
-                  sirviendo pesca recién desembarcada, leche de tigre brava y
-                  fuentes generosas con pisco bien helado.
-                </motion.p>
-
-                {/* Primary Cartel CTAs */}
-                <motion.div
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.48, delay: 0.2, ease: CARTEL_EASE }}
-                  className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
-                >
-                  <motion.a
-                    href="#carta"
-                    whileHover={{ x: -2, y: -2 }}
-                    whileTap={{ x: 2, y: 2 }}
-                    className="inline-flex items-center justify-center gap-2.5 border-2 border-[#08243E] bg-[#F6C731] px-6 py-4 text-sm font-extrabold uppercase tracking-[0.09em] text-[#08243E] shadow-[5px_5px_0_#E23D28] transition-colors hover:bg-[#FFFFFF]"
-                  >
-                    <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
-                    Ver Carta Marina
-                  </motion.a>
-                  <motion.a
-                    href="#mesa"
-                    whileHover={{ x: -2, y: -2 }}
-                    whileTap={{ x: 2, y: 2 }}
-                    className="inline-flex items-center justify-center gap-2.5 border-2 border-[#08243E] bg-[#FFFFFF] px-6 py-4 text-sm font-extrabold uppercase tracking-[0.09em] text-[#08243E] shadow-[5px_5px_0_#08243E] transition-colors hover:bg-[#F6C731]"
-                  >
-                    <span>Armar mi mesa</span>
-                    {tableSummary.totalUnits > 0 ? (
-                      <span
-                        style={FONT_MONO}
-                        className="bg-[#E23D28] px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]"
-                      >
-                        {formatSoles(tableSummary.total)}
-                      </span>
-                    ) : (
-                      <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </motion.a>
-                </motion.div>
-
-                {/* Quick KPI Stamps */}
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.28, ease: CARTEL_EASE }}
-                  className="mt-9 grid grid-cols-1 gap-3 sm:grid-cols-3"
-                >
-                  <div className="border-2 border-[#08243E] bg-[#FFFFFF] p-4 text-[#08243E] shadow-[4px_4px_0_#08243E]">
-                    <p
-                      style={FONT_MONO}
-                      className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#0F4C81]"
-                    >
-                      Esquina clásica
-                    </p>
-                    <p
-                      style={FONT_DISPLAY}
-                      className="mt-1 text-3xl leading-none text-[#08243E]"
-                    >
-                      1984
-                    </p>
-                    <p className="mt-1.5 text-xs font-semibold text-[#08243E]/75">
-                      Tradición en Barranco
-                    </p>
-                  </div>
-
-                  <div className="border-2 border-[#08243E] bg-[#F6C731] p-4 text-[#08243E] shadow-[4px_4px_0_#08243E]">
-                    <p
-                      style={FONT_MONO}
-                      className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#08243E]"
-                    >
-                      Escala de rocoto
-                    </p>
-                    <p
-                      style={FONT_DISPLAY}
-                      className="mt-1 text-[1.45rem] leading-tight text-[#08243E]"
-                    >
-                      3 niveles de ají
-                    </p>
-                    <p className="mt-1 text-xs font-semibold text-[#08243E]/85">
-                      Suave · Picante · Bravo
-                    </p>
-                  </div>
-
-                  <div className="border-2 border-[#08243E] bg-[#E23D28] p-4 text-[#FFFFFF] shadow-[4px_4px_0_#08243E]">
-                    <p
-                      style={FONT_MONO}
-                      className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#F6C731]"
-                    >
-                      Mediodía marino
-                    </p>
-                    <p
-                      style={FONT_DISPLAY}
-                      className="mt-1 text-3xl leading-none text-[#FFFFFF]"
-                    >
-                      11–17h
-                    </p>
-                    <p className="mt-1.5 text-xs font-semibold text-[#FFFFFF]/90">
-                      Martes a domingo
-                    </p>
-                  </div>
-                </motion.div>
-              </div>
-
-              {/* Right Tilted Framed Poster Card */}
-              <motion.div
-                initial={{ opacity: 0, scale: 0.94, rotate: -1 }}
-                animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                transition={{ duration: 0.6, delay: 0.12, ease: CARTEL_EASE }}
-                className="relative px-2 pb-3 pt-4 sm:px-4 lg:col-span-5"
-              >
-                <div className="relative mx-auto max-w-md lg:max-w-none">
-                  {/* Bauhaus Floating Seal */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-2 -top-5 z-20 flex h-20 w-20 -rotate-12 flex-col items-center justify-center rounded-full border-[3px] border-[#08243E] bg-[#F6C731] text-center leading-none text-[#08243E] shadow-[4px_4px_0_#08243E] sm:-right-4 sm:-top-6 sm:h-24 sm:w-24"
+            <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-20 lg:pt-16">
+              <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-10">
+                {/* Left Cartel Headline */}
+                <div className="lg:col-span-7">
+                  <motion.div
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.45, ease: CARTEL_EASE }}
+                    className="mb-5 flex flex-wrap items-center gap-2"
                   >
                     <span
-                      style={FONT_DISPLAY}
-                      className="text-sm uppercase sm:text-base"
+                      style={FONT_MONO}
+                      className="inline-flex items-center gap-1.5 bg-[#F6C731] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#08243E] shadow-[3px_3px_0_#08243E] sm:text-[11px]"
                     >
-                      100%
+                      <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      Calle Génova 101 · Barranco
                     </span>
                     <span
                       style={FONT_MONO}
-                      className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.06em] sm:text-[10px]"
+                      className="bg-[#E23D28] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#FFFFFF] shadow-[3px_3px_0_#08243E] sm:text-[11px]"
                     >
-                      Pesca del día
+                      Cebichería de culto
                     </span>
-                  </div>
+                  </motion.div>
 
-                  <figure className="relative border-[3px] border-[#08243E] bg-[#FFFFFF] p-3 text-[#08243E] shadow-[10px_10px_0_#E23D28] transition-transform duration-300 sm:rotate-[2deg] sm:p-4 sm:hover:rotate-0">
-                    <div className="relative overflow-hidden border-[3px] border-[#08243E] bg-[#08243E]">
-                      <img
-                        src="/images/projects/la-canta-rana.webp"
-                        alt="Cebiche fresco recién preparado bajo el sol en La Canta Rana, Barranco"
-                        className="aspect-[4/3] w-full object-cover object-center sm:aspect-[4/4.35]"
-                      />
-                      <span
-                        style={FONT_MONO}
-                        className="absolute bottom-3 left-3 bg-[#E23D28] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#FFFFFF] shadow-[3px_3px_0_#08243E]"
+                  <motion.h1
+                    style={FONT_DISPLAY}
+                    initial={{ opacity: 0, y: 22 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.52, delay: 0.06, ease: CARTEL_EASE }}
+                    className="break-words text-[2.5rem] uppercase leading-[0.89] tracking-[-0.03em] text-[#FFFFFF] sm:text-[4rem] lg:text-[4.55rem] xl:text-[5.35rem]"
+                  >
+                    <span className="block">LIMÓN,</span>
+                    <span className="mt-1 block">
+                      <span className="relative inline-block text-[#F6C731]">
+                        AJÍ
+                        <motion.span
+                          aria-hidden="true"
+                          animate={{ backgroundColor: moodMeta.underlineHex }}
+                          transition={{ duration: 0.3, ease: CARTEL_EASE }}
+                          className="absolute -bottom-1 left-0 h-2 w-full sm:h-2.5"
+                        />
+                      </span>{" "}
+                      <span className="text-[#FFFFFF]">Y</span>
+                    </span>
+                    <span className="mt-1 block text-[#F6C731]">BARRANCO</span>
+                  </motion.h1>
+
+                  <motion.p
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.48, delay: 0.14, ease: CARTEL_EASE }}
+                    className="mt-6 max-w-[52ch] text-base font-medium leading-relaxed text-[#FFFFFF]/90 sm:text-lg"
+                  >
+                    Más de cuatro décadas frente a la esquina de Calle Génova
+                    sirviendo pesca recién desembarcada, leche de tigre brava y
+                    fuentes generosas con pisco bien helado.
+                  </motion.p>
+
+                  {/* Primary Cartel CTAs */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.48, delay: 0.2, ease: CARTEL_EASE }}
+                    className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+                  >
+                    <motion.a
+                      href="#carta"
+                      whileHover={{ x: -2, y: -2 }}
+                      whileTap={{ x: 2, y: 2 }}
+                      transition={CARTEL_SPRING}
+                      className="inline-flex items-center justify-center gap-2.5 border-2 border-[#08243E] bg-[#F6C731] px-6 py-4 text-sm font-extrabold uppercase tracking-[0.09em] text-[#08243E] shadow-[5px_5px_0_#E23D28] transition-colors hover:bg-[#FFFFFF]"
+                    >
+                      <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
+                      Ver Carta Marina
+                    </motion.a>
+                    <motion.a
+                      href="#mesa"
+                      whileHover={{ x: -2, y: -2 }}
+                      whileTap={{ x: 2, y: 2 }}
+                      transition={CARTEL_SPRING}
+                      className="inline-flex items-center justify-center gap-2.5 border-2 border-[#08243E] bg-[#FFFFFF] px-6 py-4 text-sm font-extrabold uppercase tracking-[0.09em] text-[#08243E] shadow-[5px_5px_0_#08243E] transition-colors hover:bg-[#F6C731]"
+                    >
+                      <span>Armar mi mesa</span>
+                      {tableSummary.totalUnits > 0 ? (
+                        <span
+                          style={FONT_MONO}
+                          className="bg-[#E23D28] px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]"
+                        >
+                          {formatSoles(tableSummary.total)}
+                        </span>
+                      ) : (
+                        <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </motion.a>
+                  </motion.div>
+
+                  {/* Superlist-Style Spice Mood Shifter */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.48, delay: 0.24, ease: CARTEL_EASE }}
+                    className="mt-6 max-w-xl border-[3px] border-[#08243E] bg-[#08243E] text-[#FFFFFF] shadow-[5px_5px_0_#08243E]"
+                  >
+                    <motion.div
+                      aria-hidden="true"
+                      animate={{ backgroundColor: moodMeta.accentHex }}
+                      transition={{ duration: 0.3, ease: CARTEL_EASE }}
+                      className="h-1.5 w-full"
+                    />
+                    <div className="p-3.5 sm:p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          style={FONT_MONO}
+                          className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#FFFFFF]/80"
+                        >
+                          <Flame
+                            className="h-3.5 w-3.5"
+                            style={{ color: moodMeta.accentHex }}
+                            aria-hidden="true"
+                          />
+                          Mood de ají en mesa
+                        </span>
+                        <motion.span
+                          style={FONT_MONO}
+                          animate={{
+                            backgroundColor: moodMeta.accentHex,
+                            color: moodMeta.accentTextHex,
+                          }}
+                          transition={{ duration: 0.28, ease: CARTEL_EASE }}
+                          className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.09em]"
+                        >
+                          {moodMeta.shortTag}
+                        </motion.span>
+                      </div>
+
+                      <div
+                        role="group"
+                        aria-label="Selector de nivel de ají"
+                        className="mt-3 grid grid-cols-3 gap-1.5 border-2 border-[#FFFFFF]/15 bg-[#061A2E] p-1"
                       >
-                        Ají limo &amp; rocoto
-                      </span>
+                        {SPICE_MOOD_ORDER.map((mood) => {
+                          const option = SPICE_MOODS[mood];
+                          const isSelected = spiceMood === mood;
+                          return (
+                            <button
+                              key={mood}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => handleSelectMood(mood)}
+                              className="relative flex items-center justify-center gap-1.5 px-2 py-2 text-[11px] font-extrabold uppercase tracking-[0.07em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFFFF] sm:px-3 sm:py-2.5 sm:text-xs"
+                            >
+                              {isSelected && (
+                                <motion.span
+                                  layoutId="lcr-hero-mood-pill"
+                                  transition={MOOD_SPRING}
+                                  animate={{
+                                    backgroundColor: option.accentHex,
+                                  }}
+                                  className="absolute inset-0 z-0 border border-[#08243E]"
+                                />
+                              )}
+                              <span
+                                className={`relative z-10 inline-flex items-center gap-0.5 transition-colors duration-200 ${
+                                  isSelected
+                                    ? option.id === "Bravo"
+                                      ? "text-[#FFFFFF]"
+                                      : "text-[#08243E]"
+                                    : "text-[#FFFFFF]/75 hover:text-[#FFFFFF]"
+                                }`}
+                              >
+                                <span
+                                  className="mr-0.5 inline-flex items-center gap-0.5"
+                                  aria-hidden="true"
+                                >
+                                  {Array.from({ length: option.dots }).map(
+                                    (_, idx) => (
+                                      <span
+                                        key={idx}
+                                        className="h-1.5 w-1.5 rounded-full"
+                                        style={{
+                                          backgroundColor: isSelected
+                                            ? option.accentTextHex
+                                            : option.accentHex,
+                                        }}
+                                      />
+                                    )
+                                  )}
+                                </span>
+                                {option.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1" aria-live="polite">
+                          <AnimatePresence mode="wait">
+                            <motion.p
+                              key={spiceMood}
+                              initial={{ opacity: 0, y: 6 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -6 }}
+                              transition={{ duration: 0.2, ease: CARTEL_EASE }}
+                              className="text-xs font-bold leading-snug text-[#FFFFFF] sm:text-sm"
+                            >
+                              “{moodMeta.callout}”
+                            </motion.p>
+                          </AnimatePresence>
+                        </div>
+                        <a
+                          href="#carta"
+                          style={FONT_MONO}
+                          className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-[0.09em] text-[#FFFFFF] underline decoration-2 underline-offset-4 transition-colors hover:text-[#F6C731]"
+                        >
+                          Ver {spiceCounts[spiceMood]} opciones
+                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  {/* Quick KPI Stamps */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.3, ease: CARTEL_EASE }}
+                    className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3"
+                  >
+                    <div className="border-2 border-[#08243E] bg-[#FFFFFF] p-4 text-[#08243E] shadow-[4px_4px_0_#08243E]">
+                      <p
+                        style={FONT_MONO}
+                        className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#0F4C81]"
+                      >
+                        Esquina clásica
+                      </p>
+                      <p
+                        style={FONT_DISPLAY}
+                        className="mt-1 text-3xl leading-none text-[#08243E]"
+                      >
+                        1984
+                      </p>
+                      <p className="mt-1.5 text-xs font-semibold text-[#08243E]/75">
+                        Tradición en Barranco
+                      </p>
                     </div>
 
-                    <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 bg-[#08243E] px-3.5 py-2.5 text-[#FFFFFF]">
-                      <span
+                    <div className="border-2 border-[#08243E] bg-[#F6C731] p-4 text-[#08243E] shadow-[4px_4px_0_#08243E]">
+                      <p
+                        style={FONT_MONO}
+                        className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#08243E]"
+                      >
+                        Escala de rocoto
+                      </p>
+                      <p
+                        style={FONT_DISPLAY}
+                        className="mt-1 text-[1.45rem] leading-tight text-[#08243E]"
+                      >
+                        3 niveles de ají
+                      </p>
+                      <p className="mt-1 text-xs font-semibold text-[#08243E]/85">
+                        Suave · Picante · Bravo
+                      </p>
+                    </div>
+
+                    <div className="border-2 border-[#08243E] bg-[#E23D28] p-4 text-[#FFFFFF] shadow-[4px_4px_0_#08243E]">
+                      <p
                         style={FONT_MONO}
                         className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#F6C731]"
                       >
-                        Edición Cartel · Barranco
+                        Mediodía marino
+                      </p>
+                      <p
+                        style={FONT_DISPLAY}
+                        className="mt-1 text-3xl leading-none text-[#FFFFFF]"
+                      >
+                        11–17h
+                      </p>
+                      <p className="mt-1.5 text-xs font-semibold text-[#FFFFFF]/90">
+                        Martes a domingo
+                      </p>
+                    </div>
+                  </motion.div>
+                </div>
+
+                {/* Right Tilted Framed Poster Card */}
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.94, rotate: -1 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                  transition={{ duration: 0.6, delay: 0.12, ease: CARTEL_EASE }}
+                  className="relative px-2 pb-3 pt-4 sm:px-4 lg:col-span-5"
+                >
+                  <div className="relative mx-auto max-w-md lg:max-w-none">
+                    {/* Bauhaus Floating Seal */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-2 -top-5 z-20 flex h-20 w-20 -rotate-12 flex-col items-center justify-center rounded-full border-[3px] border-[#08243E] bg-[#F6C731] text-center leading-none text-[#08243E] shadow-[4px_4px_0_#08243E] sm:-right-4 sm:-top-6 sm:h-24 sm:w-24"
+                    >
+                      <span
+                        style={FONT_DISPLAY}
+                        className="text-sm uppercase sm:text-base"
+                      >
+                        100%
                       </span>
                       <span
                         style={FONT_MONO}
-                        className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#FFFFFF]"
+                        className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.06em] sm:text-[10px]"
                       >
-                        N.º 101
+                        Pesca del día
                       </span>
-                    </figcaption>
-                  </figure>
-                </div>
-              </motion.div>
+                    </div>
+
+                    <figure className="relative border-[3px] border-[#08243E] bg-[#FFFFFF] p-3 text-[#08243E] shadow-[10px_10px_0_#E23D28] transition-transform duration-300 sm:rotate-[2deg] sm:p-4 sm:hover:rotate-0">
+                      <div className="relative overflow-hidden border-[3px] border-[#08243E] bg-[#08243E]">
+                        <img
+                          src="/images/projects/la-canta-rana.webp"
+                          alt="Cebiche fresco recién preparado bajo el sol en La Canta Rana, Barranco"
+                          className="aspect-[4/3] w-full object-cover object-center sm:aspect-[4/4.35]"
+                        />
+                        <motion.span
+                          style={FONT_MONO}
+                          animate={{
+                            backgroundColor: moodMeta.accentHex,
+                            color: moodMeta.accentTextHex,
+                          }}
+                          transition={{ duration: 0.3, ease: CARTEL_EASE }}
+                          className="absolute bottom-3 left-3 border-2 border-[#08243E] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] shadow-[3px_3px_0_#08243E]"
+                        >
+                          Ají limo &amp; rocoto · {moodMeta.label}
+                        </motion.span>
+                      </div>
+
+                      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 bg-[#08243E] px-3.5 py-2.5 text-[#FFFFFF]">
+                        <span
+                          style={FONT_MONO}
+                          className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#F6C731]"
+                        >
+                          Edición Cartel · Barranco
+                        </span>
+                        <span
+                          style={FONT_MONO}
+                          className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#FFFFFF]"
+                        >
+                          N.º 101
+                        </span>
+                      </figcaption>
+                    </figure>
+                  </div>
+                </motion.div>
+              </div>
             </div>
           </div>
 
@@ -1189,7 +1729,7 @@ export function LaCantaRanaSite() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: "some" }}
+              viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.45, ease: CARTEL_EASE }}
               className="flex flex-col justify-between gap-6 border-b-[3px] border-[#08243E] pb-7 md:flex-row md:items-end"
             >
@@ -1261,110 +1801,153 @@ export function LaCantaRanaSite() {
               </div>
 
               {/* Bottom Crisp White Spice Strip */}
-              <div className="border-t-[3px] border-[#08243E] bg-[#FFFFFF] p-4 sm:p-5">
-                <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-                  <div>
-                    <p
-                      style={FONT_MONO}
-                      className="mb-2.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#08243E]"
-                    >
-                      <Flame
-                        className="h-3.5 w-3.5 text-[#E23D28]"
-                        aria-hidden="true"
-                      />
-                      Nivel de ají
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {SPICE_FILTERS.map((spice) => {
-                        const isActive = activeSpice === spice;
-                        const activeStyles =
-                          spice === "Bravo"
-                            ? "border-[#08243E] bg-[#E23D28] text-[#FFFFFF] shadow-[3px_3px_0_#08243E]"
-                            : spice === "Picante"
-                              ? "border-[#08243E] bg-[#F6C731] text-[#08243E] shadow-[3px_3px_0_#08243E]"
-                              : spice === "Suave"
-                                ? "border-[#08243E] bg-[#0F4C81] text-[#FFFFFF] shadow-[3px_3px_0_#08243E]"
-                                : "border-[#08243E] bg-[#08243E] text-[#FFFFFF] shadow-[3px_3px_0_#F6C731]";
-                        const dotCount =
-                          spice === "Bravo"
-                            ? 3
-                            : spice === "Picante"
-                              ? 2
-                              : spice === "Suave"
-                                ? 1
-                                : 0;
-
-                        return (
-                          <button
-                            key={spice}
-                            type="button"
-                            aria-pressed={isActive}
-                            onClick={() => setActiveSpice(spice)}
-                            className={`inline-flex items-center gap-1.5 border-2 px-3.5 py-2 text-xs font-extrabold uppercase tracking-[0.07em] transition-all ${
-                              isActive
-                                ? activeStyles
-                                : "border-[#08243E] bg-[#FFFFFF] text-[#08243E] hover:bg-[#F6C731]/25"
-                            }`}
+              <div className="border-t-[3px] border-[#08243E] bg-[#FFFFFF]">
+                <motion.div
+                  aria-hidden="true"
+                  animate={{ backgroundColor: moodMeta.accentHex }}
+                  transition={{ duration: 0.3, ease: CARTEL_EASE }}
+                  className="h-1.5 w-full"
+                />
+                <div className="p-4 sm:p-5">
+                  <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                    <div>
+                      <div className="mb-2.5 flex flex-wrap items-center gap-2">
+                        <p
+                          style={FONT_MONO}
+                          className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#08243E]"
+                        >
+                          <Flame
+                            className="h-3.5 w-3.5"
+                            style={{ color: moodMeta.accentHex === "#F6C731" ? "#E23D28" : moodMeta.accentHex }}
+                            aria-hidden="true"
+                          />
+                          Nivel de ají
+                        </p>
+                        <AnimatePresence mode="wait">
+                          <motion.span
+                            key={spiceMood}
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.18, ease: CARTEL_EASE }}
+                            className="text-[11px] font-bold text-[#0F4C81]"
                           >
-                            {dotCount > 0 && (
-                              <span
-                                className="inline-flex items-center gap-0.5"
-                                aria-hidden="true"
-                              >
-                                {Array.from({ length: dotCount }).map(
-                                  (_, idx) => (
-                                    <span
-                                      key={idx}
-                                      className={`h-2 w-2 rounded-full border border-current ${
-                                        isActive
-                                          ? "bg-current"
-                                          : spice === "Bravo"
-                                            ? "border-[#E23D28] bg-[#E23D28]"
-                                            : spice === "Picante"
-                                              ? "border-[#08243E] bg-[#F6C731]"
-                                              : "border-[#0F4C81] bg-[#0F4C81]"
-                                      }`}
-                                    />
-                                  )
-                                )}
-                              </span>
-                            )}
-                            {spice}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+                            · “{moodMeta.callout}”
+                          </motion.span>
+                        </AnimatePresence>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {SPICE_FILTERS.map((spice) => {
+                          const isActive = activeSpice === spice;
+                          const pillColor =
+                            spice === "Bravo"
+                              ? "#E23D28"
+                              : spice === "Picante"
+                                ? "#F6C731"
+                                : spice === "Suave"
+                                  ? "#38BDF8"
+                                  : "#08243E";
+                          const activeTextClass =
+                            spice === "Bravo" || spice === "Todos"
+                              ? "text-[#FFFFFF]"
+                              : "text-[#08243E]";
+                          const activeShadowClass =
+                            spice === "Todos"
+                              ? "shadow-[3px_3px_0_#F6C731]"
+                              : "shadow-[3px_3px_0_#08243E]";
+                          const dotCount =
+                            spice === "Bravo"
+                              ? 3
+                              : spice === "Picante"
+                                ? 2
+                                : spice === "Suave"
+                                  ? 1
+                                  : 0;
 
-                  {/* Live Filter Count & Table Shortcut */}
-                  <div className="flex flex-wrap items-center gap-3 border-t-2 border-[#08243E]/15 pt-3 lg:border-t-0 lg:pt-0">
-                    <p
-                      style={FONT_MONO}
-                      className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#08243E]"
-                    >
-                      Mostrando {filteredDishes.length} de {MENU_DISHES.length}{" "}
-                      opciones
-                    </p>
-                    {(activeCategory !== "Todo" || activeSpice !== "Todos") && (
-                      <button
-                        type="button"
-                        onClick={handleResetFilters}
-                        className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#E23D28] underline decoration-2 underline-offset-4 hover:text-[#08243E]"
-                      >
-                        <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                        Limpiar
-                      </button>
-                    )}
-                    {tableSummary.totalUnits > 0 && (
-                      <a
-                        href="#mesa"
+                          return (
+                            <motion.button
+                              key={spice}
+                              type="button"
+                              aria-pressed={isActive}
+                              whileTap={{ scale: 0.96 }}
+                              transition={CARTEL_SPRING}
+                              onClick={() => handleSelectSpiceFilter(spice)}
+                              className={`relative inline-flex items-center gap-1.5 border-2 border-[#08243E] px-3.5 py-2 text-xs font-extrabold uppercase tracking-[0.07em] transition-colors ${
+                                isActive
+                                  ? activeTextClass
+                                  : "bg-[#FFFFFF] text-[#08243E] hover:bg-[#F6C731]/25"
+                              }`}
+                            >
+                              {isActive && (
+                                <motion.span
+                                  layoutId="lcr-carta-spice-pill"
+                                  transition={MOOD_SPRING}
+                                  animate={{ backgroundColor: pillColor }}
+                                  className={`absolute inset-0 z-0 ${activeShadowClass}`}
+                                />
+                              )}
+                              <span className="relative z-10 inline-flex items-center gap-1.5">
+                                {dotCount > 0 && (
+                                  <span
+                                    className="inline-flex items-center gap-0.5"
+                                    aria-hidden="true"
+                                  >
+                                    {Array.from({ length: dotCount }).map(
+                                      (_, idx) => (
+                                        <span
+                                          key={idx}
+                                          className={`h-2 w-2 rounded-full border border-current ${
+                                            isActive
+                                              ? "bg-current"
+                                              : spice === "Bravo"
+                                                ? "border-[#E23D28] bg-[#E23D28]"
+                                                : spice === "Picante"
+                                                  ? "border-[#08243E] bg-[#F6C731]"
+                                                  : "border-[#08243E] bg-[#38BDF8]"
+                                          }`}
+                                        />
+                                      )
+                                    )}
+                                  </span>
+                                )}
+                                {spice}
+                              </span>
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Live Filter Count & Table Shortcut */}
+                    <div className="flex flex-wrap items-center gap-3 border-t-2 border-[#08243E]/15 pt-3 lg:border-t-0 lg:pt-0">
+                      <p
                         style={FONT_MONO}
-                        className="inline-flex items-center gap-1.5 border-2 border-[#08243E] bg-[#F6C731] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#08243E] shadow-[2px_2px_0_#08243E] transition-colors hover:bg-[#08243E] hover:text-[#F6C731]"
+                        className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#08243E]"
                       >
-                        Mesa: {tableSummary.totalUnits} ·{" "}
-                        {formatSoles(tableSummary.total)} ↓
-                      </a>
-                    )}
+                        Mostrando {filteredDishes.length} de {MENU_DISHES.length}{" "}
+                        opciones
+                      </p>
+                      {(activeCategory !== "Todo" || activeSpice !== "Todos") && (
+                        <button
+                          type="button"
+                          onClick={handleResetFilters}
+                          className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#E23D28] underline decoration-2 underline-offset-4 hover:text-[#08243E]"
+                        >
+                          <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                          Limpiar
+                        </button>
+                      )}
+                      {tableSummary.totalUnits > 0 && (
+                        <a
+                          href="#mesa"
+                          style={FONT_MONO}
+                          className="inline-flex items-center gap-1.5 border-2 border-[#08243E] bg-[#F6C731] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#08243E] shadow-[2px_2px_0_#08243E] transition-colors hover:bg-[#08243E] hover:text-[#F6C731]"
+                        >
+                          Mesa: {tableSummary.totalUnits} ·{" "}
+                          {formatSoles(tableSummary.total)} ↓
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1426,8 +2009,8 @@ export function LaCantaRanaSite() {
                         initial={{ opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.96 }}
-                        whileHover={{ x: -2, y: -2 }}
-                        transition={{ duration: 0.25, ease: CARTEL_EASE }}
+                        whileHover={{ x: -3, y: -3 }}
+                        transition={CARTEL_SPRING}
                         className={`flex flex-col border-[3px] border-[#08243E] bg-[#FFFFFF] transition-shadow ${
                           qty > 0
                             ? "shadow-[6px_6px_0_#F6C731]"
@@ -1509,7 +2092,9 @@ export function LaCantaRanaSite() {
                                 </span>
                                 <motion.button
                                   type="button"
+                                  whileHover={{ x: -1, y: -1 }}
                                   whileTap={{ scale: 0.94 }}
+                                  transition={CARTEL_SPRING}
                                   onClick={() => addDish(dish.id)}
                                   aria-label={`Agregar ${dish.name} a tu mesa`}
                                   className="inline-flex items-center gap-1.5 border-2 border-[#08243E] bg-[#0F4C81] px-3.5 py-2 text-xs font-extrabold uppercase tracking-[0.08em] text-[#FFFFFF] shadow-[3px_3px_0_#08243E] transition-colors hover:bg-[#E23D28]"
@@ -1594,7 +2179,7 @@ export function LaCantaRanaSite() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: "some" }}
+              viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.45, ease: CARTEL_EASE }}
               className="flex flex-col justify-between gap-6 border-b-[3px] border-[#08243E] pb-7 md:flex-row md:items-end"
             >
@@ -1796,15 +2381,18 @@ export function LaCantaRanaSite() {
                       { id: "leche-de-tigre", label: "Leche de Tigre (S/ 32)" },
                       { id: "cerveza-artesanal", label: "Cerveza (S/ 22)" },
                     ].map((quick) => (
-                      <button
+                      <motion.button
                         key={quick.id}
                         type="button"
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.96 }}
+                        transition={CARTEL_SPRING}
                         onClick={() => addDish(quick.id)}
                         className="inline-flex items-center gap-1.5 border-2 border-[#08243E] bg-[#FFFFFF] px-3 py-1.5 text-[11px] font-extrabold text-[#08243E] shadow-[2px_2px_0_#08243E] transition-colors hover:bg-[#F6C731]"
                       >
                         <Plus className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
                         {quick.label}
-                      </button>
+                      </motion.button>
                     ))}
                   </div>
                 </div>
@@ -1978,14 +2566,17 @@ export function LaCantaRanaSite() {
                   )}
                 </div>
 
-                <button
+                <motion.button
                   type="button"
+                  whileHover={{ x: -2, y: -2 }}
+                  whileTap={{ x: 2, y: 2 }}
+                  transition={CARTEL_SPRING}
                   onClick={handleSyncToWaitlist}
                   className="mt-5 inline-flex w-full items-center justify-center gap-2 border-[3px] border-[#08243E] bg-[#F6C731] px-4 py-4 text-xs font-extrabold uppercase tracking-[0.09em] text-[#08243E] shadow-[4px_4px_0_#08243E] transition-colors hover:bg-[#FFFFFF]"
                 >
                   <span>Guardar grupo y sacar turno</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </motion.button>
               </aside>
             </div>
           </div>
@@ -2010,7 +2601,7 @@ export function LaCantaRanaSite() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: "some" }}
+              viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.45, ease: CARTEL_EASE }}
               className="flex flex-col justify-between gap-6 border-b-[3px] border-[#F6C731] pb-7 md:flex-row md:items-end"
             >
@@ -2494,13 +3085,16 @@ export function LaCantaRanaSite() {
                         </p>
                       )}
 
-                      <button
+                      <motion.button
                         type="submit"
-                        className="mt-5 inline-flex w-full items-center justify-center gap-2 border-[3px] border-[#08243E] bg-[#E23D28] px-5 py-4 text-sm font-extrabold uppercase tracking-[0.09em] text-[#FFFFFF] shadow-[5px_5px_0_#08243E] transition-all hover:-translate-x-[1px] hover:-translate-y-[1px] hover:bg-[#08243E] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+                        whileHover={{ x: -2, y: -2 }}
+                        whileTap={{ x: 2, y: 2 }}
+                        transition={CARTEL_SPRING}
+                        className="mt-5 inline-flex w-full items-center justify-center gap-2 border-[3px] border-[#08243E] bg-[#E23D28] px-5 py-4 text-sm font-extrabold uppercase tracking-[0.09em] text-[#FFFFFF] shadow-[5px_5px_0_#08243E] transition-colors hover:bg-[#08243E]"
                       >
                         <Ticket className="h-4 w-4" aria-hidden="true" />
                         Sacar turno en cola virtual
-                      </button>
+                      </motion.button>
                     </motion.form>
                   )}
                 </AnimatePresence>

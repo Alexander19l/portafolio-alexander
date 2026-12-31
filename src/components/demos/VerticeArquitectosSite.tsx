@@ -5,6 +5,10 @@ import {
   MotionConfig,
   motion,
   AnimatePresence,
+  useScroll,
+  useTransform,
+  useSpring,
+  useMotionValue,
 } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -798,6 +802,210 @@ function ProjectElevationSvg({
 /* Architectural Floorplan Sketch SVG (Modal Technical Blueprint View)        */
 /* -------------------------------------------------------------------------- */
 
+function DraftLine({
+  delay = 0.2,
+  duration = 0.52,
+  strokeDasharray,
+  strokeOpacity = 1,
+  ...props
+}: React.ComponentProps<typeof motion.line> & {
+  delay?: number;
+  duration?: number;
+}) {
+  if (strokeDasharray) {
+    return (
+      <motion.line
+        strokeDasharray={strokeDasharray}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: Number(strokeOpacity) }}
+        transition={{ duration: Math.min(0.45, duration), delay, ease: ARCH_EASE }}
+        {...props}
+      />
+    );
+  }
+  return (
+    <motion.line
+      initial={{ pathLength: 0, opacity: 0 }}
+      animate={{ pathLength: 1, opacity: 1 }}
+      transition={{
+        pathLength: { duration, delay, ease: ARCH_EASE },
+        opacity: { duration: 0.16, delay },
+      }}
+      strokeOpacity={strokeOpacity}
+      {...props}
+    />
+  );
+}
+
+function DraftRect({
+  delay = 0.14,
+  duration = 0.62,
+  strokeDasharray,
+  fill = 'none',
+  fillOpacity = 1,
+  ...props
+}: React.ComponentProps<typeof motion.rect> & {
+  delay?: number;
+  duration?: number;
+}) {
+  const hasFill = fill !== 'none' && fill !== 'transparent';
+  if (strokeDasharray) {
+    return (
+      <motion.rect
+        fill={fill}
+        strokeDasharray={strokeDasharray}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: Math.min(0.45, duration), delay, ease: ARCH_EASE }}
+        fillOpacity={fillOpacity}
+        {...props}
+      />
+    );
+  }
+  return (
+    <motion.rect
+      fill={fill}
+      initial={
+        hasFill
+          ? { pathLength: 0, opacity: 0, fillOpacity: 0 }
+          : { pathLength: 0, opacity: 0 }
+      }
+      animate={
+        hasFill
+          ? { pathLength: 1, opacity: 1, fillOpacity: Number(fillOpacity) }
+          : { pathLength: 1, opacity: 1 }
+      }
+      transition={{
+        pathLength: { duration, delay, ease: ARCH_EASE },
+        opacity: { duration: 0.16, delay },
+        fillOpacity: { duration: 0.32, delay: delay + duration * 0.55, ease: ARCH_EASE },
+      }}
+      {...props}
+    />
+  );
+}
+
+function DraftCircle({
+  delay = 0.1,
+  duration = 0.42,
+  fill = 'none',
+  fillOpacity = 1,
+  strokeDasharray,
+  ...props
+}: React.ComponentProps<typeof motion.circle> & {
+  delay?: number;
+  duration?: number;
+}) {
+  const hasFill = fill !== 'none' && fill !== 'transparent';
+  if (strokeDasharray) {
+    return (
+      <motion.circle
+        fill={fill}
+        strokeDasharray={strokeDasharray}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: Math.min(0.4, duration), delay, ease: ARCH_EASE }}
+        fillOpacity={fillOpacity}
+        {...props}
+      />
+    );
+  }
+  return (
+    <motion.circle
+      fill={fill}
+      initial={
+        hasFill
+          ? { pathLength: 0, opacity: 0, fillOpacity: 0 }
+          : { pathLength: 0, opacity: 0 }
+      }
+      animate={
+        hasFill
+          ? { pathLength: 1, opacity: 1, fillOpacity: Number(fillOpacity) }
+          : { pathLength: 1, opacity: 1 }
+      }
+      transition={{
+        pathLength: { duration, delay, ease: ARCH_EASE },
+        opacity: { duration: 0.16, delay },
+        fillOpacity: { duration: 0.25, delay: delay + duration * 0.55, ease: ARCH_EASE },
+      }}
+      {...props}
+    />
+  );
+}
+
+function DraftPath({
+  delay = 0.38,
+  duration = 0.48,
+  ...props
+}: React.ComponentProps<typeof motion.path> & {
+  delay?: number;
+  duration?: number;
+}) {
+  return (
+    <motion.path
+      initial={{ pathLength: 0, opacity: 0 }}
+      animate={{ pathLength: 1, opacity: 1 }}
+      transition={{
+        pathLength: { duration, delay, ease: ARCH_EASE },
+        opacity: { duration: 0.16, delay },
+      }}
+      {...props}
+    />
+  );
+}
+
+function DraftPolygon({
+  delay = 0.38,
+  duration = 0.45,
+  fill = 'none',
+  fillOpacity = 1,
+  ...props
+}: React.ComponentProps<typeof motion.polygon> & {
+  delay?: number;
+  duration?: number;
+}) {
+  const hasFill = fill !== 'none' && fill !== 'transparent';
+  return (
+    <motion.polygon
+      fill={fill}
+      initial={
+        hasFill
+          ? { pathLength: 0, opacity: 0, fillOpacity: 0 }
+          : { pathLength: 0, opacity: 0 }
+      }
+      animate={
+        hasFill
+          ? { pathLength: 1, opacity: 1, fillOpacity: Number(fillOpacity) }
+          : { pathLength: 1, opacity: 1 }
+      }
+      transition={{
+        pathLength: { duration, delay, ease: ARCH_EASE },
+        opacity: { duration: 0.16, delay },
+        fillOpacity: { duration: 0.28, delay: delay + duration * 0.55, ease: ARCH_EASE },
+      }}
+      {...props}
+    />
+  );
+}
+
+function DraftLabels({
+  delay = 0.58,
+  duration = 0.34,
+  ...props
+}: React.ComponentProps<typeof motion.g> & {
+  delay?: number;
+  duration?: number;
+}) {
+  return (
+    <motion.g
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration, delay, ease: ARCH_EASE }}
+      {...props}
+    />
+  );
+}
+
 function BlueprintFrame({
   scaleLabel,
   title,
@@ -809,23 +1017,33 @@ function BlueprintFrame({
 }) {
   return (
     <svg viewBox="0 0 560 360" className="w-full h-auto block" role="img" aria-label={`Plano arquitectónico de ${title}`}>
-      <rect x={8} y={8} width={544} height={344} fill="#FFFFFF" stroke="#111214" strokeWidth="0.8" />
-      <rect x={12} y={12} width={536} height={336} fill="none" stroke="#C49A6C" strokeWidth="0.5" />
+      <DraftRect x={8} y={8} width={544} height={344} fill="#FFFFFF" stroke="#111214" strokeWidth="0.8" delay={0} duration={0.55} />
+      <DraftRect x={12} y={12} width={536} height={336} fill="none" stroke="#C49A6C" strokeWidth="0.5" delay={0.08} duration={0.52} />
 
       {children}
 
       {/* North arrow top-right */}
       <g transform="translate(510, 44)">
-        <circle cx={0} cy={0} r={14} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.9" />
-        <polygon points="0,-12 4,3 0,0 -4,3" fill="#111214" />
-        <line x1={0} y1={0} x2={0} y2={12} stroke="#111214" strokeWidth="0.7" />
-        <text x={0} y={24} textAnchor="middle" fontSize="7" fill="#111214" fontFamily="var(--font-mono), monospace">
+        <DraftCircle cx={0} cy={0} r={14} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.9" delay={0.44} duration={0.38} />
+        <DraftPolygon points="0,-12 4,3 0,0 -4,3" fill="#111214" delay={0.52} duration={0.3} />
+        <DraftLine x1={0} y1={0} x2={0} y2={12} stroke="#111214" strokeWidth="0.7" delay={0.56} duration={0.28} />
+        <motion.text
+          x={0}
+          y={24}
+          textAnchor="middle"
+          fontSize="7"
+          fill="#111214"
+          fontFamily="var(--font-mono), monospace"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.25, delay: 0.64 }}
+        >
           N
-        </text>
+        </motion.text>
       </g>
 
       {/* Graphic scale bar bottom-left */}
-      <g transform="translate(28, 326)" fontFamily="var(--font-mono), monospace" fontSize="6.5" fill="#111214">
+      <DraftLabels delay={0.58} duration={0.32} transform="translate(28, 326)" fontFamily="var(--font-mono), monospace" fontSize="6.5" fill="#111214">
         <rect x={0} y={0} width={22} height={4} fill="#111214" />
         <rect x={22} y={0} width={22} height={4} fill="#FFFFFF" stroke="#111214" strokeWidth="0.6" />
         <rect x={44} y={0} width={22} height={4} fill="#C49A6C" />
@@ -834,7 +1052,7 @@ function BlueprintFrame({
         <text x={44} y={13} textAnchor="middle">4m</text>
         <text x={88} y={13} textAnchor="middle">8m</text>
         <text x={110} y={4} fill="#8F683E">{scaleLabel}</text>
-      </g>
+      </DraftLabels>
     </svg>
   );
 }
@@ -846,68 +1064,102 @@ function ProjectFloorplanSvg({ project }: { project: ArchProject }) {
         <BlueprintFrame scaleLabel={project.scaleLabel} title={project.title}>
           {[96, 196, 296, 396, 466].map((x, idx) => (
             <g key={x}>
-              <line x1={x} y1={38} x2={x} y2={292} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" />
-              <circle cx={x} cy={30} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" />
-              <text x={x} y={33} textAnchor="middle" fontSize="7" fill="#111214" fontFamily="var(--font-mono), monospace">
+              <DraftLine x1={x} y1={38} x2={x} y2={292} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" delay={0.08 + idx * 0.04} duration={0.42} />
+              <DraftCircle cx={x} cy={30} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" delay={0.1 + idx * 0.04} duration={0.34} />
+              <motion.text
+                x={x}
+                y={33}
+                textAnchor="middle"
+                fontSize="7"
+                fill="#111214"
+                fontFamily="var(--font-mono), monospace"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25, delay: 0.34 + idx * 0.03 }}
+              >
                 {String.fromCharCode(65 + idx)}
-              </text>
+              </motion.text>
             </g>
           ))}
           {[90, 180, 260].map((y, idx) => (
             <g key={y}>
-              <line x1={52} y1={y} x2={490} y2={y} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" />
-              <circle cx={42} cy={y} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" />
-              <text x={42} y={y + 2.5} textAnchor="middle" fontSize="7" fill="#111214" fontFamily="var(--font-mono), monospace">
+              <DraftLine x1={52} y1={y} x2={490} y2={y} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" delay={0.12 + idx * 0.05} duration={0.4} />
+              <DraftCircle cx={42} cy={y} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" delay={0.14 + idx * 0.05} duration={0.34} />
+              <motion.text
+                x={42}
+                y={y + 2.5}
+                textAnchor="middle"
+                fontSize="7"
+                fill="#111214"
+                fontFamily="var(--font-mono), monospace"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25, delay: 0.38 + idx * 0.03 }}
+              >
                 {idx + 1}
-              </text>
+              </motion.text>
             </g>
           ))}
-          <rect x={96} y={90} width={100} height={170} fill="#F8F8F6" stroke="#111214" strokeWidth="1" />
-          <rect x={108} y={108} width={28} height={134} fill="#E5E5E0" stroke="#111214" strokeWidth="0.8" />
-          <text x={122} y={175} textAnchor="middle" fontSize="6" fill="#666662" transform="rotate(-90 122 175)" fontFamily="var(--font-mono), monospace">
-            ESPEJO DE AGUA
-          </text>
-          <text x={165} y={175} textAnchor="middle" fontSize="6.5" fill="#111214" fontFamily="var(--font-mono), monospace">
-            TERRAZA
-          </text>
-          <text x={165} y={185} textAnchor="middle" fontSize="5.5" fill="#8F683E" fontFamily="var(--font-mono), monospace">
-            MAR · +3.20
-          </text>
-          <rect x={196} y={90} width={270} height={170} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" />
-          <line x1={196} y1={104} x2={196} y2={244} stroke="#FFFFFF" strokeWidth="3.5" />
-          <line x1={195} y1={104} x2={195} y2={244} stroke="#111214" strokeWidth="0.7" />
-          <line x1={198} y1={104} x2={198} y2={244} stroke="#111214" strokeWidth="0.7" />
-          <line x1={296} y1={90} x2={296} y2={195} stroke="#111214" strokeWidth="1.2" />
-          <line x1={296} y1={225} x2={296} y2={260} stroke="#111214" strokeWidth="1.2" />
-          <line x1={396} y1={90} x2={396} y2={260} stroke="#111214" strokeWidth="1.2" />
-          <line x1={296} y1={165} x2={466} y2={165} stroke="#111214" strokeWidth="1.2" />
-          <rect x={218} y={114} width={54} height={22} fill="none" stroke="#666662" strokeWidth="0.7" />
-          <rect x={222} y={144} width={46} height={12} fill="none" stroke="#666662" strokeWidth="0.6" />
-          <rect x={224} y={190} width={48} height={26} fill="none" stroke="#666662" strokeWidth="0.7" />
-          <rect x={310} y={195} width={68} height={52} fill="#F8F8F6" stroke="#111214" strokeWidth="0.8" />
+          <DraftRect x={96} y={90} width={100} height={170} fill="#F8F8F6" stroke="#111214" strokeWidth="1" delay={0.18} duration={0.55} />
+          <DraftRect x={108} y={108} width={28} height={134} fill="#E5E5E0" stroke="#111214" strokeWidth="0.8" delay={0.28} duration={0.48} />
+          <DraftLabels delay={0.6}>
+            <text x={122} y={175} textAnchor="middle" fontSize="6" fill="#666662" transform="rotate(-90 122 175)" fontFamily="var(--font-mono), monospace">
+              ESPEJO DE AGUA
+            </text>
+            <text x={165} y={175} textAnchor="middle" fontSize="6.5" fill="#111214" fontFamily="var(--font-mono), monospace">
+              TERRAZA
+            </text>
+            <text x={165} y={185} textAnchor="middle" fontSize="5.5" fill="#8F683E" fontFamily="var(--font-mono), monospace">
+              MAR · +3.20
+            </text>
+          </DraftLabels>
+          <DraftRect x={196} y={90} width={270} height={170} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" delay={0.16} duration={0.65} />
+          <DraftLine x1={196} y1={104} x2={196} y2={244} stroke="#FFFFFF" strokeWidth="3.5" delay={0.42} duration={0.32} />
+          <DraftLine x1={195} y1={104} x2={195} y2={244} stroke="#111214" strokeWidth="0.7" delay={0.44} duration={0.36} />
+          <DraftLine x1={198} y1={104} x2={198} y2={244} stroke="#111214" strokeWidth="0.7" delay={0.46} duration={0.36} />
+          <DraftLine x1={296} y1={90} x2={296} y2={195} stroke="#111214" strokeWidth="1.2" delay={0.32} duration={0.42} />
+          <DraftLine x1={296} y1={225} x2={296} y2={260} stroke="#111214" strokeWidth="1.2" delay={0.36} duration={0.32} />
+          <DraftLine x1={396} y1={90} x2={396} y2={260} stroke="#111214" strokeWidth="1.2" delay={0.34} duration={0.46} />
+          <DraftLine x1={296} y1={165} x2={466} y2={165} stroke="#111214" strokeWidth="1.2" delay={0.38} duration={0.44} />
+          <DraftRect x={218} y={114} width={54} height={22} fill="none" stroke="#666662" strokeWidth="0.7" delay={0.44} duration={0.36} />
+          <DraftRect x={222} y={144} width={46} height={12} fill="none" stroke="#666662" strokeWidth="0.6" delay={0.47} duration={0.34} />
+          <DraftRect x={224} y={190} width={48} height={26} fill="none" stroke="#666662" strokeWidth="0.7" delay={0.5} duration={0.36} />
+          <DraftRect x={310} y={195} width={68} height={52} fill="#F8F8F6" stroke="#111214" strokeWidth="0.8" delay={0.42} duration={0.42} />
           {Array.from({ length: 8 }).map((_, i) => (
-            <line key={i} x1={310 + i * 8.5} y1={195} x2={310 + i * 8.5} y2={247} stroke="#111214" strokeWidth="0.55" />
+            <DraftLine key={i} x1={310 + i * 8.5} y1={195} x2={310 + i * 8.5} y2={247} stroke="#111214" strokeWidth="0.55" delay={0.46 + i * 0.02} duration={0.26} />
           ))}
-          <rect x={312} y={102} width={68} height={18} fill="#E5E5E0" stroke="#111214" strokeWidth="0.7" />
+          <DraftRect x={312} y={102} width={68} height={18} fill="#E5E5E0" stroke="#111214" strokeWidth="0.7" delay={0.44} duration={0.38} />
           {[
             [193, 87], [293, 87], [393, 87], [463, 87],
             [193, 257], [293, 257], [393, 257], [463, 257],
-          ].map(([cx, cy]) => (
-            <rect key={`${cx}-${cy}`} x={cx} y={cy} width={6} height={6} fill="#111214" />
+          ].map(([cx, cy], idx) => (
+            <motion.rect
+              key={`${cx}-${cy}`}
+              x={cx}
+              y={cy}
+              width={6}
+              height={6}
+              fill="#111214"
+              initial={{ opacity: 0, scale: 0.4 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.24, delay: 0.5 + idx * 0.025, ease: ARCH_EASE }}
+            />
           ))}
-          <path d="M296 225 A 22 22 0 0 1 274 203" fill="none" stroke="#C49A6C" strokeWidth="0.75" />
-          <g textAnchor="middle" fontFamily="var(--font-mono), monospace">
+          <DraftPath d="M296 225 A 22 22 0 0 1 274 203" fill="none" stroke="#C49A6C" strokeWidth="0.75" delay={0.5} duration={0.4} />
+          <DraftLabels delay={0.62} textAnchor="middle" fontFamily="var(--font-mono), monospace">
             <text x={246} y={176} fontSize="7" fill="#111214">ESTAR / COMEDOR</text>
             <text x={246} y={185} fontSize="5.5" fill="#666662">92 m² · DOBLE ALTURA</text>
             <text x={346} y={142} fontSize="6.5" fill="#111214">COCINA</text>
             <text x={344} y={224} fontSize="5.5" fill="#666662">ESC.</text>
             <text x={431} y={130} fontSize="6.5" fill="#111214">DORM. PPAL.</text>
             <text x={431} y={214} fontSize="6.5" fill="#111214">SUITE 02</text>
-          </g>
-          <line x1={96} y1={284} x2={466} y2={284} stroke="#111214" strokeWidth="0.65" />
-          <text x={281} y={297} textAnchor="middle" fontSize="6.5" fill="#111214" fontFamily="var(--font-mono), monospace">
-            LONGITUD TOTAL 28.40 m (INC. TERRAZA)
-          </text>
+          </DraftLabels>
+          <DraftLine x1={96} y1={284} x2={466} y2={284} stroke="#111214" strokeWidth="0.65" delay={0.54} duration={0.45} />
+          <DraftLabels delay={0.7}>
+            <text x={281} y={297} textAnchor="middle" fontSize="6.5" fill="#111214" fontFamily="var(--font-mono), monospace">
+              LONGITUD TOTAL 28.40 m (INC. TERRAZA)
+            </text>
+          </DraftLabels>
         </BlueprintFrame>
       );
 
@@ -916,39 +1168,59 @@ function ProjectFloorplanSvg({ project }: { project: ArchProject }) {
         <BlueprintFrame scaleLabel={project.scaleLabel} title={project.title}>
           {[96, 200, 280, 360, 464].map((x, idx) => (
             <g key={x}>
-              <line x1={x} y1={42} x2={x} y2={292} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" />
-              <circle cx={x} cy={30} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" />
-              <text x={x} y={33} textAnchor="middle" fontSize="7" fill="#111214" fontFamily="var(--font-mono), monospace">
+              <DraftLine x1={x} y1={42} x2={x} y2={292} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" delay={0.08 + idx * 0.04} duration={0.42} />
+              <DraftCircle cx={x} cy={30} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" delay={0.1 + idx * 0.04} duration={0.34} />
+              <motion.text
+                x={x}
+                y={33}
+                textAnchor="middle"
+                fontSize="7"
+                fill="#111214"
+                fontFamily="var(--font-mono), monospace"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25, delay: 0.34 + idx * 0.03 }}
+              >
                 {String.fromCharCode(65 + idx)}
-              </text>
+              </motion.text>
             </g>
           ))}
-          <rect x={96} y={76} width={368} height={198} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" />
-          <rect x={96} y={56} width={144} height={20} fill="#E5E5E0" stroke="#111214" strokeWidth="1.2" />
-          <rect x={320} y={56} width={144} height={20} fill="#E5E5E0" stroke="#111214" strokeWidth="1.2" />
-          <rect x={240} y={120} width={80} height={96} fill="#F8F8F6" stroke="#111214" strokeWidth="1.6" />
-          <rect x={248} y={128} width={30} height={38} fill="#FFFFFF" stroke="#111214" strokeWidth="0.9" />
-          <line x1={248} y1={128} x2={278} y2={166} stroke="#C49A6C" strokeWidth="0.65" />
-          <line x1={278} y1={128} x2={248} y2={166} stroke="#C49A6C" strokeWidth="0.65" />
-          <rect x={284} y={128} width={28} height={58} fill="#FFFFFF" stroke="#111214" strokeWidth="0.9" />
+          <DraftRect x={96} y={76} width={368} height={198} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" delay={0.14} duration={0.68} />
+          <DraftRect x={96} y={56} width={144} height={20} fill="#E5E5E0" stroke="#111214" strokeWidth="1.2" delay={0.28} duration={0.44} />
+          <DraftRect x={320} y={56} width={144} height={20} fill="#E5E5E0" stroke="#111214" strokeWidth="1.2" delay={0.3} duration={0.44} />
+          <DraftRect x={240} y={120} width={80} height={96} fill="#F8F8F6" stroke="#111214" strokeWidth="1.6" delay={0.32} duration={0.48} />
+          <DraftRect x={248} y={128} width={30} height={38} fill="#FFFFFF" stroke="#111214" strokeWidth="0.9" delay={0.4} duration={0.36} />
+          <DraftLine x1={248} y1={128} x2={278} y2={166} stroke="#C49A6C" strokeWidth="0.65" delay={0.48} duration={0.3} />
+          <DraftLine x1={278} y1={128} x2={248} y2={166} stroke="#C49A6C" strokeWidth="0.65" delay={0.5} duration={0.3} />
+          <DraftRect x={284} y={128} width={28} height={58} fill="#FFFFFF" stroke="#111214" strokeWidth="0.9" delay={0.4} duration={0.36} />
           {Array.from({ length: 7 }).map((_, i) => (
-            <line key={i} x1={284} y1={134 + i * 7.5} x2={312} y2={134 + i * 7.5} stroke="#111214" strokeWidth="0.5" />
+            <DraftLine key={i} x1={284} y1={134 + i * 7.5} x2={312} y2={134 + i * 7.5} stroke="#111214" strokeWidth="0.5" delay={0.46 + i * 0.02} duration={0.22} />
           ))}
-          <rect x={240} y={226} width={80} height={48} fill="#E5E5E0" stroke="#111214" strokeWidth="1" />
-          <line x1={240} y1={226} x2={320} y2={274} stroke="#666662" strokeWidth="0.6" />
-          <line x1={320} y1={226} x2={240} y2={274} stroke="#666662" strokeWidth="0.6" />
-          <line x1={280} y1={76} x2={280} y2={120} stroke="#111214" strokeWidth="1.6" />
-          <line x1={96} y1={164} x2={240} y2={164} stroke="#111214" strokeWidth="1.1" />
-          <line x1={166} y1={164} x2={166} y2={274} stroke="#111214" strokeWidth="1.1" />
-          <line x1={320} y1={164} x2={464} y2={164} stroke="#111214" strokeWidth="1.1" />
-          <line x1={394} y1={164} x2={394} y2={274} stroke="#111214" strokeWidth="1.1" />
+          <DraftRect x={240} y={226} width={80} height={48} fill="#E5E5E0" stroke="#111214" strokeWidth="1" delay={0.38} duration={0.4} />
+          <DraftLine x1={240} y1={226} x2={320} y2={274} stroke="#666662" strokeWidth="0.6" delay={0.48} duration={0.32} />
+          <DraftLine x1={320} y1={226} x2={240} y2={274} stroke="#666662" strokeWidth="0.6" delay={0.5} duration={0.32} />
+          <DraftLine x1={280} y1={76} x2={280} y2={120} stroke="#111214" strokeWidth="1.6" delay={0.34} duration={0.34} />
+          <DraftLine x1={96} y1={164} x2={240} y2={164} stroke="#111214" strokeWidth="1.1" delay={0.36} duration={0.42} />
+          <DraftLine x1={166} y1={164} x2={166} y2={274} stroke="#111214" strokeWidth="1.1" delay={0.4} duration={0.38} />
+          <DraftLine x1={320} y1={164} x2={464} y2={164} stroke="#111214" strokeWidth="1.1" delay={0.36} duration={0.42} />
+          <DraftLine x1={394} y1={164} x2={394} y2={274} stroke="#111214" strokeWidth="1.1" delay={0.4} duration={0.38} />
           {[
             [96, 76], [236, 76], [318, 76], [458, 76],
             [96, 268], [236, 268], [318, 268], [458, 268],
-          ].map(([cx, cy]) => (
-            <rect key={`${cx}-${cy}`} x={cx} y={cy} width={6} height={6} fill="#111214" />
+          ].map(([cx, cy], idx) => (
+            <motion.rect
+              key={`${cx}-${cy}`}
+              x={cx}
+              y={cy}
+              width={6}
+              height={6}
+              fill="#111214"
+              initial={{ opacity: 0, scale: 0.4 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.24, delay: 0.5 + idx * 0.025, ease: ARCH_EASE }}
+            />
           ))}
-          <g textAnchor="middle" fontFamily="var(--font-mono), monospace">
+          <DraftLabels delay={0.62} textAnchor="middle" fontFamily="var(--font-mono), monospace">
             <text x={168} y={69} fontSize="6" fill="#111214">BALCÓN AV. PARDO</text>
             <text x={392} y={69} fontSize="6" fill="#111214">BALCÓN AV. PARDO</text>
             <text x={182} y={124} fontSize="7" fill="#111214">DPTO. A · 138 m²</text>
@@ -961,10 +1233,12 @@ function ProjectFloorplanSvg({ project }: { project: ArchProject }) {
             <text x={203} y={222} fontSize="6" fill="#111214">DORM. 2</text>
             <text x={357} y={222} fontSize="6" fill="#111214">DORM. 2</text>
             <text x={429} y={222} fontSize="6" fill="#111214">DORM. 1</text>
-          </g>
-          <text x={280} y={297} textAnchor="middle" fontSize="6.5" fill="#111214" fontFamily="var(--font-mono), monospace">
-            PLANTA TÍPICA PISOS 2—6 · 15.00 × 36.00 m
-          </text>
+          </DraftLabels>
+          <DraftLabels delay={0.7}>
+            <text x={280} y={297} textAnchor="middle" fontSize="6.5" fill="#111214" fontFamily="var(--font-mono), monospace">
+              PLANTA TÍPICA PISOS 2—6 · 15.00 × 36.00 m
+            </text>
+          </DraftLabels>
         </BlueprintFrame>
       );
 
@@ -973,37 +1247,57 @@ function ProjectFloorplanSvg({ project }: { project: ArchProject }) {
         <BlueprintFrame scaleLabel={project.scaleLabel} title={project.title}>
           {[92, 182, 272, 362, 452].map((x, idx) => (
             <g key={x}>
-              <line x1={x} y1={42} x2={x} y2={292} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" />
-              <circle cx={x} cy={30} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" />
-              <text x={x} y={33} textAnchor="middle" fontSize="7" fill="#111214" fontFamily="var(--font-mono), monospace">
+              <DraftLine x1={x} y1={42} x2={x} y2={292} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" delay={0.08 + idx * 0.04} duration={0.42} />
+              <DraftCircle cx={x} cy={30} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" delay={0.1 + idx * 0.04} duration={0.34} />
+              <motion.text
+                x={x}
+                y={33}
+                textAnchor="middle"
+                fontSize="7"
+                fill="#111214"
+                fontFamily="var(--font-mono), monospace"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25, delay: 0.34 + idx * 0.03 }}
+              >
                 {idx + 1}
-              </text>
+              </motion.text>
             </g>
           ))}
-          <rect x={92} y={74} width={360} height={204} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" />
-          <rect x={182} y={134} width={180} height={84} fill="#E5E5E0" stroke="#111214" strokeWidth="1.4" />
-          <line x1={182} y1={134} x2={362} y2={218} stroke="#C49A6C" strokeWidth="0.6" strokeDasharray="4 3" />
-          <line x1={362} y1={134} x2={182} y2={218} stroke="#C49A6C" strokeWidth="0.6" strokeDasharray="4 3" />
-          <circle cx={216} cy={176} r={14} fill="none" stroke="#111214" strokeWidth="0.7" strokeDasharray="2 2" />
-          <circle cx={328} cy={176} r={14} fill="none" stroke="#111214" strokeWidth="0.7" strokeDasharray="2 2" />
-          <line x1={182} y1={74} x2={182} y2={134} stroke="#111214" strokeWidth="1" strokeDasharray="6 3" />
-          <line x1={362} y1={74} x2={362} y2={134} stroke="#111214" strokeWidth="1" strokeDasharray="6 3" />
-          <line x1={182} y1={218} x2={182} y2={278} stroke="#111214" strokeWidth="1" strokeDasharray="6 3" />
-          <line x1={362} y1={218} x2={362} y2={278} stroke="#111214" strokeWidth="1" strokeDasharray="6 3" />
-          {[92, 182, 272, 362, 452].map((cx) =>
-            [74, 134, 218, 278].map((cy) => (
-              <rect key={`${cx}-${cy}`} x={cx - 3} y={cy - 3} width={6} height={6} fill="#111214" />
+          <DraftRect x={92} y={74} width={360} height={204} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" delay={0.14} duration={0.68} />
+          <DraftRect x={182} y={134} width={180} height={84} fill="#E5E5E0" stroke="#111214" strokeWidth="1.4" delay={0.28} duration={0.5} />
+          <DraftLine x1={182} y1={134} x2={362} y2={218} stroke="#C49A6C" strokeWidth="0.6" strokeDasharray="4 3" delay={0.46} duration={0.36} />
+          <DraftLine x1={362} y1={134} x2={182} y2={218} stroke="#C49A6C" strokeWidth="0.6" strokeDasharray="4 3" delay={0.48} duration={0.36} />
+          <DraftCircle cx={216} cy={176} r={14} fill="none" stroke="#111214" strokeWidth="0.7" strokeDasharray="2 2" delay={0.52} duration={0.34} />
+          <DraftCircle cx={328} cy={176} r={14} fill="none" stroke="#111214" strokeWidth="0.7" strokeDasharray="2 2" delay={0.54} duration={0.34} />
+          <DraftLine x1={182} y1={74} x2={182} y2={134} stroke="#111214" strokeWidth="1" strokeDasharray="6 3" delay={0.38} duration={0.36} />
+          <DraftLine x1={362} y1={74} x2={362} y2={134} stroke="#111214" strokeWidth="1" strokeDasharray="6 3" delay={0.4} duration={0.36} />
+          <DraftLine x1={182} y1={218} x2={182} y2={278} stroke="#111214" strokeWidth="1" strokeDasharray="6 3" delay={0.42} duration={0.36} />
+          <DraftLine x1={362} y1={218} x2={362} y2={278} stroke="#111214" strokeWidth="1" strokeDasharray="6 3" delay={0.44} duration={0.36} />
+          {[92, 182, 272, 362, 452].map((cx, ci) =>
+            [74, 134, 218, 278].map((cy, ri) => (
+              <motion.rect
+                key={`${cx}-${cy}`}
+                x={cx - 3}
+                y={cy - 3}
+                width={6}
+                height={6}
+                fill="#111214"
+                initial={{ opacity: 0, scale: 0.4 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.2, delay: 0.48 + (ci + ri) * 0.018, ease: ARCH_EASE }}
+              />
             )),
           )}
-          <polygon points="244,278 300,278 300,294 244,294" fill="#F8F8F6" stroke="#111214" strokeWidth="0.9" />
-          <g textAnchor="middle" fontFamily="var(--font-mono), monospace">
+          <DraftPolygon points="244,278 300,278 300,294 244,294" fill="#F8F8F6" stroke="#111214" strokeWidth="0.9" delay={0.46} duration={0.4} />
+          <DraftLabels delay={0.62} textAnchor="middle" fontFamily="var(--font-mono), monospace">
             <text x={272} y={108} fontSize="7" fill="#111214">SALA DE EXPOSICIÓN PRINCIPAL</text>
             <text x={272} y={180} fontSize="7" fill="#111214">PATIO CENTRAL</text>
             <text x={137} y={180} fontSize="6.5" fill="#111214">TALLER</text>
             <text x={407} y={180} fontSize="6.5" fill="#111214">LECTURA</text>
             <text x={272} y={252} fontSize="6.5" fill="#111214">ATRIO / COLUMNATA</text>
             <text x={272} y={289} fontSize="5.5" fill="#8F683E">INGRESO</text>
-          </g>
+          </DraftLabels>
         </BlueprintFrame>
       );
 
@@ -1012,21 +1306,31 @@ function ProjectFloorplanSvg({ project }: { project: ArchProject }) {
         <BlueprintFrame scaleLabel={project.scaleLabel} title={project.title}>
           {[92, 212, 332, 452].map((x, idx) => (
             <g key={x}>
-              <line x1={x} y1={42} x2={x} y2={292} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" />
-              <circle cx={x} cy={30} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" />
-              <text x={x} y={33} textAnchor="middle" fontSize="7" fill="#111214" fontFamily="var(--font-mono), monospace">
+              <DraftLine x1={x} y1={42} x2={x} y2={292} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" delay={0.08 + idx * 0.05} duration={0.42} />
+              <DraftCircle cx={x} cy={30} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" delay={0.1 + idx * 0.05} duration={0.34} />
+              <motion.text
+                x={x}
+                y={33}
+                textAnchor="middle"
+                fontSize="7"
+                fill="#111214"
+                fontFamily="var(--font-mono), monospace"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25, delay: 0.34 + idx * 0.03 }}
+              >
                 {String.fromCharCode(65 + idx)}
-              </text>
+              </motion.text>
             </g>
           ))}
-          <rect x={92} y={76} width={360} height={82} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" />
-          <rect x={332} y={158} width={120} height={116} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" />
-          <rect x={92} y={158} width={240} height={116} fill="#F8F8F6" stroke="#111214" strokeWidth="1" />
-          <rect x={110} y={226} width={196} height={32} fill="#E5E5E0" stroke="#111214" strokeWidth="1" />
-          <rect x={212} y={76} width={36} height={82} fill="#E5E5E0" stroke="#C49A6C" strokeWidth="1.1" strokeDasharray="4 2" />
-          <line x1={332} y1={76} x2={332} y2={158} stroke="#111214" strokeWidth="1.2" />
-          <line x1={332} y1={216} x2={452} y2={216} stroke="#111214" strokeWidth="1.2" />
-          <g textAnchor="middle" fontFamily="var(--font-mono), monospace">
+          <DraftRect x={92} y={76} width={360} height={82} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" delay={0.16} duration={0.62} />
+          <DraftRect x={332} y={158} width={120} height={116} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" delay={0.24} duration={0.58} />
+          <DraftRect x={92} y={158} width={240} height={116} fill="#F8F8F6" stroke="#111214" strokeWidth="1" delay={0.3} duration={0.52} />
+          <DraftRect x={110} y={226} width={196} height={32} fill="#E5E5E0" stroke="#111214" strokeWidth="1" delay={0.4} duration={0.46} />
+          <DraftRect x={212} y={76} width={36} height={82} fill="#E5E5E0" stroke="#C49A6C" strokeWidth="1.1" strokeDasharray="4 2" delay={0.46} duration={0.36} />
+          <DraftLine x1={332} y1={76} x2={332} y2={158} stroke="#111214" strokeWidth="1.2" delay={0.38} duration={0.38} />
+          <DraftLine x1={332} y1={216} x2={452} y2={216} stroke="#111214" strokeWidth="1.2" delay={0.42} duration={0.38} />
+          <DraftLabels delay={0.62} textAnchor="middle" fontFamily="var(--font-mono), monospace">
             <text x={152} y={120} fontSize="7" fill="#111214">PABELLÓN PPAL.</text>
             <text x={230} y={120} fontSize="5.5" fill="#8F683E" transform="rotate(-90 230 120)">ZAGUÁN</text>
             <text x={290} y={120} fontSize="6.5" fill="#111214">ESTAR / COC.</text>
@@ -1035,7 +1339,7 @@ function ProjectFloorplanSvg({ project }: { project: ArchProject }) {
             <text x={392} y={248} fontSize="6.5" fill="#111214">INVITADOS 02</text>
             <text x={212} y={196} fontSize="7" fill="#111214">TERRAZA SOTAVENTO</text>
             <text x={208} y={245} fontSize="6.5" fill="#111214">PISCINA 18.00 m</text>
-          </g>
+          </DraftLabels>
         </BlueprintFrame>
       );
 
@@ -1044,40 +1348,60 @@ function ProjectFloorplanSvg({ project }: { project: ArchProject }) {
         <BlueprintFrame scaleLabel={project.scaleLabel} title={project.title}>
           {[96, 186, 276, 366, 456].map((x, idx) => (
             <g key={x}>
-              <line x1={x} y1={42} x2={x} y2={292} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" />
-              <circle cx={x} cy={30} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" />
-              <text x={x} y={33} textAnchor="middle" fontSize="7" fill="#111214" fontFamily="var(--font-mono), monospace">
+              <DraftLine x1={x} y1={42} x2={x} y2={292} stroke="#C49A6C" strokeWidth="0.45" strokeDasharray="5 3" strokeOpacity="0.8" delay={0.08 + idx * 0.04} duration={0.42} />
+              <DraftCircle cx={x} cy={30} r={8} fill="#FFFFFF" stroke="#C49A6C" strokeWidth="0.8" delay={0.1 + idx * 0.04} duration={0.34} />
+              <motion.text
+                x={x}
+                y={33}
+                textAnchor="middle"
+                fontSize="7"
+                fill="#111214"
+                fontFamily="var(--font-mono), monospace"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.25, delay: 0.34 + idx * 0.03 }}
+              >
                 {String.fromCharCode(65 + idx)}
-              </text>
+              </motion.text>
             </g>
           ))}
-          <rect x={96} y={76} width={360} height={198} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" />
+          <DraftRect x={96} y={76} width={360} height={198} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" delay={0.14} duration={0.68} />
           {Array.from({ length: 18 }).map((_, i) => (
-            <line key={i} x1={104 + i * 20} y1={68} x2={104 + i * 20} y2={76} stroke="#C49A6C" strokeWidth="1.2" />
+            <DraftLine key={i} x1={104 + i * 20} y1={68} x2={104 + i * 20} y2={76} stroke="#C49A6C" strokeWidth="1.2" delay={0.34 + i * 0.015} duration={0.22} />
           ))}
-          <rect x={312} y={182} width={144} height={92} fill="#E5E5E0" stroke="#111214" strokeWidth="1.8" />
-          <rect x={324} y={194} width={40} height={36} fill="#FFFFFF" stroke="#111214" strokeWidth="0.9" />
-          <rect x={372} y={194} width={34} height={66} fill="#FFFFFF" stroke="#111214" strokeWidth="0.9" />
+          <DraftRect x={312} y={182} width={144} height={92} fill="#E5E5E0" stroke="#111214" strokeWidth="1.8" delay={0.28} duration={0.5} />
+          <DraftRect x={324} y={194} width={40} height={36} fill="#FFFFFF" stroke="#111214" strokeWidth="0.9" delay={0.4} duration={0.36} />
+          <DraftRect x={372} y={194} width={34} height={66} fill="#FFFFFF" stroke="#111214" strokeWidth="0.9" delay={0.42} duration={0.38} />
           {Array.from({ length: 8 }).map((_, i) => (
-            <line key={i} x1={372} y1={201 + i * 7.5} x2={406} y2={201 + i * 7.5} stroke="#111214" strokeWidth="0.5" />
+            <DraftLine key={i} x1={372} y1={201 + i * 7.5} x2={406} y2={201 + i * 7.5} stroke="#111214" strokeWidth="0.5" delay={0.48 + i * 0.02} duration={0.2} />
           ))}
-          <rect x={366} y={76} width={90} height={64} fill="#F8F8F6" stroke="#111214" strokeWidth="1.1" strokeDasharray="5 2" />
-          {[122, 162, 202].map((y) => (
-            <rect key={y} x={128} y={y} width={140} height={16} fill="none" stroke="#666662" strokeWidth="0.65" />
+          <DraftRect x={366} y={76} width={90} height={64} fill="#F8F8F6" stroke="#111214" strokeWidth="1.1" strokeDasharray="5 2" delay={0.38} duration={0.38} />
+          {[122, 162, 202].map((y, idx) => (
+            <DraftRect key={y} x={128} y={y} width={140} height={16} fill="none" stroke="#666662" strokeWidth="0.65" delay={0.42 + idx * 0.05} duration={0.36} />
           ))}
           {[
             [93, 73], [183, 73], [273, 73], [363, 73], [453, 73],
             [93, 271], [183, 271], [273, 271],
-          ].map(([cx, cy]) => (
-            <rect key={`${cx}-${cy}`} x={cx} y={cy} width={6} height={6} fill="#111214" />
+          ].map(([cx, cy], idx) => (
+            <motion.rect
+              key={`${cx}-${cy}`}
+              x={cx}
+              y={cy}
+              width={6}
+              height={6}
+              fill="#111214"
+              initial={{ opacity: 0, scale: 0.4 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.24, delay: 0.5 + idx * 0.025, ease: ARCH_EASE }}
+            />
           ))}
-          <g textAnchor="middle" fontFamily="var(--font-mono), monospace">
+          <DraftLabels delay={0.62} textAnchor="middle" fontFamily="var(--font-mono), monospace">
             <text x={200} y={108} fontSize="7" fill="#111214">PLANTA LIBRE POSTENSADA · 420 m²</text>
             <text x={411} y={110} fontSize="6" fill="#8F683E">TERRAZA VERDE</text>
             <text x={344} y={214} fontSize="5.5" fill="#111214">ASC.</text>
             <text x={432} y={230} fontSize="5.5" fill="#111214">SSHH</text>
             <text x={280} y={297} fontSize="6.5" fill="#111214">NÚCLEO DESPLAZADO · TRIPLE FRENTE DE LUZ</text>
-          </g>
+          </DraftLabels>
         </BlueprintFrame>
       );
 
@@ -1085,20 +1409,20 @@ function ProjectFloorplanSvg({ project }: { project: ArchProject }) {
     default:
       return (
         <BlueprintFrame scaleLabel={project.scaleLabel} title={project.title}>
-          <rect x={80} y={84} width={400} height={180} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" />
-          <rect x={80} y={84} width={52} height={180} fill="#F8F8F6" stroke="#111214" strokeWidth="1.2" />
-          <line x1={224} y1={84} x2={224} y2={150} stroke="#111214" strokeWidth="2" />
-          <line x1={224} y1={182} x2={224} y2={264} stroke="#111214" strokeWidth="2" />
-          <line x1={336} y1={84} x2={336} y2={150} stroke="#111214" strokeWidth="2" />
-          <line x1={336} y1={182} x2={336} y2={264} stroke="#111214" strokeWidth="2" />
-          {[148, 250, 360].map((x) => (
-            <rect key={x} x={x} y={118} width={60} height={96} fill="none" stroke="#C49A6C" strokeWidth="0.7" strokeDasharray="5 3" />
+          <DraftRect x={80} y={84} width={400} height={180} fill="#FFFFFF" stroke="#111214" strokeWidth="2.2" delay={0.14} duration={0.68} />
+          <DraftRect x={80} y={84} width={52} height={180} fill="#F8F8F6" stroke="#111214" strokeWidth="1.2" delay={0.26} duration={0.48} />
+          <DraftLine x1={224} y1={84} x2={224} y2={150} stroke="#111214" strokeWidth="2" delay={0.32} duration={0.36} />
+          <DraftLine x1={224} y1={182} x2={224} y2={264} stroke="#111214" strokeWidth="2" delay={0.36} duration={0.38} />
+          <DraftLine x1={336} y1={84} x2={336} y2={150} stroke="#111214" strokeWidth="2" delay={0.34} duration={0.36} />
+          <DraftLine x1={336} y1={182} x2={336} y2={264} stroke="#111214" strokeWidth="2" delay={0.38} duration={0.38} />
+          {[148, 250, 360].map((x, idx) => (
+            <DraftRect key={x} x={x} y={118} width={60} height={96} fill="none" stroke="#C49A6C" strokeWidth="0.7" strokeDasharray="5 3" delay={0.42 + idx * 0.06} duration={0.36} />
           ))}
-          <rect x={132} y={232} width={296} height={32} fill="#E5E5E0" stroke="#111214" strokeWidth="0.9" />
-          <line x1={142} y1={248} x2={414} y2={248} stroke="#111214" strokeWidth="0.7" />
-          <polygon points="142,248 152,244 152,252" fill="#C49A6C" />
-          <rect x={428} y={84} width={52} height={180} fill="#E5E5E0" stroke="#111214" strokeWidth="1.2" />
-          <g textAnchor="middle" fontFamily="var(--font-mono), monospace">
+          <DraftRect x={132} y={232} width={296} height={32} fill="#E5E5E0" stroke="#111214" strokeWidth="0.9" delay={0.38} duration={0.48} />
+          <DraftLine x1={142} y1={248} x2={414} y2={248} stroke="#111214" strokeWidth="0.7" delay={0.5} duration={0.46} />
+          <DraftPolygon points="142,248 152,244 152,252" fill="#C49A6C" delay={0.58} duration={0.28} />
+          <DraftRect x={428} y={84} width={52} height={180} fill="#E5E5E0" stroke="#111214" strokeWidth="1.2" delay={0.28} duration={0.48} />
+          <DraftLabels delay={0.62} textAnchor="middle" fontFamily="var(--font-mono), monospace">
             <text x={106} y={174} fontSize="6" fill="#111214" transform="rotate(-90 106 174)">
               MIRADOR OESTE
             </text>
@@ -1110,7 +1434,7 @@ function ProjectFloorplanSvg({ project }: { project: ArchProject }) {
               CAFÉ / ARCHIVO
             </text>
             <text x={280} y={297} fontSize="6.5" fill="#111214">RECORRIDO EN ENFILADA · LUCERNARIOS NORTE</text>
-          </g>
+          </DraftLabels>
         </BlueprintFrame>
       );
   }
@@ -1145,10 +1469,72 @@ export function VerticeArquitectosSite() {
   const emailInputId = useId();
   const notesInputId = useId();
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const heroSectionRef = useRef<HTMLElement | null>(null);
+  const heroVisualRef = useRef<HTMLDivElement | null>(null);
+  const cadCoordTextRef = useRef<HTMLSpanElement | null>(null);
+
+  const [isFinePointer, setIsFinePointer] = useState(false);
+  const [cadCrosshairActive, setCadCrosshairActive] = useState(false);
+
+  const { scrollYProgress } = useScroll();
+  const smoothScrollProgress = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 32,
+    restDelta: 0.001,
+  });
+
+  const { scrollYProgress: heroScrollProgress } = useScroll({
+    target: heroSectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroMediaY = useTransform(heroScrollProgress, [0, 1], ['-4%', '6%']);
+  const heroMediaScale = useTransform(heroScrollProgress, [0, 1], [1.0, 1.07]);
+
+  const rawCursorX = useMotionValue(0);
+  const rawCursorY = useMotionValue(0);
+  const rawBadgeX = useMotionValue(12);
+  const rawBadgeY = useMotionValue(12);
+  const crosshairX = useSpring(rawCursorX, { stiffness: 620, damping: 44, mass: 0.25 });
+  const crosshairY = useSpring(rawCursorY, { stiffness: 620, damping: 44, mass: 0.25 });
+  const badgeX = useSpring(rawBadgeX, { stiffness: 520, damping: 42, mass: 0.3 });
+  const badgeY = useSpring(rawBadgeY, { stiffness: 520, damping: 42, mass: 0.3 });
 
   const activeFeaturedMeta = FEATURED_HERO_WORKS[activeFeaturedIdx] ?? FEATURED_HERO_WORKS[0];
   const activeFeaturedProject =
     PROJECTS.find((p) => p.id === activeFeaturedMeta.projectId) ?? PROJECTS[0];
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const syncPointer = () => setIsFinePointer(mq.matches);
+    syncPointer();
+    mq.addEventListener('change', syncPointer);
+    return () => mq.removeEventListener('change', syncPointer);
+  }, []);
+
+  const handleHeroPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isFinePointer || event.pointerType !== 'mouse' || !heroVisualRef.current) return;
+    const rect = heroVisualRef.current.getBoundingClientRect();
+    const x = Math.max(0, Math.min(rect.width, event.clientX - rect.left));
+    const y = Math.max(0, Math.min(rect.height, event.clientY - rect.top));
+    rawCursorX.set(x);
+    rawCursorY.set(y);
+    const nextBadgeX = x > rect.width - 216 ? Math.max(12, x - 208) : x + 12;
+    const nextBadgeY = y < 44 ? Math.min(rect.height - 34, y + 12) : y - 30;
+    rawBadgeX.set(nextBadgeX);
+    rawBadgeY.set(nextBadgeY);
+    if (cadCoordTextRef.current) {
+      const rx = String(Math.round(x)).padStart(4, '0');
+      const ry = String(Math.round(y)).padStart(4, '0');
+      const scaleText = activeFeaturedProject.scaleLabel.replace('.', '');
+      cadCoordTextRef.current.textContent = `X: ${rx} · Y: ${ry} · ${scaleText}`;
+    }
+    if (!cadCrosshairActive) setCadCrosshairActive(true);
+  };
+
+  const handleHeroPointerLeave = () => {
+    setCadCrosshairActive(false);
+  };
 
   const filteredProjects =
     activeFilter === 'Todos'
@@ -1279,6 +1665,7 @@ export function VerticeArquitectosSite() {
         {/* 01 · Split-Grammar Minimal Top Bar                               */}
         {/* ---------------------------------------------------------------- */}
         <header className="sticky top-0 z-40 w-full">
+          <div className="relative">
           <div className="grid grid-cols-1 lg:grid-cols-2">
             {/* Left dark panel half */}
             <div className="bg-[#111214] text-[#F8F8F6] border-b border-[#F8F8F6]/12 px-5 sm:px-8 lg:px-12 xl:px-14 h-16 flex items-center justify-between gap-4">
@@ -1368,6 +1755,12 @@ export function VerticeArquitectosSite() {
               </a>
             </div>
           </div>
+          <motion.div
+            aria-hidden="true"
+            style={{ scaleX: smoothScrollProgress, transformOrigin: '0% 50%' }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-[#C49A6C] z-10"
+          />
+          </div>
 
           {/* Mobile Drawer */}
           <AnimatePresence>
@@ -1414,7 +1807,10 @@ export function VerticeArquitectosSite() {
           {/* -------------------------------------------------------------- */}
           {/* 02 · True 50/50 Split-Screen Architectural Hero                */}
           {/* -------------------------------------------------------------- */}
-          <section className="grid grid-cols-1 lg:grid-cols-2 min-h-[88vh] border-b border-[#D8D8D4]">
+          <section
+            ref={heroSectionRef}
+            className="grid grid-cols-1 lg:grid-cols-2 min-h-[88vh] border-b border-[#D8D8D4]"
+          >
             {/* LEFT 50% — Obsidian Architectural Panel */}
             <div className="bg-[#111214] text-[#F8F8F6] px-5 sm:px-8 lg:px-12 xl:px-14 py-10 sm:py-12 lg:py-12 flex flex-col justify-between gap-10">
               {/* Top metadata strip */}
@@ -1607,30 +2003,58 @@ export function VerticeArquitectosSite() {
               </div>
             </div>
 
-            {/* RIGHT 50% — Full-Bleed Architectural Photograph with Live Ochre Overlay */}
-            <div className="relative min-h-[420px] sm:min-h-[520px] lg:min-h-full bg-[#1C1E22] overflow-hidden">
-              <motion.img
-                src="/images/projects/vertice-arquitectos.webp"
-                alt="Arquitectura contemporánea en concreto visto y madera diseñada por Vértice Arquitectos en la costa de Lima"
-                className="w-full h-full object-cover block"
-                animate={{
-                  objectPosition: activeFeaturedMeta.objectPosition,
-                  scale: activeFeaturedMeta.zoom,
-                }}
-                transition={{ duration: 0.85, ease: ARCH_EASE }}
+            {/* RIGHT 50% — Full-Bleed Looping Architectural Video with Parallax & CAD Crosshair */}
+            <div
+              ref={heroVisualRef}
+              onPointerMove={handleHeroPointerMove}
+              onPointerLeave={handleHeroPointerLeave}
+              className="relative min-h-[420px] sm:min-h-[520px] lg:min-h-full bg-[#1C1E22] overflow-hidden lg:cursor-crosshair"
+            >
+              <motion.div
+                style={{ y: heroMediaY, scale: heroMediaScale }}
+                className="absolute inset-x-0 -top-[8%] -bottom-[8%] will-change-transform"
+              >
+                <motion.video
+                  src="/videos/demo-vertice.mp4"
+                  poster="/images/projects/vertice-arquitectos.webp"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="metadata"
+                  aria-label="Arquitectura contemporánea en concreto visto y madera diseñada por Vértice Arquitectos en la costa de Lima"
+                  className="w-full h-full object-cover block"
+                  animate={{
+                    objectPosition: activeFeaturedMeta.objectPosition,
+                    scale: activeFeaturedMeta.zoom,
+                  }}
+                  transition={{ duration: 0.85, ease: ARCH_EASE }}
+                />
+              </motion.div>
+
+              {/* Subtle tonal edge scrim for crisp dimension callout legibility */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111214]/35 via-transparent to-[#111214]/15"
               />
 
-              {/* Dynamic Technical Ochre Crosshair Lines */}
+              {/* Featured-Work Technical Ochre Axis Lines */}
               <motion.div
                 aria-hidden="true"
                 className="absolute top-0 bottom-0 w-px bg-[#C49A6C]/65 pointer-events-none"
-                animate={{ left: `${activeFeaturedMeta.reticleX}%` }}
+                animate={{
+                  left: `${activeFeaturedMeta.reticleX}%`,
+                  opacity: cadCrosshairActive ? 0.3 : 1,
+                }}
                 transition={{ duration: 0.7, ease: ARCH_EASE }}
               />
               <motion.div
                 aria-hidden="true"
                 className="absolute left-0 right-0 h-px bg-[#C49A6C]/65 pointer-events-none"
-                animate={{ top: `${activeFeaturedMeta.reticleY}%` }}
+                animate={{
+                  top: `${activeFeaturedMeta.reticleY}%`,
+                  opacity: cadCrosshairActive ? 0.3 : 1,
+                }}
                 transition={{ duration: 0.7, ease: ARCH_EASE }}
               />
 
@@ -1651,6 +2075,36 @@ export function VerticeArquitectosSite() {
                   {activeFeaturedMeta.axisCode}
                 </span>
               </motion.div>
+
+              {/* Desktop Fine-Pointer Cursor-Tracking CAD Crosshair Overlay */}
+              {isFinePointer && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-150"
+                  style={{ opacity: cadCrosshairActive ? 1 : 0 }}
+                >
+                  <motion.div
+                    style={{ x: crosshairX }}
+                    className="absolute top-0 bottom-0 left-0 w-px bg-[#C49A6C]/45"
+                  />
+                  <motion.div
+                    style={{ y: crosshairY }}
+                    className="absolute left-0 right-0 top-0 h-px bg-[#C49A6C]/45"
+                  />
+                  <motion.div
+                    style={{ x: crosshairX, y: crosshairY }}
+                    className="absolute top-0 left-0 -ml-1.5 -mt-1.5 w-3 h-3 border border-[#C49A6C]"
+                  />
+                  <motion.div
+                    style={{ x: badgeX, y: badgeY, fontFamily: 'var(--font-mono), monospace' }}
+                    className="absolute top-0 left-0 bg-[#111214]/92 border border-[#C49A6C]/55 px-2 py-1 text-[9px] tracking-[0.12em] uppercase text-[#F8F8F6] whitespace-nowrap"
+                  >
+                    <span ref={cadCoordTextRef}>
+                      X: 0420 · Y: 0280 · {activeFeaturedProject.scaleLabel.replace('.', '')}
+                    </span>
+                  </motion.div>
+                </div>
+              )}
 
               {/* Corner drafting brackets */}
               <span aria-hidden="true" className="hidden sm:block absolute top-5 left-5 w-6 h-6 border-t-2 border-l-2 border-[#C49A6C] pointer-events-none" />
@@ -1731,7 +2185,7 @@ export function VerticeArquitectosSite() {
               <motion.div
                 initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
+                viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.6, ease: ARCH_EASE }}
                 className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-[#111214]"
               >
@@ -2021,7 +2475,7 @@ export function VerticeArquitectosSite() {
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.25 }}
+                viewport={{ once: true, amount: 0.15 }}
                 transition={{ duration: 0.65, ease: ARCH_EASE }}
                 className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 border-t border-[#C49A6C] pt-10"
               >
@@ -2111,8 +2565,13 @@ export function VerticeArquitectosSite() {
 
                 <div className="relative">
                   {/* Horizontal ochre datum line (desktop) */}
-                  <div
+                  <motion.div
                     aria-hidden="true"
+                    initial={{ scaleX: 0 }}
+                    whileInView={{ scaleX: 1 }}
+                    viewport={{ once: true, amount: 0.15 }}
+                    transition={{ duration: 0.85, ease: ARCH_EASE }}
+                    style={{ transformOrigin: '0% 50%' }}
                     className="hidden lg:block absolute left-0 right-0 top-[21px] h-px bg-[#C49A6C]/65"
                   />
 
@@ -2928,11 +3387,21 @@ export function VerticeArquitectosSite() {
 
                       <div className="p-4 sm:p-6 flex-1 flex flex-col justify-center">
                         <div className="bg-[#FFFFFF] border border-[#111214]/20 p-2 sm:p-3">
-                          {drawingView === 'planta' ? (
-                            <ProjectFloorplanSvg project={selectedProject} />
-                          ) : (
-                            <ProjectElevationSvg id={selectedProject.id} />
-                          )}
+                          <AnimatePresence mode="wait">
+                            <motion.div
+                              key={`${selectedProject.id}-${drawingView}`}
+                              initial={{ opacity: 0 }}
+                              animate={{ opacity: 1 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.16, ease: ARCH_EASE }}
+                            >
+                              {drawingView === 'planta' ? (
+                                <ProjectFloorplanSvg project={selectedProject} />
+                              ) : (
+                                <ProjectElevationSvg id={selectedProject.id} />
+                              )}
+                            </motion.div>
+                          </AnimatePresence>
                         </div>
 
                         <div
