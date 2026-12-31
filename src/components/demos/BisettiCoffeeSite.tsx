@@ -400,10 +400,99 @@ const GRIND_OPTIONS: readonly GrindType[] = [
   "Prensa Francesa",
 ];
 
+type SubscriptionCadence = "quincenal" | "mensual";
+type SubscriptionOriginChoice = "rotacion" | OriginId;
+
+const CASONA_MILESTONES = [
+  {
+    marker: "1958",
+    eyebrow: "Origen en Barranco",
+    title: "El primer tueste familiar",
+    detail:
+      "La familia Bisetti abre la casona frente al parque con una promesa simple: elegir lotes de altura peruana y tostar en pequeñas tandas semanales para el barrio.",
+  },
+  {
+    marker: "Tueste en tambor",
+    eyebrow: "Lunes y jueves",
+    title: "Hierro fundido y curva manual",
+    detail:
+      "Cada tanda se sigue a oído y termómetro desde el punto de retorno hasta el primer crack, cuidando la fase de Maillard para sostener notas limpias de cada valle.",
+  },
+  {
+    marker: "Talleres en patio",
+    eyebrow: "Sábados · 10:30",
+    title: "Barra de Filtrados y mesa de cata",
+    detail:
+      "Bajo la luz del patio interior servimos V60, Chemex y Prensa Francesa al momento, y abrimos mesas de cata y calibración para quienes desean explorar el grano en casa.",
+  },
+] as const;
+
+const SUBSCRIPTION_CADENCES: readonly {
+  id: SubscriptionCadence;
+  label: string;
+  frequencyNote: string;
+  discountPct: number;
+  dispatchesPerMonth: number;
+}[] = [
+  {
+    id: "quincenal",
+    label: "Quincenal",
+    frequencyNote: "2 envíos al mes · cada 14 días",
+    discountPct: 12,
+    dispatchesPerMonth: 2,
+  },
+  {
+    id: "mensual",
+    label: "Mensual",
+    frequencyNote: "1 envío al mes · primer jueves",
+    discountPct: 8,
+    dispatchesPerMonth: 1,
+  },
+] as const;
+
+const SUBSCRIPTION_ORIGIN_OPTIONS: readonly {
+  id: SubscriptionOriginChoice;
+  label: string;
+}[] = [
+  { id: "rotacion", label: "Rotación de temporada" },
+  { id: "cajamarca", label: "Cajamarca · Jaén" },
+  { id: "junin", label: "Junín · Chanchamayo" },
+  { id: "villa-rica", label: "Villa Rica · Pasco" },
+] as const;
+
+const FAQ_ITEMS = [
+  {
+    id: "frescura",
+    question: "¿Qué tan fresco llega el café después del tueste?",
+    answer:
+      "Tostamos cada lunes y jueves en nuestra casona de Barranco. Sellamos cada bolsa con fecha de tueste y válvula de desgasificación; para filtrados recomendamos abrirla entre los días 4 y 7 post-tueste, cuando el aroma floral y el dulzor alcanzan su punto más limpio.",
+  },
+  {
+    id: "despacho",
+    question: "¿Cómo funciona el despacho en Lima Metropolitana?",
+    answer:
+      "Entregamos en Barranco, Miraflores, San Isidro, Surco, Jesús María, Magdalena, San Borja, Pueblo Libre y La Molina dentro de las 24 a 48 horas posteriores al tueste. También puedes elegir recojo sin costo en Av. Pedro de Osma 116 durante todo nuestro horario de atención.",
+  },
+  {
+    id: "molienda",
+    question: "¿Qué molienda debo elegir para mi método en casa?",
+    answer:
+      "Si tienes molino en casa, el grano entero conserva mejor los aceites y compuestos aromáticos durante varias semanas. Si prefieres recibirlo listo, selecciona Espresso para cafetera o moka, V60 / Filtro para conos de papel y Chemex, o Prensa Francesa para inmersión de malla metálica.",
+  },
+  {
+    id: "horarios",
+    question: "¿Cuáles son los horarios y catas en la casona de Barranco?",
+    answer:
+      "Atendemos en Av. Pedro de Osma 116 de lunes a viernes de 8:00 a 20:00, sábados de 8:30 a 20:30 y domingos de 9:00 a 18:00. La mesa de cata y calibración en el patio se realiza los sábados a las 10:30 con cupos reducidos para conversar directamente con nuestro equipo de barra.",
+  },
+] as const;
+
 const NAV_LINKS = [
+  { href: "#casona", label: "Casona" },
   { href: "#origenes", label: "Orígenes" },
   { href: "#laboratorio", label: "Laboratorio" },
   { href: "#grano", label: "Grano" },
+  { href: "#suscripcion", label: "Suscripción" },
 ] as const;
 
 const DISPLAY_FONT = {
@@ -861,6 +950,17 @@ export function BisettiCoffeeSite() {
   );
   const [orderSequence, setOrderSequence] = useState<number>(1);
 
+  const [subCadence, setSubCadence] = useState<SubscriptionCadence>("quincenal");
+  const [subWeight, setSubWeight] = useState<BagWeight>("500g");
+  const [subGrind, setSubGrind] = useState<GrindType>("En grano");
+  const [subOriginChoice, setSubOriginChoice] =
+    useState<SubscriptionOriginChoice>("rotacion");
+  const [subConfirmationCode, setSubConfirmationCode] = useState<string | null>(
+    null
+  );
+  const [subSequence, setSubSequence] = useState<number>(1);
+  const [openFaqId, setOpenFaqId] = useState<string | null>("frescura");
+
   const selectedOrigin = useMemo(
     () => ORIGINS.find((o) => o.id === selectedOriginId) ?? ORIGINS[0],
     [selectedOriginId]
@@ -1044,6 +1144,41 @@ export function BisettiCoffeeSite() {
     setConfirmedOrderCode(null);
   };
 
+  const activeCadence = useMemo(
+    () =>
+      SUBSCRIPTION_CADENCES.find((c) => c.id === subCadence) ??
+      SUBSCRIPTION_CADENCES[0],
+    [subCadence]
+  );
+
+  const subBasePrice = useMemo(() => {
+    if (subOriginChoice === "rotacion") {
+      const rotationPrices: Record<BagWeight, number> = {
+        "250g": 42,
+        "500g": 78,
+        "1kg": 145,
+      };
+      return rotationPrices[subWeight];
+    }
+    const found = ORIGINS.find((o) => o.id === subOriginChoice) ?? ORIGINS[0];
+    return found.prices[subWeight];
+  }, [subOriginChoice, subWeight]);
+
+  const subPricePerDispatch = Math.round(
+    subBasePrice * (1 - activeCadence.discountPct / 100)
+  );
+  const subMonthlyEstimate =
+    subPricePerDispatch * activeCadence.dispatchesPerMonth;
+  const activeSubOriginLabel =
+    SUBSCRIPTION_ORIGIN_OPTIONS.find((o) => o.id === subOriginChoice)?.label ??
+    "Rotación de temporada";
+
+  const handleConfirmSubscription = () => {
+    const code = `SUS-1958-${String(subSequence).padStart(2, "0")}`;
+    setSubConfirmationCode(code);
+    setSubSequence((prev) => prev + 1);
+  };
+
   return (
     <MotionConfig reducedMotion="user">
       <div
@@ -1100,13 +1235,13 @@ export function BisettiCoffeeSite() {
 
             <nav
               aria-label="Navegación principal"
-              className="hidden items-center gap-10 md:flex"
+              className="hidden items-center gap-6 md:flex lg:gap-9"
             >
               {NAV_LINKS.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
-                  className="text-[13px] tracking-[0.02em] text-[#78716A] transition-colors hover:text-[#231F1D]"
+                  className="whitespace-nowrap text-[13px] tracking-[0.02em] text-[#78716A] transition-colors hover:text-[#231F1D]"
                 >
                   {link.label}
                 </a>
@@ -1177,77 +1312,81 @@ export function BisettiCoffeeSite() {
         </header>
 
         <main id="inicio">
-          {/* Hero — Quiet Asymmetrical Ma Composition */}
-          <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
-            <div className="grid grid-cols-1 items-end gap-12 lg:grid-cols-12 lg:gap-14">
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, ease: EASE_OUT }}
-                className="min-w-0 lg:col-span-5 lg:pb-3"
+          {/* Hero — Centered Contemplative Ma Vertical Stack */}
+          <section className="mx-auto max-w-6xl px-5 pb-14 pt-16 sm:px-8 lg:pb-16 lg:pt-20">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: EASE_OUT }}
+              className="mx-auto max-w-3xl text-center"
+            >
+              <p
+                className="text-[10px] uppercase tracking-[0.26em] text-[#78716A]"
+                style={MONO_FONT}
               >
-                <p
-                  className="text-[10px] uppercase tracking-[0.24em] text-[#78716A]"
+                Av. Pedro de Osma 116 · Barranco · Desde 1958
+              </p>
+
+              <h1
+                className="mt-7 text-[clamp(2.9rem,6vw,4.75rem)] font-normal leading-[1.03] tracking-[-0.02em] text-[#231F1D]"
+                style={DISPLAY_FONT}
+              >
+                Tueste lento desde 1958.
+              </h1>
+
+              <p className="mx-auto mt-6 max-w-xl text-[15px] leading-[1.75] text-[#231F1D]/80">
+                Trabajamos lotes pequeños de tres valles peruanos, tostados cada
+                semana en nuestra casona de Barranco. Revisa la curva de cada
+                origen, calibra tu filtrado y reserva grano molido al instante.
+              </p>
+
+              <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
+                <a
+                  href="#origenes"
+                  className="inline-flex items-center justify-center rounded-none bg-[#231F1D] px-6 py-3.5 text-[11px] uppercase tracking-[0.16em] text-[#FAF8F4] transition-colors hover:bg-[#8B4A2B]"
                   style={MONO_FONT}
                 >
-                  Av. Pedro de Osma 116 · Barranco
-                </p>
-
-                <h1
-                  className="mt-10 text-[clamp(2.9rem,5.4vw,4.5rem)] font-normal leading-[1.03] tracking-[-0.02em] text-[#231F1D] lg:mt-16"
-                  style={DISPLAY_FONT}
-                >
-                  Tueste lento desde 1958.
-                </h1>
-
-                <p className="mt-7 max-w-[38ch] text-[15px] leading-[1.72] text-[#231F1D]/80">
-                  Trabajamos lotes pequeños de tres valles peruanos, tostados
-                  cada semana en nuestra casona de Barranco. Revisa la curva de
-                  cada origen, calibra tu filtrado y reserva grano molido al
-                  instante.
-                </p>
-
-                <div className="mt-10 flex flex-wrap items-center gap-4">
-                  <a
-                    href="#origenes"
-                    className="inline-flex items-center justify-center rounded-none bg-[#231F1D] px-6 py-3.5 text-[11px] uppercase tracking-[0.16em] text-[#FAF8F4] transition-colors hover:bg-[#8B4A2B]"
-                    style={MONO_FONT}
-                  >
-                    Explorar orígenes
-                  </a>
-                  <a
-                    href="#laboratorio"
-                    className="inline-flex items-center justify-center rounded-none border border-[#231F1D]/30 bg-transparent px-6 py-3.5 text-[11px] uppercase tracking-[0.16em] text-[#231F1D] transition-colors hover:border-[#231F1D]"
-                    style={MONO_FONT}
-                  >
-                    Abrir cronómetro V60
-                  </a>
-                </div>
-              </motion.div>
-
-              <motion.figure
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.7, delay: 0.08, ease: EASE_OUT }}
-                className="m-0 min-w-0 lg:col-span-7"
-              >
-                <img
-                  src="/images/projects/tostaduria-bisetti.webp"
-                  alt="Barista preparando un filtrado lento en V60 con tetera de bronce frente al tambor tostador de Tostaduría Bisetti"
-                  className="block aspect-[4/3] w-full rounded-none object-cover object-[52%_center] sm:aspect-[16/11]"
-                />
-                <figcaption
-                  className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em] text-[#78716A]"
+                  Explorar orígenes
+                </a>
+                <a
+                  href="#laboratorio"
+                  className="inline-flex items-center justify-center rounded-none border border-[#231F1D]/30 bg-transparent px-6 py-3.5 text-[11px] uppercase tracking-[0.16em] text-[#231F1D] transition-colors hover:border-[#231F1D]"
                   style={MONO_FONT}
                 >
-                  <span>Barra de filtrados · Barranco, Lima</span>
-                  <span>V60 · 93°C</span>
-                </figcaption>
-              </motion.figure>
-            </div>
+                  Abrir cronómetro V60
+                </a>
+              </div>
+            </motion.div>
 
-            {/* Quiet 4-Column Hairline Ledger */}
-            <dl className="mt-16 grid grid-cols-2 border-b border-t border-[#E3DDD2] lg:mt-20 lg:grid-cols-4">
+            {/* Quiet Vertical Pause Hairline */}
+            <div
+              className="mx-auto my-8 h-10 w-px bg-[#8B4A2B]/60"
+              aria-hidden="true"
+            />
+
+            {/* Wide Centered Panoramic Photograph (Zero Overlays) */}
+            <motion.figure
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.08, ease: EASE_OUT }}
+              className="mx-auto max-w-5xl"
+            >
+              <img
+                src="/images/projects/tostaduria-bisetti.webp"
+                alt="Barista preparando un filtrado lento en V60 con tetera de bronce frente al tambor tostador de Tostaduría Bisetti"
+                className="block aspect-[16/9] max-h-[460px] w-full rounded-none object-cover object-[52%_center]"
+              />
+              <figcaption
+                className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em] text-[#78716A]"
+                style={MONO_FONT}
+              >
+                <span>Barra de filtrados · Barranco, Lima</span>
+                <span>V60 · 93°C</span>
+              </figcaption>
+            </motion.figure>
+
+            {/* Quiet 4-Column Harvest Ledger */}
+            <dl className="mx-auto mt-14 grid max-w-5xl grid-cols-2 border-b border-t border-[#E3DDD2] lg:mt-16 lg:grid-cols-4">
               <div className="border-b border-r border-[#E3DDD2] py-5 pr-4 lg:border-b-0 lg:py-6">
                 <dt
                   className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
@@ -1267,13 +1406,13 @@ export function BisettiCoffeeSite() {
                   className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
                   style={MONO_FONT}
                 >
-                  Valles
+                  Cosecha
                 </dt>
                 <dd
                   className="mt-2 text-2xl font-normal text-[#231F1D] tabular-nums sm:text-[1.75rem]"
                   style={DISPLAY_FONT}
                 >
-                  03 orígenes
+                  03 valles
                 </dd>
               </div>
               <div className="border-r border-[#E3DDD2] py-5 pr-4 lg:px-6 lg:py-6">
@@ -1284,27 +1423,144 @@ export function BisettiCoffeeSite() {
                   Altitud
                 </dt>
                 <dd
-                  className="mt-2 text-[15px] font-normal text-[#231F1D] tabular-nums sm:text-[17px]"
+                  className="mt-2 text-[14px] font-normal text-[#231F1D] tabular-nums sm:text-[16px]"
                   style={MONO_FONT}
                 >
                   1,600–1,750 msnm
                 </dd>
               </div>
-              <div className="py-5 pl-4 lg:pl-6 lg:py-6">
+              <div className="py-5 pl-4 lg:py-6 lg:pl-6">
                 <dt
                   className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
                   style={MONO_FONT}
                 >
-                  Tueste
+                  Ritmo
                 </dt>
                 <dd
                   className="mt-2 text-2xl font-normal text-[#231F1D] sm:text-[1.75rem]"
                   style={DISPLAY_FONT}
                 >
-                  Semanal
+                  Tueste semanal
                 </dd>
               </div>
             </dl>
+          </section>
+
+          {/* La Casona & Herencia — Asymmetric Editorial Band */}
+          <section
+            id="casona"
+            className="scroll-mt-20 border-b border-t border-[#E3DDD2] bg-[#F1EDE5] py-20 lg:py-28"
+          >
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+              <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+                <div className="min-w-0 lg:col-span-5">
+                  <p
+                    className="text-[10px] uppercase tracking-[0.24em] text-[#78716A]"
+                    style={MONO_FONT}
+                  >
+                    01 · La casona &amp; herencia
+                  </p>
+                  <h2
+                    className="mt-3 text-4xl font-normal leading-[1.06] tracking-[-0.015em] text-[#231F1D] lg:text-[3rem]"
+                    style={DISPLAY_FONT}
+                  >
+                    Una casa barranquina hecha para escuchar el grano.
+                  </h2>
+                  <p className="mt-6 max-w-[42ch] text-[15px] leading-[1.75] text-[#231F1D]/80">
+                    En Av. Pedro de Osma 116, frente al parque de Barranco, el
+                    aroma del tambor tostador marca el pulso de la mañana. Aquí
+                    conviven nuestra sala de tueste en hierro fundido, la Barra
+                    de Filtrados servida al momento y un patio tranquilo donde
+                    probamos cada nueva cosecha antes de ponerla en bolsa.
+                  </p>
+
+                  <dl className="mt-10 divide-y divide-[#E3DDD2] border-b border-t border-[#E3DDD2] text-[13px]">
+                    <div className="flex items-baseline justify-between gap-4 py-3.5">
+                      <dt className="text-[#78716A]">Casa matriz</dt>
+                      <dd
+                        className="text-right text-[12px] text-[#231F1D]"
+                        style={MONO_FONT}
+                      >
+                        Pedro de Osma 116
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-4 py-3.5">
+                      <dt className="text-[#78716A]">Días de tueste</dt>
+                      <dd
+                        className="text-right text-[12px] text-[#231F1D]"
+                        style={MONO_FONT}
+                      >
+                        Lunes y jueves
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-4 py-3.5">
+                      <dt className="text-[#78716A]">Cata abierta</dt>
+                      <dd
+                        className="text-right text-[12px] text-[#8B4A2B] tabular-nums"
+                        style={MONO_FONT}
+                      >
+                        Sábados · 10:30
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
+                <div className="min-w-0 lg:col-span-7">
+                  <ol className="border-t border-[#E3DDD2]">
+                    {CASONA_MILESTONES.map((milestone, idx) => (
+                      <li
+                        key={milestone.marker}
+                        className="grid grid-cols-1 gap-4 border-b border-[#E3DDD2] py-8 sm:grid-cols-12 sm:gap-6 lg:py-9"
+                      >
+                        <div className="sm:col-span-4">
+                          <p
+                            className="text-[10px] uppercase tracking-[0.2em] text-[#78716A] tabular-nums"
+                            style={MONO_FONT}
+                          >
+                            0{idx + 1} · {milestone.eyebrow}
+                          </p>
+                          <p
+                            className="mt-2 text-2xl font-normal leading-tight text-[#8B4A2B] sm:text-[1.7rem]"
+                            style={DISPLAY_FONT}
+                          >
+                            {milestone.marker}
+                          </p>
+                        </div>
+                        <div className="sm:col-span-8">
+                          <h3
+                            className="text-[1.65rem] font-normal leading-tight text-[#231F1D]"
+                            style={DISPLAY_FONT}
+                          >
+                            {milestone.title}
+                          </h3>
+                          <p className="mt-2.5 text-[14px] leading-[1.72] text-[#231F1D]/80">
+                            {milestone.detail}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+
+                  <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+                    <p
+                      className="text-[19px] italic leading-[1.5] text-[#78716A]"
+                      style={DISPLAY_FONT}
+                    >
+                      “Tostar despacio es respetar la altura y la paciencia del
+                      productor.”
+                    </p>
+                    <a
+                      href="#origenes"
+                      className="inline-flex shrink-0 items-center gap-1 border-b border-[#231F1D] pb-0.5 text-[11px] uppercase tracking-[0.16em] text-[#231F1D] transition-colors hover:border-[#8B4A2B] hover:text-[#8B4A2B]"
+                      style={MONO_FONT}
+                    >
+                      Ver archivo de cosecha
+                      <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
           </section>
 
           {/* Orígenes — Serene 2-Column Spread */}
@@ -1318,7 +1574,7 @@ export function BisettiCoffeeSite() {
                   className="text-[10px] uppercase tracking-[0.24em] text-[#78716A]"
                   style={MONO_FONT}
                 >
-                  01 · Archivo de cosecha
+                  02 · Archivo de cosecha
                 </p>
                 <h2
                   className="mt-3 text-4xl font-normal leading-[1.06] tracking-[-0.015em] text-[#231F1D] lg:text-[3rem]"
@@ -1581,7 +1837,7 @@ export function BisettiCoffeeSite() {
                     className="text-[10px] uppercase tracking-[0.24em] text-[#78716A]"
                     style={MONO_FONT}
                   >
-                    02 · Utilidad real de barra
+                    03 · Utilidad real de barra
                   </p>
                   <h2
                     className="mt-3 text-4xl font-normal leading-[1.06] tracking-[-0.015em] text-[#231F1D] lg:text-[3rem]"
@@ -1966,7 +2222,7 @@ export function BisettiCoffeeSite() {
                   className="text-[10px] uppercase tracking-[0.24em] text-[#78716A]"
                   style={MONO_FONT}
                 >
-                  03 · Despacho de tostaduría
+                  04 · Despacho de tostaduría
                 </p>
                 <h2
                   className="mt-3 text-4xl font-normal leading-[1.06] tracking-[-0.015em] text-[#231F1D] lg:text-[3rem]"
@@ -2117,6 +2373,363 @@ export function BisettiCoffeeSite() {
                 </button>
               </div>
             )}
+          </section>
+
+          {/* Suscripción de Tueste Semanal & Preguntas Frecuentes */}
+          <section
+            id="suscripcion"
+            className="scroll-mt-20 border-t border-[#E3DDD2] bg-[#FAF8F4] py-20 lg:py-28"
+          >
+            <div className="mx-auto max-w-6xl px-5 sm:px-8">
+              <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+                <div>
+                  <p
+                    className="text-[10px] uppercase tracking-[0.24em] text-[#78716A]"
+                    style={MONO_FONT}
+                  >
+                    05 · Suscripción &amp; preguntas
+                  </p>
+                  <h2
+                    className="mt-3 text-4xl font-normal leading-[1.06] tracking-[-0.015em] text-[#231F1D] lg:text-[3rem]"
+                    style={DISPLAY_FONT}
+                  >
+                    Tueste semanal en casa
+                  </h2>
+                </div>
+                <p className="max-w-[40ch] text-[14px] leading-[1.7] text-[#78716A]">
+                  Recibe café recién tostado en Barranco de forma recurrente.
+                  Ajusta frecuencia, peso y molienda para estimar tu envío al
+                  instante.
+                </p>
+              </div>
+
+              <div className="mt-14 grid grid-cols-1 gap-12 border-t border-[#E3DDD2] pt-10 lg:grid-cols-12 lg:gap-16">
+                {/* Left Plan Controls */}
+                <div className="min-w-0 space-y-8 lg:col-span-7">
+                  <div>
+                    <p
+                      className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                      style={MONO_FONT}
+                    >
+                      Frecuencia
+                    </p>
+                    <div
+                      role="group"
+                      aria-label="Frecuencia de suscripción"
+                      className="mt-3 inline-flex divide-x divide-[#E3DDD2] border border-[#E3DDD2]"
+                    >
+                      {SUBSCRIPTION_CADENCES.map((cadence) => {
+                        const active = subCadence === cadence.id;
+                        return (
+                          <button
+                            key={cadence.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              setSubCadence(cadence.id);
+                              setSubConfirmationCode(null);
+                            }}
+                            className={`whitespace-nowrap rounded-none px-3.5 py-2.5 text-[10px] uppercase tracking-[0.1em] transition-colors sm:px-5 sm:text-[11px] sm:tracking-[0.14em] ${
+                              active
+                                ? "bg-[#231F1D] text-[#FAF8F4]"
+                                : "bg-[#FAF8F4] text-[#78716A] hover:text-[#231F1D]"
+                            }`}
+                            style={MONO_FONT}
+                          >
+                            {cadence.label} · −{cadence.discountPct}%
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2.5 text-[13px] text-[#78716A]">
+                      {activeCadence.frequencyNote}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p
+                      className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                      style={MONO_FONT}
+                    >
+                      Peso por despacho
+                    </p>
+                    <div
+                      role="group"
+                      aria-label="Peso de suscripción"
+                      className="mt-3 inline-flex divide-x divide-[#E3DDD2] border border-[#E3DDD2]"
+                    >
+                      {WEIGHT_OPTIONS.map((w) => {
+                        const active = subWeight === w;
+                        return (
+                          <button
+                            key={w}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              setSubWeight(w);
+                              setSubConfirmationCode(null);
+                            }}
+                            className={`rounded-none px-5 py-2.5 text-[11px] tracking-[0.08em] transition-colors tabular-nums ${
+                              active
+                                ? "bg-[#231F1D] text-[#FAF8F4]"
+                                : "bg-[#FAF8F4] text-[#78716A] hover:text-[#231F1D]"
+                            }`}
+                            style={MONO_FONT}
+                          >
+                            {w}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p
+                      className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                      style={MONO_FONT}
+                    >
+                      Selección de valle
+                    </p>
+                    <div
+                      role="group"
+                      aria-label="Origen para suscripción"
+                      className="mt-3 flex flex-wrap gap-2"
+                    >
+                      {SUBSCRIPTION_ORIGIN_OPTIONS.map((opt) => {
+                        const active = subOriginChoice === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              setSubOriginChoice(opt.id);
+                              setSubConfirmationCode(null);
+                            }}
+                            className={`rounded-none border px-3.5 py-2 text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                              active
+                                ? "border-[#8B4A2B] bg-[#F1EDE5] text-[#8B4A2B]"
+                                : "border-[#E3DDD2] bg-transparent text-[#78716A] hover:border-[#231F1D]/40 hover:text-[#231F1D]"
+                            }`}
+                            style={MONO_FONT}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p
+                      className="text-[10px] uppercase tracking-[0.2em] text-[#78716A]"
+                      style={MONO_FONT}
+                    >
+                      Presentación
+                    </p>
+                    <div
+                      role="group"
+                      aria-label="Molienda para suscripción"
+                      className="mt-3 flex flex-wrap gap-2"
+                    >
+                      {GRIND_OPTIONS.map((grind) => {
+                        const active = subGrind === grind;
+                        return (
+                          <button
+                            key={grind}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              setSubGrind(grind);
+                              setSubConfirmationCode(null);
+                            }}
+                            className={`rounded-none border px-3.5 py-2 text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                              active
+                                ? "border-[#8B4A2B] bg-[#F1EDE5] text-[#8B4A2B]"
+                                : "border-[#E3DDD2] bg-transparent text-[#78716A] hover:border-[#231F1D]/40 hover:text-[#231F1D]"
+                            }`}
+                            style={MONO_FONT}
+                          >
+                            {grind}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Quiet Flat Estimate Ledger */}
+                <div className="min-w-0 lg:col-span-5">
+                  <div className="border border-[#E3DDD2] bg-[#F1EDE5] p-6 sm:p-8">
+                    <p
+                      className="text-[10px] uppercase tracking-[0.22em] text-[#78716A]"
+                      style={MONO_FONT}
+                    >
+                      Estimado de plan · Sin permanencia
+                    </p>
+
+                    <div className="mt-5 flex flex-wrap items-baseline justify-between gap-2">
+                      <p
+                        className="text-[clamp(2.5rem,5vw,3.35rem)] font-normal leading-none text-[#231F1D] tabular-nums"
+                        style={DISPLAY_FONT}
+                      >
+                        S/ {subPricePerDispatch}
+                      </p>
+                      <span
+                        className="text-[11px] uppercase tracking-[0.16em] text-[#8B4A2B] tabular-nums"
+                        style={MONO_FONT}
+                      >
+                        por despacho · −{activeCadence.discountPct}%
+                      </span>
+                    </div>
+
+                    <dl className="mt-7 divide-y divide-[#E3DDD2] border-b border-t border-[#E3DDD2] text-[13px]">
+                      <div className="flex items-baseline justify-between gap-4 py-3">
+                        <dt className="text-[#78716A]">Frecuencia</dt>
+                        <dd className="text-[#231F1D]">{activeCadence.label}</dd>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-4 py-3">
+                        <dt className="text-[#78716A]">Origen</dt>
+                        <dd className="text-right text-[#231F1D]">
+                          {activeSubOriginLabel}
+                        </dd>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-4 py-3">
+                        <dt className="text-[#78716A]">Bolsa y molienda</dt>
+                        <dd
+                          className="text-right text-[11px] text-[#231F1D] tabular-nums"
+                          style={MONO_FONT}
+                        >
+                          {subWeight} · {subGrind}
+                        </dd>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-4 py-3">
+                        <dt className="text-[#78716A]">Referencia mensual</dt>
+                        <dd
+                          className="text-[12px] text-[#231F1D] tabular-nums"
+                          style={MONO_FONT}
+                        >
+                          S/ {subMonthlyEstimate} / mes
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <p className="mt-5 text-[12px] leading-relaxed text-[#78716A]">
+                      Incluye pausa o cambio de origen antes de cada tueste.
+                      Despacho en Lima Metropolitana o recojo sin costo en
+                      Barranco.
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={handleConfirmSubscription}
+                      className="mt-6 w-full rounded-none bg-[#231F1D] px-6 py-3.5 text-[11px] uppercase tracking-[0.18em] text-[#FAF8F4] transition-colors hover:bg-[#8B4A2B]"
+                      style={MONO_FONT}
+                    >
+                      Apartar suscripción
+                    </button>
+
+                    {subConfirmationCode && (
+                      <div
+                        role="status"
+                        className="mt-5 border-l border-[#8B4A2B] bg-[#FAF8F4] p-4"
+                      >
+                        <p
+                          className="flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[#8B4A2B]"
+                          style={MONO_FONT}
+                        >
+                          <Check className="h-3.5 w-3.5" strokeWidth={1.8} />
+                          Plan registrado · {subConfirmationCode}
+                        </p>
+                        <p className="mt-1.5 text-[12px] leading-relaxed text-[#231F1D]/80">
+                          Demostración local: {activeCadence.label.toLowerCase()}{" "}
+                          de {subWeight} ({subGrind}) · {activeSubOriginLabel}.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Quiet Ruled FAQ Accordion */}
+              <div className="mt-20 grid grid-cols-1 gap-10 border-t border-[#E3DDD2] pt-14 lg:grid-cols-12 lg:gap-16">
+                <div className="lg:col-span-4">
+                  <p
+                    className="text-[10px] uppercase tracking-[0.22em] text-[#78716A]"
+                    style={MONO_FONT}
+                  >
+                    Preguntas frecuentes
+                  </p>
+                  <h3
+                    className="mt-3 text-3xl font-normal leading-tight text-[#231F1D]"
+                    style={DISPLAY_FONT}
+                  >
+                    Sobre el tueste, el envío y la casona.
+                  </h3>
+                  <p className="mt-3 text-[14px] leading-[1.7] text-[#78716A]">
+                    Respuestas directas antes de pedir tu bolsa o reservar una
+                    suscripción recurrente.
+                  </p>
+                </div>
+
+                <div className="border-t border-[#E3DDD2] lg:col-span-8">
+                  {FAQ_ITEMS.map((item) => {
+                    const isOpen = openFaqId === item.id;
+                    const panelId = `bisetti-faq-${item.id}`;
+                    return (
+                      <div
+                        key={item.id}
+                        className="border-b border-[#E3DDD2]"
+                      >
+                        <button
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-controls={panelId}
+                          onClick={() =>
+                            setOpenFaqId(isOpen ? null : item.id)
+                          }
+                          className="flex w-full items-center justify-between gap-6 py-6 text-left transition-colors hover:text-[#8B4A2B]"
+                        >
+                          <span
+                            className="text-[1.45rem] font-normal leading-snug text-[#231F1D]"
+                            style={DISPLAY_FONT}
+                          >
+                            {item.question}
+                          </span>
+                          <span
+                            className="shrink-0 text-[#8B4A2B]"
+                            aria-hidden="true"
+                          >
+                            {isOpen ? (
+                              <Minus className="h-4 w-4" strokeWidth={1.6} />
+                            ) : (
+                              <Plus className="h-4 w-4" strokeWidth={1.6} />
+                            )}
+                          </span>
+                        </button>
+
+                        <AnimatePresence initial={false}>
+                          {isOpen && (
+                            <motion.div
+                              id={panelId}
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: "auto" }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.24, ease: EASE_OUT }}
+                              className="overflow-hidden"
+                            >
+                              <p className="max-w-[62ch] pb-6 text-[14px] leading-[1.75] text-[#78716A]">
+                                {item.answer}
+                              </p>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
           </section>
         </main>
 

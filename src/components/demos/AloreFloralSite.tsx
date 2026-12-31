@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowDownRight,
   Check,
@@ -9,8 +9,11 @@ import {
   Leaf,
   MapPin,
   Menu,
+  Minus,
+  Plus,
+  RefreshCw,
+  Scissors,
   ShoppingBag,
-  Sparkles,
   Sun,
   Thermometer,
   X,
@@ -22,6 +25,13 @@ type PaletteId = "rubor-lino" | "verde-cal" | "tierra-ocre" | "silvestre-costeno
 type ExtraId = "florero-gres" | "vela-soya" | "lazo-seda";
 type CareTabId = "rosas" | "ranunculos" | "eucalipto" | "secas";
 type DeliveryWindowId = "express" | "manana" | "tarde";
+type CollectionCategory =
+  | "Todos"
+  | "Romántico"
+  | "Editorial"
+  | "Secas"
+  | "Condolencias / Sobrio";
+type EventFormatId = "suscripcion" | "mesa-evento" | "boda-intima";
 
 interface OccasionOption {
   id: OccasionId;
@@ -35,6 +45,7 @@ interface SizeOption {
   price: number;
   stems: string;
   height: string;
+  heightCm: number;
   scale: number;
   bloomTier: 1 | 2 | 3 | 4;
 }
@@ -70,6 +81,7 @@ interface DistrictOption {
   name: string;
   fee: number;
   eta: string;
+  zone: string;
 }
 
 interface DeliveryWindowOption {
@@ -82,6 +94,7 @@ interface CollectionPreset {
   id: string;
   edition: string;
   name: string;
+  category: Exclude<CollectionCategory, "Todos">;
   subtitle: string;
   notes: string;
   occasion: OccasionId;
@@ -90,24 +103,46 @@ interface CollectionPreset {
   extras: ExtraId[];
 }
 
+interface EventFormat {
+  id: EventFormatId;
+  code: string;
+  eyebrow: string;
+  title: string;
+  priceLabel: string;
+  cadence: string;
+  audience: string;
+  description: string;
+  includes: string[];
+}
+
 interface CareMetric {
   label: string;
   valueLabel: string;
   percent: number;
-  tone: "sage" | "clay";
+  tone: "cypress" | "clay";
 }
 
 interface CareGuideEntry {
   id: CareTabId;
+  num: string;
+  abbr: string;
   label: string;
   latin: string;
   summary: string;
   watering: string;
+  stemCut: string;
   light: string;
+  changeCycle: string;
   climate: string;
   limaTip: string;
   metrics: CareMetric[];
   steps: { index: string; title: string; detail: string }[];
+}
+
+interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
 }
 
 interface OrderConfirmation {
@@ -126,6 +161,23 @@ interface OrderConfirmation {
   total: number;
 }
 
+interface EventConfirmation {
+  code: string;
+  formatTitle: string;
+  contactName: string;
+  district: string;
+  date: string;
+  email: string;
+}
+
+const COLLECTION_CATEGORIES: CollectionCategory[] = [
+  "Todos",
+  "Romántico",
+  "Editorial",
+  "Secas",
+  "Condolencias / Sobrio",
+];
+
 const OCCASIONS: OccasionOption[] = [
   { id: "aniversario", label: "Aniversario", note: "Tonos íntimos y silueta pausada" },
   { id: "cumpleanos", label: "Cumpleaños", note: "Mayor ritmo y tallos luminosos" },
@@ -140,6 +192,7 @@ const SIZES: SizeOption[] = [
     price: 95,
     stems: "12 tallos aprox.",
     height: "32 cm",
+    heightCm: 32,
     scale: 0.86,
     bloomTier: 1,
   },
@@ -149,6 +202,7 @@ const SIZES: SizeOption[] = [
     price: 165,
     stems: "20 tallos aprox.",
     height: "42 cm",
+    heightCm: 42,
     scale: 0.94,
     bloomTier: 2,
   },
@@ -158,6 +212,7 @@ const SIZES: SizeOption[] = [
     price: 245,
     stems: "30 tallos aprox.",
     height: "52 cm",
+    heightCm: 52,
     scale: 1.0,
     bloomTier: 3,
   },
@@ -167,6 +222,7 @@ const SIZES: SizeOption[] = [
     price: 340,
     stems: "42 tallos aprox.",
     height: "65 cm",
+    heightCm: 65,
     scale: 1.06,
     bloomTier: 4,
   },
@@ -265,12 +321,14 @@ const EXTRAS: ExtraOption[] = [
 ];
 
 const DISTRICTS: DistrictOption[] = [
-  { name: "Miraflores", fee: 15, eta: "90–120 min" },
-  { name: "Barranco", fee: 15, eta: "90–120 min" },
-  { name: "San Isidro", fee: 15, eta: "90–120 min" },
-  { name: "Lince", fee: 18, eta: "2 h aprox." },
-  { name: "Surco", fee: 22, eta: "2–3 h aprox." },
-  { name: "La Molina", fee: 28, eta: "3 h aprox." },
+  { name: "Miraflores", fee: 15, eta: "90–120 min", zone: "Zona taller" },
+  { name: "San Isidro", fee: 15, eta: "90–120 min", zone: "Zona cercana" },
+  { name: "Barranco", fee: 15, eta: "90–120 min", zone: "Zona cercana" },
+  { name: "Lince", fee: 18, eta: "2 h aprox.", zone: "Lima Centro" },
+  { name: "Magdalena", fee: 18, eta: "2 h aprox.", zone: "Eje costero" },
+  { name: "San Borja", fee: 18, eta: "2 h aprox.", zone: "Lima Moderna" },
+  { name: "Surco", fee: 22, eta: "2–3 h aprox.", zone: "Lima Sur" },
+  { name: "La Molina", fee: 28, eta: "3 h aprox.", zone: "Lima Este" },
 ];
 
 const DELIVERY_WINDOWS: DeliveryWindowOption[] = [
@@ -284,6 +342,7 @@ const COLLECTION: CollectionPreset[] = [
     id: "malecon",
     edition: "ED. 01",
     name: "Mañana en el Malecón",
+    category: "Romántico",
     subtitle: "Clásico · Rubor & Lino",
     notes: "Rosas de jardín en arcilla rosa, lisianthus crema y eucalipto plata atado en seda cruda.",
     occasion: "aniversario",
@@ -295,6 +354,7 @@ const COLLECTION: CollectionPreset[] = [
     id: "jardin-piedra",
     edition: "ED. 02",
     name: "Jardín de Piedra",
+    category: "Editorial",
     subtitle: "Autor · Verde & Cal",
     notes: "Composición de calma botánica con ranúnculos marfil y olivo en florero de gres.",
     occasion: "agradecimiento",
@@ -306,6 +366,7 @@ const COLLECTION: CollectionPreset[] = [
     id: "arcilla-otono",
     edition: "ED. 03",
     name: "Arcilla de Verano",
+    category: "Editorial",
     subtitle: "Escultórico · Tierra & Ocre",
     notes: "Tallos altos en terracota y ocre mineral acompañados de vela de soya botánica.",
     occasion: "cumpleanos",
@@ -317,6 +378,7 @@ const COLLECTION: CollectionPreset[] = [
     id: "brisa-barranco",
     edition: "ED. 04",
     name: "Brisa de Barranco",
+    category: "Secas",
     subtitle: "Petite · Silvestre Costeño",
     notes: "Gesto ligero de camomila, escabiosa bruma y espigas secas envuelto en papel algodón.",
     occasion: "porque-si",
@@ -324,24 +386,106 @@ const COLLECTION: CollectionPreset[] = [
     palette: "silvestre-costeno",
     extras: [],
   },
+  {
+    id: "silencio-marfil",
+    edition: "ED. 05",
+    name: "Silencio en Marfil",
+    category: "Condolencias / Sobrio",
+    subtitle: "Clásico · Verde & Cal",
+    notes: "Arreglo sobrio en tonos hueso, olivo limeño y follaje mate sin adornos estridentes.",
+    occasion: "agradecimiento",
+    size: "clasico",
+    palette: "verde-cal",
+    extras: [],
+  },
+  {
+    id: "espiga-acantilado",
+    edition: "ED. 06",
+    name: "Espiga de Acantilado",
+    category: "Secas",
+    subtitle: "Autor · Tierra & Ocre",
+    notes: "Curaduría de stipa dorada, siempreviva ocre y eucalipto curado para larga conservación.",
+    occasion: "porque-si",
+    size: "autor",
+    palette: "tierra-ocre",
+    extras: ["florero-gres"],
+  },
+];
+
+const EVENT_FORMATS: EventFormat[] = [
+  {
+    id: "suscripcion",
+    code: "01",
+    eyebrow: "Recurrente",
+    title: "Suscripción semanal",
+    priceLabel: "Desde S/ 320 / mes",
+    cadence: "4 entregas · martes o viernes",
+    audience: "Hogares, hoteles boutique y estudios",
+    description:
+      "Renovación floral periódica para salas, recepciones de hotel boutique y restaurantes de Miraflores, Barranco y San Isidro.",
+    includes: [
+      "Rotación semanal de florero de gres limpio",
+      "Selección fresca del mercado de estación",
+      "Ficha breve de conservación por especie",
+      "Pausa o reprogramación con 24 h de aviso",
+    ],
+  },
+  {
+    id: "mesa-evento",
+    code: "02",
+    eyebrow: "Hospitalidad",
+    title: "Mesa de comedor / Evento",
+    priceLabel: "Desde S/ 680",
+    cadence: "8 a 40 invitados · montaje incluido",
+    audience: "Cenas privadas, galerías y restaurantes",
+    description:
+      "Centros bajos pensados para conversar sobre la mesa sin bloquear la mirada, coordinados con la cerámica y mantelería de tu espacio.",
+    includes: [
+      "Propuesta de paleta según luz y vajilla",
+      "Vasijas bajas de cerámica mate en préstamo",
+      "Montaje previo y recojo al día siguiente",
+      "Opción de velas altas de cera natural",
+    ],
+  },
+  {
+    id: "boda-intima",
+    code: "03",
+    eyebrow: "Celebración",
+    title: "Boda íntima",
+    priceLabel: "Desde S/ 2,400",
+    cadence: "Hasta 60 personas · reserva 4 semanas antes",
+    audience: "Ceremonias civiles y almuerzos de jardín",
+    description:
+      "Dirección floral completa para celebraciones pequeñas en casas de Barranco, jardines de San Isidro o terrazas cerca del malecón.",
+    includes: [
+      "Ramo de novia orgánico y boutonniere",
+      "Arreglo de ceremonia y mesas largas",
+      "Boceto cromático impreso en papel algodón",
+      "Supervisión en locación durante el montaje",
+    ],
+  },
 ];
 
 const CARE_GUIDES: CareGuideEntry[] = [
   {
     id: "rosas",
+    num: "01",
+    abbr: "ROS",
     label: "Rosas de jardín",
     latin: "Rosa × hybrida",
     summary:
       "Pétalos densos y fragancia sutil que se abren lentamente en 48 horas. Retirar los pétalos protectores exteriores ayuda a revelar su copa real.",
-    watering: "Cambio cada 2 días",
+    watering: "1/3 de florero con agua fría",
+    stemCut: "2 cm en bisel con tijera limpia",
     light: "Luz indirecta fresca",
+    changeCycle: "Cada 2 días",
     climate: "16° – 22° C",
     limaTip:
       "En tardes húmedas de verano en Lima, llena solo un tercio del florero para evitar que el tallo se ablande y mantén el arreglo lejos de la fruta madura.",
     metrics: [
-      { label: "Vida en florero", valueLabel: "7 – 10 días", percent: 72, tone: "sage" },
+      { label: "Vida en florero", valueLabel: "7 – 10 días", percent: 72, tone: "cypress" },
       { label: "Demanda de agua", valueLabel: "Alta", percent: 86, tone: "clay" },
-      { label: "Tolerancia al calor costero", valueLabel: "Media", percent: 56, tone: "sage" },
+      { label: "Tolerancia al calor costero", valueLabel: "Media", percent: 56, tone: "cypress" },
     ],
     steps: [
       {
@@ -357,25 +501,29 @@ const CARE_GUIDES: CareGuideEntry[] = [
       {
         index: "03",
         title: "Recarga y aireado",
-        detail: "Lava el florero con agua tibia cada 48 horas y reubícalo lejos del sol de la tarde.",
+        detail: "Lava el florero con agua tibia cada 48 horas y ubícalo lejos del sol de la tarde.",
       },
     ],
   },
   {
     id: "ranunculos",
+    num: "02",
+    abbr: "RAN",
     label: "Ranúnculos",
     latin: "Ranunculus asiaticus",
     summary:
       "Capas concéntricas finas como papel de seda sobre tallos huecos muy sensibles al exceso de agua y al calor directo.",
-    watering: "Cada 2 días · poca agua",
+    watering: "Columna baja: 4 a 6 cm",
+    stemCut: "1 cm recto con navaja",
     light: "Luz suave o semisombra",
+    changeCycle: "Cada 2 días · poca agua",
     climate: "14° – 19° C",
     limaTip:
       "Si el tallo se arquea en un día caluroso, recorta 1 cm y envuelve el ramo en papel húmedo durante 20 minutos antes de devolverlo al agua fría.",
     metrics: [
-      { label: "Vida en florero", valueLabel: "8 – 12 días", percent: 80, tone: "sage" },
+      { label: "Vida en florero", valueLabel: "8 – 12 días", percent: 80, tone: "cypress" },
       { label: "Demanda de agua", valueLabel: "Moderada", percent: 48, tone: "clay" },
-      { label: "Tolerancia al calor costero", valueLabel: "Delicada", percent: 42, tone: "sage" },
+      { label: "Tolerancia al calor costero", valueLabel: "Delicada", percent: 42, tone: "cypress" },
     ],
     steps: [
       {
@@ -397,19 +545,23 @@ const CARE_GUIDES: CareGuideEntry[] = [
   },
   {
     id: "eucalipto",
+    num: "03",
+    abbr: "EUC",
     label: "Eucalipto",
     latin: "Eucalyptus cinerea",
     summary:
       "Follaje escultórico de tono plateado y aroma balsámico que sostiene la estructura del ramo y seca de forma impecable.",
-    watering: "Cambio cada 4 días",
+    watering: "Agua limpia a mitad de base",
+    stemCut: "Hendidura vertical de 1 cm",
     light: "Luz natural difusa",
+    changeCycle: "Cada 4 días",
     climate: "15° – 25° C",
     limaTip:
       "Cuando las demás flores cumplan su ciclo, separa las ramas de eucalipto y cuélgalas boca abajo en un baño bien ventilado para aprovechar el vapor.",
     metrics: [
-      { label: "Vida en florero", valueLabel: "18 – 25 días", percent: 94, tone: "sage" },
+      { label: "Vida en florero", valueLabel: "18 – 25 días", percent: 94, tone: "cypress" },
       { label: "Demanda de agua", valueLabel: "Baja", percent: 34, tone: "clay" },
-      { label: "Potencial de secado", valueLabel: "Excelente", percent: 96, tone: "sage" },
+      { label: "Potencial de secado", valueLabel: "Excelente", percent: 96, tone: "cypress" },
     ],
     steps: [
       {
@@ -431,19 +583,23 @@ const CARE_GUIDES: CareGuideEntry[] = [
   },
   {
     id: "secas",
+    num: "04",
+    abbr: "SEC",
     label: "Flores secas",
     latin: "Helichrysum & Stipa",
     summary:
       "Espigas de avena, siempreviva y stipa curadas lentamente en el estudio. No requieren agua y envejecen con tonos cálidos de papel.",
     watering: "Sin agua · nunca",
+    stemCut: "Solo si ajustas altura al florero",
     light: "Luz indirecta seca",
+    changeCycle: "Limpieza mensual con aire frío",
     climate: "Ambiente ventilado",
     limaTip:
       "En distritos cercanos al malecón, mantenlas alejadas de ventanas abiertas a la neblina marina para conservar la rigidez y el color mineral.",
     metrics: [
-      { label: "Longevidad en casa", valueLabel: "8 – 18 meses", percent: 98, tone: "sage" },
+      { label: "Longevidad en casa", valueLabel: "8 – 18 meses", percent: 98, tone: "cypress" },
       { label: "Demanda de agua", valueLabel: "0% (Seco)", percent: 6, tone: "clay" },
-      { label: "Cuidado requerido", valueLabel: "Mínimo", percent: 18, tone: "sage" },
+      { label: "Cuidado requerido", valueLabel: "Mínimo", percent: 18, tone: "cypress" },
     ],
     steps: [
       {
@@ -462,6 +618,45 @@ const CARE_GUIDES: CareGuideEntry[] = [
         detail: "Evita el sol directo para que los ocres y arcillas no se decoloren prematuramente.",
       },
     ],
+  },
+];
+
+const FAQ_ITEMS: FaqItem[] = [
+  {
+    id: "horarios",
+    question: "¿Cuáles son los horarios de entrega por distrito en Lima?",
+    answer:
+      "Los pedidos confirmados antes de las 16:00 salen el mismo día en la franja express: 90–120 min en Miraflores, San Isidro y Barranco; alrededor de 2 horas en Lince, Magdalena y San Borja; y entre 2 y 3 horas en Surco y La Molina. También puedes programar franja de mañana (09:00–12:00) o tarde (13:00–17:00).",
+  },
+  {
+    id: "temporada",
+    question: "¿Con qué flores peruanas de temporada trabajan durante el año?",
+    answer:
+      "Priorizamos tallos cortados de productores del valle de Cañete, Huaral, Caraz y Arequipa según disponibilidad semanal: lisianthus, rosas de jardín, ranúnculos en temporada fresca, camomila, astromelia, eucalipto cinerea, olivo y espigas secas. Si una especie específica escasea, mantenemos la paleta y textura editorial con un tallo equivalente.",
+  },
+  {
+    id: "corporativos",
+    question: "¿Atienden pedidos corporativos, hoteles y restaurantes?",
+    answer:
+      "Sí. Ofrecemos suscripciones semanales con rotación de florero en gres para hoteles boutique, estudios creativos, clínicas estéticas y restaurantes en Miraflores, San Isidro y Barranco, además de arreglos de regalo con facturación electrónica y tarjetas personalizadas en algodón.",
+  },
+  {
+    id: "retiro",
+    question: "¿Puedo retirar mi ramo directamente en el taller de Miraflores?",
+    answer:
+      "Sí. Atendemos retiros en taller sin costo de envío de lunes a sábado (09:30–19:00) y domingos (10:00–15:00), siempre con pedido previo confirmado para que los tallos esperen hidratados y empacados en papel kraft y seda.",
+  },
+  {
+    id: "bodas-reserva",
+    question: "¿Cuánto tiempo antes debo reservar una boda íntima o evento?",
+    answer:
+      "Para mesas privadas o eventos pequeños recomendamos escribir con 10 días de anticipación. Para bodas íntimas (hasta 60 personas), lo ideal es coordinar con al menos 4 semanas para preparar el boceto cromático y reservar floraciones de estación.",
+  },
+  {
+    id: "empaque",
+    question: "¿Qué incluye la tarjeta impresa y el empaque de cada ramo?",
+    answer:
+      "Todos los ramos incluyen envoltura en papel algodón/kraft sin plásticos brillantes, reserva de hidratación en la base para el traslado, tarjeta de algodón de 300 g con tu dedicatoria y una guía impresa de conservación adaptada al clima de Lima.",
   },
 ];
 
@@ -497,10 +692,26 @@ function buildOrderCode(
   return `ALR-${num}-${sizeTag}${distTag}`;
 }
 
-function BotanicalIllustration({
+function buildEventCode(formatId: EventFormatId, name: string, seq: number): string {
+  const seed = `${formatId}-${name}-${seq}`;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 37 + seed.charCodeAt(i)) % 899;
+  }
+  const prefix = formatId.slice(0, 1).toUpperCase();
+  return `EVT-${100 + hash}-${prefix}`;
+}
+
+/**
+ * Flat botanical print plate composition preview using solid layered pigment
+ * paper swatches matching the chosen bouquet palette, stem proportion tier,
+ * and optional studio extras.
+ */
+function BotanicalSwatchPlate({
   palette,
   bloomTier,
-  scale,
+  heightLabel,
+  heightCm,
   showVase,
   showCandle,
   showRibbon,
@@ -508,15 +719,15 @@ function BotanicalIllustration({
 }: {
   palette: PaletteOption;
   bloomTier: 1 | 2 | 3 | 4;
-  scale: number;
+  heightLabel: string;
+  heightCm: number;
   showVase: boolean;
   showCandle: boolean;
   showRibbon: boolean;
   compact?: boolean;
 }) {
   const { colors } = palette;
-  const zoom = Math.min(1.22, Math.max(0.96, 0.94 + scale * 0.24));
-  const swatches = [colors.primary, colors.secondary, colors.light, colors.foliage];
+  const stemHeightPct = Math.min(92, Math.max(46, Math.round((heightCm / 65) * 88)));
   const extrasTags = [
     showVase ? "Florero gres" : null,
     showCandle ? "Vela soya" : null,
@@ -525,98 +736,111 @@ function BotanicalIllustration({
 
   return (
     <div
-      className={`relative w-full overflow-hidden border border-[#2A241E]/14 bg-[#EFE9DD] ${
-        compact ? "aspect-square" : "aspect-[4/3] max-h-[340px]"
+      className={`w-full border border-[#D9D0C3] bg-[#F6F2EA] ${
+        compact ? "p-3" : "p-4 sm:p-5"
       }`}
-      aria-label={`Composición botánica en paleta ${palette.label}`}
+      aria-label={`Composición cromática de lámina botánica en paleta ${palette.label}`}
     >
-      {/* Real studio floral photography framed to size tier */}
-      <img
-        src="/images/projects/alore-diseno-floral.webp"
-        alt={`Arreglo botánico de temporada en paleta ${palette.label}`}
-        className="h-full w-full object-cover object-center transition-transform duration-500 ease-out"
-        style={{ transform: `scale(${zoom.toFixed(3)})` }}
-      />
+      {/* Top plate header */}
+      <div className="mb-3 flex items-center justify-between border-b border-[#D9D0C3] pb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#26211C]/70">
+        <span>{palette.code} · {palette.label}</span>
+        <span className="tabular-nums">{heightLabel}</span>
+      </div>
 
-      {/* Delicate editorial palette tonal veil matching chosen swatch */}
+      {/* Layered flat solid pigment composition canvas */}
       <div
-        className="pointer-events-none absolute inset-0 transition-colors duration-500"
-        style={{
-          background: `radial-gradient(circle at 38% 35%, ${colors.light}22 0%, ${colors.primary}42 62%, ${colors.foliage}48 100%)`,
-          mixBlendMode: "multiply",
-        }}
-      />
+        className={`relative flex w-full items-stretch border border-[#D9D0C3] bg-[#FFFFFF] ${
+          compact ? "h-[168px]" : "h-[248px]"
+        }`}
+      >
+        {/* Left botanical foliage & stem proportion column */}
+        <div
+          className="relative flex w-[34%] flex-col justify-end border-r border-[#D9D0C3]"
+          style={{ backgroundColor: colors.light }}
+        >
+          <div
+            className="w-full transition-all duration-300"
+            style={{
+              height: `${stemHeightPct}%`,
+              backgroundColor: colors.foliage,
+            }}
+          />
+          <div
+            className="absolute top-3 left-3 h-2.5 w-8 border border-[#26211C]/15"
+            style={{ backgroundColor: colors.dried }}
+          />
+          {!compact && (
+            <div className="absolute right-2 bottom-2 bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[9px] tabular-nums text-[#26211C] border border-[#D9D0C3]">
+              {heightCm} cm
+            </div>
+          )}
+        </div>
 
-      {/* Fine botanical plate corner registration ticks */}
-      <span className="pointer-events-none absolute top-2.5 left-2.5 h-3 w-3 border-t border-l border-[#FAF7F2]/80" />
-      <span className="pointer-events-none absolute top-2.5 right-2.5 h-3 w-3 border-t border-r border-[#FAF7F2]/80" />
-      <span className="pointer-events-none absolute bottom-10 left-2.5 h-3 w-3 border-b border-l border-[#FAF7F2]/80" />
-      <span className="pointer-events-none absolute bottom-10 right-2.5 h-3 w-3 border-b border-r border-[#FAF7F2]/80" />
+        {/* Center primary & secondary floral pigment blocks */}
+        <div className="flex w-[44%] flex-col">
+          <div
+            className="flex-[1.35] border-b border-[#D9D0C3] transition-colors duration-300"
+            style={{ backgroundColor: colors.primary }}
+          />
+          <div className="flex flex-1">
+            <div
+              className="flex-1 border-r border-[#D9D0C3] transition-colors duration-300"
+              style={{ backgroundColor: colors.secondary }}
+            />
+            <div
+              className="w-[34%] transition-colors duration-300"
+              style={{ backgroundColor: colors.accent }}
+            />
+          </div>
+        </div>
 
-      {/* Proportion density scale indicator */}
-      {!compact && (
-        <div className="pointer-events-none absolute top-3 right-3 flex items-center gap-1 border border-[#2A241E]/15 bg-[#FAF7F2]/90 px-2 py-1 backdrop-blur-[2px]">
+        {/* Right secondary foliage & accent note strips */}
+        <div className="flex w-[22%] flex-col border-l border-[#D9D0C3]">
+          <div
+            className="flex-1 border-b border-[#D9D0C3] transition-colors duration-300"
+            style={{ backgroundColor: colors.foliageSoft }}
+          />
+          <div
+            className="flex-[0.75] border-b border-[#D9D0C3] transition-colors duration-300"
+            style={{ backgroundColor: colors.dried }}
+          />
+          <div
+            className="flex-[0.55] transition-colors duration-300"
+            style={{ backgroundColor: showRibbon ? colors.ribbon : "#F6F2EA" }}
+          />
+        </div>
+      </div>
+
+      {/* Bottom density & extras strip */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex items-center gap-1.5">
           {[1, 2, 3, 4].map((dot) => (
             <span
               key={dot}
-              className="h-1.5 w-1.5 rounded-full transition-colors"
+              className="h-2 w-4 border border-[#26211C]/20 transition-colors"
               style={{
-                backgroundColor: dot <= bloomTier ? colors.accent : "rgba(42,36,30,0.18)",
+                backgroundColor: dot <= bloomTier ? "#233329" : "#FFFFFF",
               }}
             />
           ))}
-          <span className="ml-1 font-mono text-[9px] tracking-[0.12em] uppercase text-[#2A241E]/75">
-            N.{bloomTier}
+          <span className="ml-1 font-mono text-[9px] uppercase tracking-[0.12em] text-[#26211C]/70">
+            Vol. {bloomTier}/4
           </span>
         </div>
-      )}
-
-      {/* Quiet bottom plate bar: palette swatches + selected extras */}
-      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 border-t border-[#2A241E]/15 bg-[#FAF7F2]/94 px-3 py-2 backdrop-blur-[2px]">
-        <div className="flex items-center gap-1.5">
-          {swatches.map((hex, i) => (
-            <span
-              key={`${hex}-${i}`}
-              className="h-3 w-3 shrink-0 border border-[#2A241E]/20"
-              style={{ backgroundColor: hex }}
-            />
-          ))}
-          {!compact && (
-            <span className="ml-1 truncate font-mono text-[9px] tracking-[0.1em] uppercase text-[#2A241E]/70">
-              {palette.code}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5 truncate font-mono text-[9px] tracking-[0.08em] uppercase text-[#3F4E42]">
+        <span className="font-mono text-[9px] uppercase tracking-[0.09em] text-[#233329]">
           {extrasTags.length > 0 ? extrasTags.join(" · ") : "Atado en kraft"}
-        </div>
+        </span>
       </div>
-    </div>
-  );
-}
-
-function CareVignette({ tab }: { tab: CareTabId }) {
-  const meta: Record<CareTabId, { num: string; abbr: string; bg: string; fg: string }> = {
-    rosas: { num: "01", abbr: "ROS", bg: "#EFE3DE", fg: "#8C4A3F" },
-    ranunculos: { num: "02", abbr: "RAN", bg: "#ECEEE7", fg: "#3F4E42" },
-    eucalipto: { num: "03", abbr: "EUC", bg: "#E4EAE4", fg: "#2E3D32" },
-    secas: { num: "04", abbr: "SEC", bg: "#EFE8D9", fg: "#7A5D3B" },
-  };
-  const info = meta[tab];
-  return (
-    <div
-      className="flex h-16 w-16 shrink-0 flex-col items-center justify-center border border-[#2A241E]/18"
-      style={{ backgroundColor: info.bg, color: info.fg }}
-      aria-hidden="true"
-    >
-      <span className="font-mono text-[9px] tracking-[0.18em] opacity-75">{info.num}</span>
-      <span className="mt-0.5 font-fraunces text-[18px] leading-none italic">{info.abbr}</span>
     </div>
   );
 }
 
 export function AloreFloralSite() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Collection filter state
+  const [activeCategory, setActiveCategory] = useState<CollectionCategory>("Todos");
 
   // Configurator state
   const [occasion, setOccasion] = useState<OccasionId>("aniversario");
@@ -633,8 +857,31 @@ export function AloreFloralSite() {
   const [submissionCount, setSubmissionCount] = useState<number>(0);
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
 
-  // Care guide tab state
+  // Events inquiry state
+  const [selectedEventFormat, setSelectedEventFormat] =
+    useState<EventFormatId>("suscripcion");
+  const [eventName, setEventName] = useState<string>("");
+  const [eventDistrict, setEventDistrict] = useState<string>("Miraflores");
+  const [eventDate, setEventDate] = useState<string>("");
+  const [eventEmail, setEventEmail] = useState<string>("");
+  const [eventSeq, setEventSeq] = useState<number>(0);
+  const [eventConfirmation, setEventConfirmation] =
+    useState<EventConfirmation | null>(null);
+
+  // Care guide & FAQ state
   const [activeCareTab, setActiveCareTab] = useState<CareTabId>("rosas");
+  const [openFaqId, setOpenFaqId] = useState<string>("horarios");
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setDrawerOpen(false);
+        setMobileMenuOpen(false);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const activeOccasion = OCCASIONS.find((item) => item.id === occasion) ?? OCCASIONS[0];
   const activeSize = SIZES.find((item) => item.id === size) ?? SIZES[1];
@@ -643,6 +890,13 @@ export function AloreFloralSite() {
   const activeWindow =
     DELIVERY_WINDOWS.find((item) => item.id === deliveryWindow) ?? DELIVERY_WINDOWS[0];
   const activeCare = CARE_GUIDES.find((item) => item.id === activeCareTab) ?? CARE_GUIDES[0];
+  const activeEventFormat =
+    EVENT_FORMATS.find((item) => item.id === selectedEventFormat) ?? EVENT_FORMATS[0];
+
+  const filteredCollection =
+    activeCategory === "Todos"
+      ? COLLECTION
+      : COLLECTION.filter((item) => item.category === activeCategory);
 
   const extrasSubtotal = getExtrasTotal(extras);
   const bouquetSubtotal = activeSize.price + extrasSubtotal;
@@ -650,6 +904,7 @@ export function AloreFloralSite() {
 
   function scrollToSection(id: string) {
     setMobileMenuOpen(false);
+    setDrawerOpen(false);
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -674,8 +929,7 @@ export function AloreFloralSite() {
     scrollToSection("taller");
   }
 
-  function handleSubmitOrder(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function confirmOrder() {
     const nextCount = submissionCount + 1;
     setSubmissionCount(nextCount);
     const code = buildOrderCode(
@@ -708,54 +962,91 @@ export function AloreFloralSite() {
     });
   }
 
+  function handleSubmitOrder(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    confirmOrder();
+  }
+
+  function handleEventInquiry(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextSeq = eventSeq + 1;
+    setEventSeq(nextSeq);
+    const nameValue = eventName.trim() || "Consulta de estudio";
+    setEventConfirmation({
+      code: buildEventCode(selectedEventFormat, nameValue, nextSeq),
+      formatTitle: activeEventFormat.title,
+      contactName: nameValue,
+      district: eventDistrict,
+      date: eventDate || "Fecha por definir",
+      email: eventEmail.trim() || "Correo por confirmar",
+    });
+  }
+
   const navItems = [
-    { label: "Taller de Ramo", target: "taller" },
     { label: "Colección", target: "coleccion" },
+    { label: "Taller", target: "taller" },
+    { label: "Eventos", target: "eventos" },
     { label: "Cuidado", target: "cuidado" },
-    { label: "Estudio", target: "estudio" },
   ];
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#F5F0E8] text-[#2A241E] font-sans selection:bg-[#3F4E42] selection:text-[#F5F0E8]">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-[#2A241E]/15 bg-[#F5F0E8]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:px-8">
+    <div
+      className="min-h-screen w-full overflow-x-clip bg-[#F6F2EA] text-[#26211C] selection:bg-[#233329] selection:text-[#F6F2EA]"
+      style={{ fontFamily: "var(--font-jakarta), sans-serif" }}
+    >
+      {/* Crisp Flat Header */}
+      <header className="sticky top-0 z-40 border-b border-[#D9D0C3] bg-[#FFFFFF]">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 md:px-10">
           <button
             type="button"
             onClick={() => scrollToSection("inicio")}
-            className="flex items-baseline gap-2.5 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-[#3F4E42]"
+            className="flex items-baseline gap-2.5 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-[#233329] shrink-0"
             aria-label="Alore Diseño Floral — Inicio"
           >
-            <span className="font-fraunces italic text-[28px] leading-none tracking-[-0.02em] text-[#2A241E]">
+            <span
+              className="italic text-[25px] sm:text-[28px] leading-none tracking-[-0.02em] text-[#233329]"
+              style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+            >
               Alore
             </span>
-            <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.18em] text-[#2A241E]/55">
-              Diseño Floral
+            <span
+              className="hidden sm:inline text-[10px] uppercase tracking-[0.16em] text-[#26211C]/65"
+              style={{ fontFamily: "var(--font-mono), monospace" }}
+            >
+              · Diseño Floral
             </span>
           </button>
 
-          <nav className="hidden md:flex items-center gap-7" aria-label="Navegación principal">
+          <nav
+            className="hidden md:flex items-center gap-8"
+            aria-label="Navegación principal"
+          >
             {navItems.map((item) => (
               <button
                 key={item.target}
                 type="button"
                 onClick={() => scrollToSection(item.target)}
-                className="text-[12px] tracking-[0.06em] uppercase text-[#2A241E]/75 transition hover:text-[#3F4E42]"
+                className="text-[12px] font-medium uppercase tracking-[0.1em] text-[#26211C]/80 transition hover:text-[#233329] whitespace-nowrap"
               >
                 {item.label}
               </button>
             ))}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => scrollToSection("taller")}
-              className="inline-flex items-center gap-2 rounded-[2px] border border-[#3F4E42] bg-[#3F4E42] px-3.5 py-2 text-[11px] font-medium uppercase tracking-[0.1em] text-[#F5F0E8] transition hover:bg-[#313E34] whitespace-nowrap"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex items-center gap-2 border border-[#233329] bg-[#233329] px-3.5 py-2 text-[11px] font-medium uppercase tracking-[0.1em] text-[#F6F2EA] transition hover:bg-[#26211C] whitespace-nowrap"
+              aria-haspopup="dialog"
+              aria-expanded={drawerOpen}
             >
               <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
               <span>Pedido</span>
-              <span className="border-l border-[#F5F0E8]/25 pl-2 font-mono text-[10px] tabular-nums">
+              <span
+                className="border-l border-[#F6F2EA]/30 pl-2 text-[10px] tabular-nums"
+                style={{ fontFamily: "var(--font-mono), monospace" }}
+              >
                 {formatPEN(grandTotal)}
               </span>
             </button>
@@ -763,7 +1054,7 @@ export function AloreFloralSite() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-[2px] border border-[#2A241E]/20 text-[#2A241E] transition hover:bg-[#2A241E]/5"
+              className="inline-flex md:hidden h-9 w-9 items-center justify-center border border-[#D9D0C3] bg-[#FFFFFF] text-[#26211C] transition hover:border-[#233329]"
               aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
               aria-expanded={mobileMenuOpen}
             >
@@ -774,21 +1065,35 @@ export function AloreFloralSite() {
 
         {/* Mobile navigation drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#2A241E]/15 bg-[#F5F0E8] px-5 py-4">
-            <nav className="flex flex-col divide-y divide-[#2A241E]/10" aria-label="Menú móvil">
+          <div className="md:hidden border-t border-[#D9D0C3] bg-[#FFFFFF] px-5 py-4">
+            <nav
+              className="flex flex-col divide-y divide-[#D9D0C3]"
+              aria-label="Menú móvil"
+            >
               {navItems.map((item) => (
                 <button
                   key={item.target}
                   type="button"
                   onClick={() => scrollToSection(item.target)}
-                  className="flex items-center justify-between py-3 text-left text-[13px] tracking-[0.06em] uppercase text-[#2A241E]"
+                  className="flex items-center justify-between py-3.5 text-left text-[13px] font-medium uppercase tracking-[0.08em] text-[#26211C]"
                 >
                   <span>{item.label}</span>
-                  <ArrowDownRight className="h-3.5 w-3.5 text-[#3F4E42]" />
+                  <ArrowDownRight className="h-4 w-4 text-[#233329]" />
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => scrollToSection("estudio")}
+                className="flex items-center justify-between py-3.5 text-left text-[13px] font-medium uppercase tracking-[0.08em] text-[#26211C]"
+              >
+                <span>Estudio y cobertura</span>
+                <ArrowDownRight className="h-4 w-4 text-[#233329]" />
+              </button>
             </nav>
-            <p className="mt-3 pt-3 border-t border-[#2A241E]/10 font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/55">
+            <p
+              className="mt-3 pt-3 border-t border-[#D9D0C3] text-[10px] uppercase tracking-[0.14em] text-[#26211C]/60"
+              style={{ fontFamily: "var(--font-mono), monospace" }}
+            >
               Miraflores · Delivery express Lima
             </p>
           </div>
@@ -796,38 +1101,40 @@ export function AloreFloralSite() {
       </header>
 
       <main>
-        {/* 1. Asymmetric Kinfolk-inspired Hero */}
-        <section
-          id="inicio"
-          className="relative paper-texture border-b border-[#2A241E]/15"
-        >
-          <div className="mx-auto max-w-6xl px-5 pt-12 pb-16 md:px-8 md:pt-16 md:pb-24">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-              {/* Left editorial typography */}
-              <div className="lg:col-span-6 min-w-0">
-                <div className="flex items-center gap-3 mb-7">
-                  <span className="h-px w-8 bg-[#C87D6F]" />
-                  <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#3F4E42]">
-                    Estudio Botánico · Miraflores
-                  </span>
-                </div>
+        {/* 1. Full-Viewport 50/50 Vertical Book Cover Hero */}
+        <section id="inicio" className="w-full border-b border-[#D9D0C3]">
+          <div className="grid grid-cols-1 lg:grid-cols-2 min-h-[600px] lg:min-h-[700px]">
+            {/* Left 50%: Solid Deep Cypress Book Cover Canvas */}
+            <div className="flex flex-col justify-between bg-[#233329] px-6 py-14 text-[#F6F2EA] sm:px-12 lg:px-14 xl:px-20 lg:py-16 min-w-0">
+              <div className="flex items-center gap-3">
+                <span className="h-px w-8 bg-[#B36A5E]" aria-hidden="true" />
+                <span
+                  className="text-[11px] uppercase tracking-[0.18em] text-[#F6F2EA]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  Estudio botánico · Miraflores
+                </span>
+              </div>
 
-                <h1 className="font-fraunces font-normal text-[42px] sm:text-[56px] lg:text-[64px] leading-[1.03] tracking-[-0.025em] text-[#2A241E]">
+              <div className="my-12 lg:my-0">
+                <h1
+                  className="font-normal text-[40px] sm:text-[54px] xl:text-[64px] leading-[1.03] tracking-[-0.025em] text-[#F6F2EA]"
+                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                >
                   Flores de estación compuestas con{" "}
-                  <em className="italic text-[#3F4E42]">calma editorial</em>.
+                  <em className="italic text-[#F6F2EA]">calma editorial</em>.
                 </h1>
 
-                <p className="mt-6 max-w-md text-[15px] leading-[1.7] text-[#2A241E]/75">
-                  Arreglos orgánicos armados a pedido en nuestro taller de Miraflores.
-                  Trabajamos tallos de corte local, cerámica en gres y papel de algodón
-                  para regalos, bodas y talleres vivenciales con entrega express en Lima.
+                <p className="mt-6 max-w-md text-[15px] sm:text-[16px] leading-[1.68] text-[#F6F2EA]/85">
+                  Arreglos orgánicos armados a pedido en Miraflores con tallos de corte
+                  local, cerámica en gres y tarjetas de algodón de 300 g para Lima.
                 </p>
 
-                <div className="mt-9 flex flex-wrap items-center gap-4">
+                <div className="mt-9 flex flex-wrap items-center gap-5">
                   <button
                     type="button"
                     onClick={() => scrollToSection("taller")}
-                    className="inline-flex items-center gap-2.5 rounded-[2px] border border-[#3F4E42] bg-[#3F4E42] px-6 py-3.5 text-[12px] font-medium uppercase tracking-[0.1em] text-[#F5F0E8] transition hover:bg-[#313E34]"
+                    className="inline-flex items-center gap-2.5 border border-[#F6F2EA] bg-[#F6F2EA] px-6 py-3.5 text-[12px] font-medium uppercase tracking-[0.11em] text-[#233329] transition hover:bg-[#FFFFFF]"
                   >
                     <span>Armar mi ramo</span>
                     <ArrowDownRight className="h-4 w-4" />
@@ -835,104 +1142,290 @@ export function AloreFloralSite() {
                   <button
                     type="button"
                     onClick={() => scrollToSection("coleccion")}
-                    className="inline-flex items-center gap-2 border-b border-[#2A241E]/35 pb-1 text-[12px] uppercase tracking-[0.09em] text-[#2A241E] transition hover:border-[#C87D6F] hover:text-[#C87D6F]"
+                    className="inline-flex items-center border-b border-[#F6F2EA]/70 pb-1 text-[12px] font-medium uppercase tracking-[0.1em] text-[#F6F2EA] transition hover:border-[#B36A5E]"
                   >
-                    Ver colección de verano
+                    Ver colección
                   </button>
-                </div>
-
-                {/* Editorial metadata rule */}
-                <div className="mt-12 grid grid-cols-3 gap-4 border-t border-[#2A241E]/15 pt-5">
-                  <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/50">
-                      Despacho hoy
-                    </p>
-                    <p className="mt-1 font-fraunces text-[16px] text-[#2A241E]">
-                      Hasta 16:00
-                    </p>
-                  </div>
-                  <div className="border-l border-[#2A241E]/12 pl-4">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/50">
-                      Desde
-                    </p>
-                    <p className="mt-1 font-fraunces text-[16px] text-[#2A241E] tabular-nums">
-                      S/ 95
-                    </p>
-                  </div>
-                  <div className="border-l border-[#2A241E]/12 pl-4">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/50">
-                      Tarjetas
-                    </p>
-                    <p className="mt-1 font-fraunces text-[16px] text-[#2A241E]">
-                      Algodón 300 g
-                    </p>
-                  </div>
                 </div>
               </div>
 
-              {/* Right framed botanical photograph with gentle offset border */}
-              <div className="lg:col-span-6 lg:pl-8 min-w-0">
-                <figure className="mx-auto max-w-[460px]">
-                  <div className="relative pr-3 pb-3">
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-3 right-0 bottom-0 left-3 border border-[#3F4E42]/35 rounded-none"
-                    />
-                    <div className="relative border border-[#2A241E]/15 bg-[#EAE3D7] p-2.5">
-                      <div className="aspect-[4/5] w-full overflow-hidden bg-[#E5DDD0]">
-                        <img
-                          src="/images/projects/alore-diseno-floral.webp"
-                          alt="Arreglo botánico de temporada compuesto por Alore Diseño Floral en Miraflores"
-                          className="h-full w-full object-cover object-center"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <figcaption className="mt-3 flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.16em] text-[#2A241E]/60">
-                    <span>TEMPORADA DE VERANO · LIMA</span>
-                    <span>LÁM. 02</span>
-                  </figcaption>
-                </figure>
+              <div
+                className="flex items-center justify-between gap-4 border-t border-[#F6F2EA]/20 pt-5 text-[10px] uppercase tracking-[0.16em] text-[#F6F2EA]/70"
+                style={{ fontFamily: "var(--font-mono), monospace" }}
+              >
+                <span>Edición de temporada · Lima, Perú</span>
+                <span>Lám. 00</span>
+              </div>
+            </div>
+
+            {/* Right 50%: Edge-to-edge full-height unobstructed studio photo (zero overlays!) */}
+            <div className="relative h-[380px] sm:h-[460px] lg:h-auto lg:min-h-[700px] w-full bg-[#F6F2EA] overflow-hidden min-w-0">
+              <img
+                src="/images/projects/alore-diseno-floral.webp"
+                alt="Arreglo floral de temporada compuesto en el taller de Alore Diseño Floral en Miraflores"
+                className="absolute inset-0 h-full w-full object-cover object-center"
+              />
+            </div>
+          </div>
+
+          {/* 3-column Hairline Dispatch Strip directly underneath hero */}
+          <div className="border-t border-[#D9D0C3] bg-[#FFFFFF]">
+            <div className="mx-auto grid max-w-7xl grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#D9D0C3]">
+              <div className="px-5 py-5 md:px-10">
+                <p
+                  className="text-[10px] uppercase tracking-[0.16em] text-[#B36A5E]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  Despacho hoy
+                </p>
+                <p
+                  className="mt-1 text-[19px] text-[#26211C]"
+                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                >
+                  Hasta 16:00
+                </p>
+              </div>
+              <div className="px-5 py-5 md:px-10">
+                <p
+                  className="text-[10px] uppercase tracking-[0.16em] text-[#B36A5E]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  Desde
+                </p>
+                <p
+                  className="mt-1 text-[19px] text-[#26211C] tabular-nums"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  S/ 95
+                </p>
+              </div>
+              <div className="px-5 py-5 md:px-10">
+                <p
+                  className="text-[10px] uppercase tracking-[0.16em] text-[#B36A5E]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  Tarjetas
+                </p>
+                <p
+                  className="mt-1 text-[19px] text-[#26211C]"
+                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                >
+                  Algodón 300 g
+                </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 2. Interactive Custom Bouquet Configurator (Taller de Ramo) */}
+        {/* 2. Colección de Estación */}
         <section
-          id="taller"
-          className="scroll-mt-16 border-b border-[#2A241E]/15 bg-[#F5F0E8]"
+          id="coleccion"
+          className="scroll-mt-16 border-b border-[#D9D0C3] bg-[#F6F2EA]"
         >
-          <div className="mx-auto max-w-6xl px-5 py-16 md:px-8 md:py-24">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#2A241E]/15 pb-8">
+          <div className="mx-auto max-w-7xl px-5 py-20 md:px-10 md:py-24">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#C87D6F]">
-                  01 · Configurador en vivo
+                <p
+                  className="text-[11px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  01 · Edición de estación
                 </p>
-                <h2 className="mt-2 font-fraunces font-normal text-[36px] sm:text-[44px] leading-[1.08] tracking-[-0.02em]">
-                  Taller de <em className="italic text-[#3F4E42]">Ramo</em>
+                <h2
+                  className="mt-2 font-normal text-[36px] sm:text-[46px] leading-[1.06] tracking-[-0.02em] text-[#26211C]"
+                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                >
+                  Colección de <em className="italic text-[#233329]">temporada</em>
                 </h2>
               </div>
-              <p className="max-w-sm text-[14px] leading-[1.65] text-[#2A241E]/70">
-                Elige ocasión, volumen, paleta de temporada y dedicatoria impresa en
-                papel de algodón. El despacho express se calcula al instante por distrito.
+              <p className="max-w-md text-[14px] leading-[1.7] text-[#26211C]/75">
+                Arreglos catalogados como láminas botánicas de archivo. Filtra por estilo
+                y carga cualquier composición directamente en el taller para ajustar
+                tamaño, dedicatoria o distrito de entrega.
+              </p>
+            </div>
+
+            {/* Filter controls */}
+            <div
+              className="mt-8 flex flex-wrap gap-2"
+              role="tablist"
+              aria-label="Filtrar colección por categoría"
+            >
+              {COLLECTION_CATEGORIES.map((category) => {
+                const active = category === activeCategory;
+                const count =
+                  category === "Todos"
+                    ? COLLECTION.length
+                    : COLLECTION.filter((item) => item.category === category).length;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveCategory(category)}
+                    className={`inline-flex items-center gap-2 border px-4 py-2 text-[11px] font-medium uppercase tracking-[0.1em] transition whitespace-nowrap ${
+                      active
+                        ? "border-[#233329] bg-[#233329] text-[#F6F2EA]"
+                        : "border-[#D9D0C3] bg-[#FFFFFF] text-[#26211C] hover:border-[#233329]"
+                    }`}
+                  >
+                    <span>{category}</span>
+                    <span
+                      className={`text-[10px] tabular-nums ${
+                        active ? "text-[#F6F2EA]/75" : "text-[#26211C]/50"
+                      }`}
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Botanical print plate cards */}
+            <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-l border-t border-[#D9D0C3]">
+              {filteredCollection.map((preset) => {
+                const pal =
+                  PALETTES.find((p) => p.id === preset.palette) ?? PALETTES[0];
+                const sz = SIZES.find((s) => s.id === preset.size) ?? SIZES[1];
+                const price = sz.price + getExtrasTotal(preset.extras);
+                return (
+                  <article
+                    key={preset.id}
+                    className="flex flex-col justify-between border-r border-b border-[#D9D0C3] bg-[#FFFFFF] p-6 transition hover:bg-[#F6F2EA]/50 min-w-0"
+                  >
+                    <div>
+                      <div
+                        className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.14em] text-[#26211C]/65"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        <span>
+                          {preset.edition} · {preset.category}
+                        </span>
+                        <span className="font-medium text-[#233329] tabular-nums">
+                          {formatPEN(price)}
+                        </span>
+                      </div>
+
+                      <div className="mt-4">
+                        <BotanicalSwatchPlate
+                          palette={pal}
+                          bloomTier={sz.bloomTier}
+                          heightLabel={sz.height}
+                          heightCm={sz.heightCm}
+                          showVase={preset.extras.includes("florero-gres")}
+                          showCandle={preset.extras.includes("vela-soya")}
+                          showRibbon={preset.extras.includes("lazo-seda")}
+                          compact
+                        />
+                      </div>
+
+                      <h3
+                        className="mt-5 text-[24px] leading-[1.18] text-[#26211C]"
+                        style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                      >
+                        {preset.name}
+                      </h3>
+                      <p
+                        className="mt-1 text-[10px] uppercase tracking-[0.13em] text-[#B36A5E]"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        {preset.subtitle} · {sz.stems}
+                      </p>
+                      <p className="mt-3 text-[13px] leading-[1.65] text-[#26211C]/80">
+                        {preset.notes}
+                      </p>
+
+                      {/* Stem composition list */}
+                      <div className="mt-4 border-t border-[#D9D0C3] pt-3">
+                        <p
+                          className="mb-2 text-[9px] uppercase tracking-[0.16em] text-[#26211C]/55"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
+                          Composición de tallos
+                        </p>
+                        <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px] text-[#26211C]/80">
+                          {pal.species.map((sp, idx) => {
+                            const swatchColor = [
+                              pal.colors.primary,
+                              pal.colors.secondary,
+                              pal.colors.light,
+                              pal.colors.foliage,
+                            ][idx];
+                            return (
+                              <li key={sp} className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className="h-2 w-2 shrink-0 border border-[#26211C]/25"
+                                  style={{ backgroundColor: swatchColor }}
+                                />
+                                <span className="truncate">{sp}</span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => loadPreset(preset)}
+                      className="mt-6 flex w-full items-center justify-between border border-[#233329] bg-[#FFFFFF] px-4 py-3 text-[11px] font-medium uppercase tracking-[0.11em] text-[#233329] transition hover:bg-[#233329] hover:text-[#F6F2EA]"
+                    >
+                      <span>Cargar en taller</span>
+                      <ArrowDownRight className="h-3.5 w-3.5 shrink-0" />
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Taller Interactivo de Armado de Ramo */}
+        <section
+          id="taller"
+          className="scroll-mt-16 border-b border-[#D9D0C3] bg-[#FFFFFF]"
+        >
+          <div className="mx-auto max-w-7xl px-5 py-20 md:px-10 md:py-24">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8">
+              <div>
+                <p
+                  className="text-[11px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  02 · Configurador en vivo
+                </p>
+                <h2
+                  className="mt-2 font-normal text-[36px] sm:text-[46px] leading-[1.06] tracking-[-0.02em] text-[#26211C]"
+                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                >
+                  Taller de <em className="italic text-[#233329]">Ramo</em>
+                </h2>
+              </div>
+              <p className="max-w-md text-[14px] leading-[1.7] text-[#26211C]/75">
+                Define ocasión, volumen, paleta botánica y dedicatoria impresa en algodón
+                de 300 g. El costo total y la tarifa por distrito en Lima se actualizan al
+                instante.
               </p>
             </div>
 
             {loadedPresetLabel && !confirmation && (
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#3F4E42]/30 bg-[#3F4E42]/[0.06] px-4 py-2.5 text-[13px] text-[#3F4E42]">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-[#233329] bg-[#F6F2EA] px-4 py-3 text-[13px] text-[#233329]">
                 <span className="inline-flex items-center gap-2">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <Leaf className="h-3.5 w-3.5 shrink-0 text-[#B36A5E]" />
                   <span>
-                    Preajuste cargado en taller: <strong>{loadedPresetLabel}</strong>
+                    Lámina cargada en el taller: <strong>{loadedPresetLabel}</strong>
                   </span>
                 </span>
                 <button
                   type="button"
                   onClick={() => setLoadedPresetLabel(null)}
-                  className="font-mono text-[10px] uppercase tracking-[0.14em] underline underline-offset-4 hover:text-[#2A241E]"
+                  className="text-[10px] uppercase tracking-[0.14em] underline underline-offset-4 hover:text-[#B36A5E]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
                 >
-                  Ocultar
+                  Ocultar aviso
                 </button>
               </div>
             )}
@@ -941,15 +1434,21 @@ export function AloreFloralSite() {
               onSubmit={handleSubmitOrder}
               className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
             >
-              {/* Left column: Builder steps */}
+              {/* Left Builder Steps */}
               <div className="lg:col-span-7 min-w-0 space-y-10">
-                {/* Step 1: Occasion */}
+                {/* I. Occasion */}
                 <fieldset>
-                  <legend className="mb-4 flex w-full items-baseline justify-between border-b border-[#2A241E]/12 pb-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#2A241E]/65">
+                  <legend className="mb-4 flex w-full flex-wrap items-baseline justify-between gap-2 border-b border-[#D9D0C3] pb-2">
+                    <span
+                      className="text-[11px] uppercase tracking-[0.16em] text-[#26211C]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
                       I. Ocasión
                     </span>
-                    <span className="text-[12px] italic font-fraunces text-[#3F4E42]">
+                    <span
+                      className="text-[13px] italic text-[#233329]"
+                      style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                    >
                       {activeOccasion.note}
                     </span>
                   </legend>
@@ -965,10 +1464,10 @@ export function AloreFloralSite() {
                             setConfirmation(null);
                             setLoadedPresetLabel(null);
                           }}
-                          className={`rounded-[2px] border px-3 py-3 text-left text-[13px] transition ${
+                          className={`border px-3 py-3.5 text-left text-[13px] transition ${
                             active
-                              ? "border-[#3F4E42] bg-[#3F4E42] text-[#F5F0E8]"
-                              : "border-[#2A241E]/15 bg-transparent text-[#2A241E] hover:border-[#3F4E42]/50"
+                              ? "border-[#233329] bg-[#233329] text-[#F6F2EA]"
+                              : "border-[#D9D0C3] bg-[#F6F2EA] text-[#26211C] hover:border-[#233329]"
                           }`}
                         >
                           <span className="block font-medium">{item.label}</span>
@@ -978,13 +1477,19 @@ export function AloreFloralSite() {
                   </div>
                 </fieldset>
 
-                {/* Step 2: Size */}
+                {/* II. Size */}
                 <fieldset>
-                  <legend className="mb-4 flex w-full items-baseline justify-between border-b border-[#2A241E]/12 pb-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#2A241E]/65">
+                  <legend className="mb-4 flex w-full flex-wrap items-baseline justify-between gap-2 border-b border-[#D9D0C3] pb-2">
+                    <span
+                      className="text-[11px] uppercase tracking-[0.16em] text-[#26211C]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
                       II. Tamaño y volumen
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/55 tabular-nums">
+                    <span
+                      className="text-[10px] uppercase tracking-[0.14em] text-[#26211C]/65 tabular-nums"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
                       Altura aprox. {activeSize.height}
                     </span>
                   </legend>
@@ -1000,23 +1505,32 @@ export function AloreFloralSite() {
                             setConfirmation(null);
                             setLoadedPresetLabel(null);
                           }}
-                          className={`rounded-[2px] border p-4 text-left transition ${
+                          className={`border p-4 text-left transition ${
                             active
-                              ? "border-[#3F4E42] bg-[#3F4E42]/[0.07]"
-                              : "border-[#2A241E]/15 bg-[#FAF7F2]/60 hover:border-[#3F4E42]/45"
+                              ? "border-[#233329] bg-[#F6F2EA]"
+                              : "border-[#D9D0C3] bg-[#FFFFFF] hover:border-[#233329]"
                           }`}
                         >
                           <div className="flex items-baseline justify-between gap-3">
-                            <span className="font-fraunces text-[20px] text-[#2A241E]">
+                            <span
+                              className="text-[22px] text-[#26211C]"
+                              style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                            >
                               {item.label}
                             </span>
-                            <span className="font-mono text-[12px] text-[#3F4E42] tabular-nums">
+                            <span
+                              className="text-[12px] font-medium text-[#233329] tabular-nums"
+                              style={{ fontFamily: "var(--font-mono), monospace" }}
+                            >
                               {formatPEN(item.price)}
                             </span>
                           </div>
-                          <div className="mt-1.5 flex items-center justify-between text-[12px] text-[#2A241E]/60">
+                          <div className="mt-1.5 flex items-center justify-between text-[12px] text-[#26211C]/70">
                             <span>{item.stems}</span>
-                            <span className="font-mono text-[10px] tabular-nums">
+                            <span
+                              className="text-[10px] tabular-nums"
+                              style={{ fontFamily: "var(--font-mono), monospace" }}
+                            >
                               {item.height}
                             </span>
                           </div>
@@ -1026,13 +1540,19 @@ export function AloreFloralSite() {
                   </div>
                 </fieldset>
 
-                {/* Step 3: Botanical Palette */}
+                {/* III. Botanical Palette */}
                 <fieldset>
-                  <legend className="mb-4 flex w-full items-baseline justify-between border-b border-[#2A241E]/12 pb-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#2A241E]/65">
+                  <legend className="mb-4 flex w-full flex-wrap items-baseline justify-between gap-2 border-b border-[#D9D0C3] pb-2">
+                    <span
+                      className="text-[11px] uppercase tracking-[0.16em] text-[#26211C]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
                       III. Paleta botánica
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#3F4E42]">
+                    <span
+                      className="text-[10px] uppercase tracking-[0.14em] text-[#233329]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
                       {activePalette.code}
                     </span>
                   </legend>
@@ -1048,22 +1568,28 @@ export function AloreFloralSite() {
                             setConfirmation(null);
                             setLoadedPresetLabel(null);
                           }}
-                          className={`rounded-[2px] border p-4 text-left transition ${
+                          className={`border p-4 text-left transition ${
                             active
-                              ? "border-[#3F4E42] bg-[#FAF7F2]"
-                              : "border-[#2A241E]/15 bg-transparent hover:border-[#3F4E42]/45"
+                              ? "border-[#233329] bg-[#F6F2EA]"
+                              : "border-[#D9D0C3] bg-[#FFFFFF] hover:border-[#233329]"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-fraunces text-[18px] text-[#2A241E]">
+                            <span
+                              className="text-[19px] text-[#26211C]"
+                              style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                            >
                               {pal.label}
                             </span>
-                            <span className="font-mono text-[10px] tracking-[0.12em] text-[#2A241E]/50">
+                            <span
+                              className="text-[10px] tracking-[0.12em] text-[#26211C]/60"
+                              style={{ fontFamily: "var(--font-mono), monospace" }}
+                            >
                               {pal.code}
                             </span>
                           </div>
-                          {/* Color swatch bar */}
-                          <div className="mt-3 flex h-3 w-full overflow-hidden border border-[#2A241E]/15">
+                          {/* Solid flat swatch strip */}
+                          <div className="mt-3 flex h-4 w-full border border-[#D9D0C3]">
                             <span
                               className="flex-1"
                               style={{ backgroundColor: pal.colors.primary }}
@@ -1081,7 +1607,7 @@ export function AloreFloralSite() {
                               style={{ backgroundColor: pal.colors.foliage }}
                             />
                           </div>
-                          <p className="mt-2.5 text-[12px] leading-[1.5] text-[#2A241E]/65">
+                          <p className="mt-2.5 text-[12px] leading-[1.55] text-[#26211C]/75">
                             {pal.description}
                           </p>
                         </button>
@@ -1090,24 +1616,31 @@ export function AloreFloralSite() {
                   </div>
                 </fieldset>
 
-                {/* Step 4: Extras */}
+                {/* IV. Extras */}
                 <fieldset>
-                  <legend className="mb-4 flex w-full items-baseline justify-between border-b border-[#2A241E]/12 pb-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#2A241E]/65">
+                  <legend className="mb-4 flex w-full flex-wrap items-baseline justify-between gap-2 border-b border-[#D9D0C3] pb-2">
+                    <span
+                      className="text-[11px] uppercase tracking-[0.16em] text-[#26211C]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
                       IV. Detalles opcionales
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/50">
-                      {extras.length} {extras.length === 1 ? "seleccionado" : "seleccionados"}
+                    <span
+                      className="text-[10px] uppercase tracking-[0.14em] text-[#26211C]/65"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
+                      {extras.length}{" "}
+                      {extras.length === 1 ? "seleccionado" : "seleccionados"}
                     </span>
                   </legend>
-                  <div className="divide-y divide-[#2A241E]/12 border border-[#2A241E]/15 bg-[#FAF7F2]/50">
+                  <div className="divide-y divide-[#D9D0C3] border border-[#D9D0C3] bg-[#FFFFFF]">
                     {EXTRAS.map((item) => {
                       const checked = extras.includes(item.id);
                       return (
                         <label
                           key={item.id}
-                          className={`flex cursor-pointer items-center justify-between gap-4 px-4 py-3.5 transition ${
-                            checked ? "bg-[#3F4E42]/[0.06]" : "hover:bg-[#2A241E]/[0.02]"
+                          className={`flex cursor-pointer items-center justify-between gap-4 px-4 py-4 transition ${
+                            checked ? "bg-[#F6F2EA]" : "hover:bg-[#F6F2EA]/50"
                           }`}
                         >
                           <span className="flex items-start gap-3 min-w-0">
@@ -1119,24 +1652,27 @@ export function AloreFloralSite() {
                             />
                             <span
                               aria-hidden="true"
-                              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border transition ${
+                              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center border transition ${
                                 checked
-                                  ? "border-[#3F4E42] bg-[#3F4E42] text-[#F5F0E8]"
-                                  : "border-[#2A241E]/35 bg-[#F5F0E8]"
+                                  ? "border-[#233329] bg-[#233329] text-[#F6F2EA]"
+                                  : "border-[#26211C]/40 bg-[#FFFFFF]"
                               }`}
                             >
                               {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
                             </span>
                             <span className="min-w-0">
-                              <span className="block text-[14px] font-medium text-[#2A241E]">
+                              <span className="block text-[14px] font-medium text-[#26211C]">
                                 {item.label}
                               </span>
-                              <span className="block text-[12px] text-[#2A241E]/60">
+                              <span className="block text-[12px] text-[#26211C]/65">
                                 {item.detail}
                               </span>
                             </span>
                           </span>
-                          <span className="font-mono text-[12px] text-[#3F4E42] whitespace-nowrap tabular-nums">
+                          <span
+                            className="text-[12px] font-medium text-[#233329] whitespace-nowrap tabular-nums"
+                            style={{ fontFamily: "var(--font-mono), monospace" }}
+                          >
                             +{formatPEN(item.price)}
                           </span>
                         </label>
@@ -1145,13 +1681,19 @@ export function AloreFloralSite() {
                   </div>
                 </fieldset>
 
-                {/* Step 5: Delivery district, window & letterpress card */}
+                {/* V. Delivery District & Cotton Card Note */}
                 <div className="space-y-6">
-                  <div className="flex items-baseline justify-between border-b border-[#2A241E]/12 pb-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#2A241E]/65">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#D9D0C3] pb-2">
+                    <span
+                      className="text-[11px] uppercase tracking-[0.16em] text-[#26211C]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
                       V. Despacho y dedicatoria
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/55">
+                    <span
+                      className="text-[10px] uppercase tracking-[0.14em] text-[#26211C]/60"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
                       Lima Metropolitana
                     </span>
                   </div>
@@ -1160,7 +1702,8 @@ export function AloreFloralSite() {
                     <div>
                       <label
                         htmlFor="alore-district"
-                        className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/65"
+                        className="mb-1.5 block text-[10px] uppercase tracking-[0.14em] text-[#26211C]/75"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
                       >
                         Distrito de entrega
                       </label>
@@ -1171,7 +1714,7 @@ export function AloreFloralSite() {
                           setDistrictName(event.target.value);
                           setConfirmation(null);
                         }}
-                        className="w-full rounded-[2px] border border-[#2A241E]/25 bg-[#FAF7F2] px-3.5 py-2.5 text-[14px] text-[#2A241E] focus:border-[#3F4E42] focus:outline-none"
+                        className="w-full border border-[#D9D0C3] bg-[#F6F2EA] px-3.5 py-3 text-[14px] text-[#26211C] focus:border-[#233329] focus:outline-none"
                       >
                         {DISTRICTS.map((dist) => (
                           <option key={dist.name} value={dist.name}>
@@ -1184,7 +1727,8 @@ export function AloreFloralSite() {
                     <div>
                       <label
                         htmlFor="alore-recipient"
-                        className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/65"
+                        className="mb-1.5 block text-[10px] uppercase tracking-[0.14em] text-[#26211C]/75"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
                       >
                         Para (opcional)
                       </label>
@@ -1198,14 +1742,16 @@ export function AloreFloralSite() {
                           setConfirmation(null);
                         }}
                         placeholder="Ej. Valeria"
-                        className="w-full rounded-[2px] border border-[#2A241E]/25 bg-[#FAF7F2] px-3.5 py-2.5 text-[14px] text-[#2A241E] placeholder:text-[#2A241E]/35 focus:border-[#3F4E42] focus:outline-none"
+                        className="w-full border border-[#D9D0C3] bg-[#F6F2EA] px-3.5 py-3 text-[14px] text-[#26211C] placeholder:text-[#26211C]/40 focus:border-[#233329] focus:outline-none"
                       />
                     </div>
                   </div>
 
-                  {/* Delivery window */}
                   <div>
-                    <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/65">
+                    <p
+                      className="mb-2 text-[10px] uppercase tracking-[0.14em] text-[#26211C]/75"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
                       Franja horaria
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1219,17 +1765,20 @@ export function AloreFloralSite() {
                               setDeliveryWindow(win.id);
                               setConfirmation(null);
                             }}
-                            className={`rounded-[2px] border px-3 py-2.5 text-left transition ${
+                            className={`border px-3.5 py-3 text-left transition ${
                               active
-                                ? "border-[#3F4E42] bg-[#3F4E42] text-[#F5F0E8]"
-                                : "border-[#2A241E]/15 bg-transparent text-[#2A241E] hover:border-[#3F4E42]/45"
+                                ? "border-[#233329] bg-[#233329] text-[#F6F2EA]"
+                                : "border-[#D9D0C3] bg-[#F6F2EA] text-[#26211C] hover:border-[#233329]"
                             }`}
                           >
-                            <span className="block text-[12px] font-medium">{win.label}</span>
+                            <span className="block text-[12px] font-medium">
+                              {win.label}
+                            </span>
                             <span
-                              className={`mt-0.5 block font-mono text-[10px] ${
-                                active ? "text-[#F5F0E8]/75" : "text-[#2A241E]/55"
+                              className={`mt-0.5 block text-[10px] ${
+                                active ? "text-[#F6F2EA]/80" : "text-[#26211C]/65"
                               }`}
+                              style={{ fontFamily: "var(--font-mono), monospace" }}
                             >
                               {win.id === "express" ? activeDistrict.eta : win.range}
                             </span>
@@ -1239,16 +1788,19 @@ export function AloreFloralSite() {
                     </div>
                   </div>
 
-                  {/* Card message */}
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between">
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
                       <label
                         htmlFor="alore-message"
-                        className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/65"
+                        className="text-[10px] uppercase tracking-[0.14em] text-[#26211C]/75"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
                       >
                         Mensaje para la tarjeta de algodón
                       </label>
-                      <span className="font-mono text-[10px] text-[#2A241E]/50 tabular-nums">
+                      <span
+                        className="text-[10px] text-[#26211C]/55 tabular-nums"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
                         {cardMessage.length}/140
                       </span>
                     </div>
@@ -1262,36 +1814,36 @@ export function AloreFloralSite() {
                         setConfirmation(null);
                       }}
                       placeholder="Escribe una dedicatoria breve..."
-                      className="w-full resize-none rounded-[2px] border border-[#2A241E]/25 bg-[#FAF7F2] px-3.5 py-2.5 text-[14px] leading-[1.6] text-[#2A241E] placeholder:text-[#2A241E]/35 focus:border-[#3F4E42] focus:outline-none"
+                      className="w-full resize-none border border-[#D9D0C3] bg-[#F6F2EA] px-3.5 py-3 text-[14px] leading-[1.6] text-[#26211C] placeholder:text-[#26211C]/40 focus:border-[#233329] focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Right column: Live SVG bouquet composition + cotton letterpress card + summary */}
+              {/* Right Preview Column */}
               <div className="lg:col-span-5 min-w-0 lg:sticky lg:top-24 space-y-6">
-                {/* Botanical plate preview */}
-                <div className="border border-[#2A241E]/15 bg-[#EFE9DD] paper-texture p-5">
-                  <div className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.15em] text-[#2A241E]/60">
-                    <span>
-                      {activePalette.code} · {activePalette.label}
-                    </span>
+                {/* Flat pigment composition plate preview */}
+                <div className="border border-[#D9D0C3] bg-[#FFFFFF] p-4 sm:p-5">
+                  <div
+                    className="mb-3 flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-[#26211C]/65"
+                    style={{ fontFamily: "var(--font-mono), monospace" }}
+                  >
+                    <span>Vista de paleta activa</span>
                     <span className="tabular-nums">{activeSize.stems}</span>
                   </div>
 
-                  <div className="flex items-center justify-center bg-[#FAF7F1]/75 border border-[#2A241E]/10 px-2 py-3">
-                    <BotanicalIllustration
-                      palette={activePalette}
-                      bloomTier={activeSize.bloomTier}
-                      scale={activeSize.scale}
-                      showVase={extras.includes("florero-gres")}
-                      showCandle={extras.includes("vela-soya")}
-                      showRibbon={extras.includes("lazo-seda")}
-                    />
-                  </div>
+                  <BotanicalSwatchPlate
+                    palette={activePalette}
+                    bloomTier={activeSize.bloomTier}
+                    heightLabel={activeSize.height}
+                    heightCm={activeSize.heightCm}
+                    showVase={extras.includes("florero-gres")}
+                    showCandle={extras.includes("vela-soya")}
+                    showRibbon={extras.includes("lazo-seda")}
+                  />
 
                   {/* Species legend */}
-                  <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-[#2A241E]/12 pt-3">
+                  <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[#D9D0C3] pt-3">
                     {activePalette.species.map((sp, idx) => {
                       const dotColor = [
                         activePalette.colors.primary,
@@ -1302,10 +1854,10 @@ export function AloreFloralSite() {
                       return (
                         <div
                           key={sp}
-                          className="flex items-center gap-2 text-[11px] text-[#2A241E]/75"
+                          className="flex items-center gap-2 text-[12px] text-[#26211C]/80"
                         >
                           <span
-                            className="h-2.5 w-2.5 shrink-0 border border-[#2A241E]/25"
+                            className="h-2.5 w-2.5 shrink-0 border border-[#26211C]/25"
                             style={{ backgroundColor: dotColor }}
                           />
                           <span className="truncate">{sp}</span>
@@ -1316,84 +1868,109 @@ export function AloreFloralSite() {
                 </div>
 
                 {/* Live cotton letterpress card preview */}
-                <div className="border border-[#2A241E]/15 bg-[#FAF7F1] p-4 shadow-[0_1px_0_rgba(42,36,30,0.06)]">
-                  <div className="border border-[#2A241E]/12 px-5 py-6 text-center">
-                    <div className="flex items-center justify-center gap-2 text-[#3F4E42]/70">
-                      <span className="h-px w-5 bg-[#3F4E42]/30" />
-                      <Leaf className="h-3 w-3" />
-                      <span className="h-px w-5 bg-[#3F4E42]/30" />
+                <div className="border border-[#D9D0C3] bg-[#F6F2EA] p-4">
+                  <div className="border border-[#D9D0C3] bg-[#FFFFFF] px-5 py-7 text-center">
+                    <div className="flex items-center justify-center gap-2 text-[#233329]">
+                      <span className="h-px w-6 bg-[#D9D0C3]" aria-hidden="true" />
+                      <Leaf className="h-3.5 w-3.5" />
+                      <span className="h-px w-6 bg-[#D9D0C3]" aria-hidden="true" />
                     </div>
-                    <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.2em] text-[#2A241E]/50">
-                      {recipient.trim() ? `Para ${recipient.trim()}` : "Tarjeta en algodón 300 g"}
+                    <p
+                      className="mt-3 text-[9px] uppercase tracking-[0.2em] text-[#B36A5E]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
+                      {recipient.trim()
+                        ? `Para ${recipient.trim()}`
+                        : "Tarjeta en algodón 300 g"}
                     </p>
-                    <p className="mt-3 min-h-[48px] font-fraunces italic text-[17px] leading-[1.45] text-[#2A241E] break-words">
+                    <p
+                      className="mt-3 min-h-[52px] italic text-[18px] leading-[1.45] text-[#26211C] break-words"
+                      style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                    >
                       “{cardMessage.trim() || "Tu dedicatoria impresa aparecerá aquí."}”
                     </p>
-                    <p className="mt-4 font-fraunces italic text-[13px] tracking-[0.04em] text-[#2A241E]/45">
+                    <p
+                      className="mt-4 italic text-[13px] text-[#26211C]/55"
+                      style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                    >
                       — Alore, Miraflores
                     </p>
                   </div>
                 </div>
 
-                {/* Live total & Submit OR Dispatch confirmation */}
+                {/* Order total / confirmation */}
                 {confirmation ? (
                   <div
                     role="status"
                     aria-live="polite"
-                    className="border border-[#3F4E42] bg-[#FAF7F1] p-5 space-y-4"
+                    className="border border-[#233329] bg-[#F6F2EA] p-5 space-y-4"
                   >
-                    <div className="flex items-start justify-between gap-3 border-b border-[#2A241E]/12 pb-3">
+                    <div className="flex items-start justify-between gap-3 border-b border-[#D9D0C3] pb-3">
                       <div>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#3F4E42]">
+                        <p
+                          className="text-[10px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
                           Despacho registrado
                         </p>
-                        <p className="mt-1 font-fraunces text-[22px] text-[#2A241E]">
+                        <p
+                          className="mt-1 text-[23px] text-[#26211C]"
+                          style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                        >
                           Pedido {confirmation.code}
                         </p>
                       </div>
-                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#3F4E42] text-[#F5F0E8]">
+                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center bg-[#233329] text-[#F6F2EA]">
                         <Check className="h-4 w-4" />
                       </span>
                     </div>
 
                     <dl className="space-y-2 text-[13px]">
                       <div className="flex justify-between gap-3">
-                        <dt className="text-[#2A241E]/60">Composición</dt>
-                        <dd className="text-right font-medium text-[#2A241E]">
+                        <dt className="text-[#26211C]/65">Composición</dt>
+                        <dd className="text-right font-medium text-[#26211C]">
                           {confirmation.size} · {confirmation.palette}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-3">
-                        <dt className="text-[#2A241E]/60">Ocasión</dt>
-                        <dd className="text-right text-[#2A241E]">{confirmation.occasion}</dd>
+                        <dt className="text-[#26211C]/65">Ocasión</dt>
+                        <dd className="text-right text-[#26211C]">
+                          {confirmation.occasion}
+                        </dd>
                       </div>
                       {confirmation.extras.length > 0 && (
                         <div className="flex justify-between gap-3">
-                          <dt className="text-[#2A241E]/60">Extras</dt>
-                          <dd className="text-right text-[#2A241E]">
+                          <dt className="text-[#26211C]/65">Extras</dt>
+                          <dd className="text-right text-[#26211C]">
                             {confirmation.extras.join(", ")}
                           </dd>
                         </div>
                       )}
                       <div className="flex justify-between gap-3">
-                        <dt className="text-[#2A241E]/60">Destino</dt>
-                        <dd className="text-right text-[#2A241E]">
-                          {confirmation.district} · {confirmation.windowLabel} ({confirmation.windowRange})
+                        <dt className="text-[#26211C]/65">Destino</dt>
+                        <dd className="text-right text-[#26211C]">
+                          {confirmation.district} · {confirmation.windowLabel} (
+                          {confirmation.windowRange})
                         </dd>
                       </div>
                       <div className="flex justify-between gap-3">
-                        <dt className="text-[#2A241E]/60">Destinatario</dt>
-                        <dd className="text-right text-[#2A241E]">{confirmation.recipient}</dd>
+                        <dt className="text-[#26211C]/65">Destinatario</dt>
+                        <dd className="text-right text-[#26211C]">
+                          {confirmation.recipient}
+                        </dd>
                       </div>
-                      <div className="flex justify-between gap-3 border-t border-[#2A241E]/12 pt-2.5 font-medium">
-                        <dt className="text-[#2A241E]">Total estimado</dt>
-                        <dd className="font-fraunces text-[20px] text-[#3F4E42] tabular-nums">
+                      <div className="flex justify-between gap-3 border-t border-[#D9D0C3] pt-2.5 font-medium">
+                        <dt className="text-[#26211C]">Total estimado</dt>
+                        <dd
+                          className="text-[20px] text-[#233329] tabular-nums"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
                           {formatPEN(confirmation.total)}
                         </dd>
                       </div>
                     </dl>
 
-                    <p className="text-[11px] leading-[1.5] text-[#2A241E]/55">
+                    <p className="text-[11px] leading-[1.55] text-[#26211C]/65">
                       Simulación de despacho express para este caso de estudio. No se ha
                       realizado ningún cobro real.
                     </p>
@@ -1401,45 +1978,60 @@ export function AloreFloralSite() {
                     <button
                       type="button"
                       onClick={() => setConfirmation(null)}
-                      className="w-full rounded-[2px] border border-[#2A241E]/25 px-4 py-2.5 text-[11px] uppercase tracking-[0.12em] text-[#2A241E] transition hover:border-[#3F4E42] hover:bg-[#3F4E42]/5"
+                      className="w-full border border-[#233329] bg-[#FFFFFF] px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.12em] text-[#233329] transition hover:bg-[#233329] hover:text-[#F6F2EA]"
                     >
                       Editar composición
                     </button>
                   </div>
                 ) : (
-                  <div className="border border-[#2A241E]/15 bg-[#FAF7F1] p-5 space-y-4">
-                    <dl className="space-y-2 text-[13px]">
-                      <div className="flex justify-between">
-                        <dt className="text-[#2A241E]/65">
+                  <div className="border border-[#D9D0C3] bg-[#F6F2EA] p-5 space-y-4">
+                    <dl className="space-y-2.5 text-[13px]">
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-[#26211C]/70">
                           Ramo {activeSize.label} ({activeOccasion.label})
                         </dt>
-                        <dd className="font-mono text-[#2A241E] tabular-nums">
+                        <dd
+                          className="text-[#26211C] tabular-nums"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
                           {formatPEN(activeSize.price)}
                         </dd>
                       </div>
                       {extras.length > 0 && (
-                        <div className="flex justify-between">
-                          <dt className="text-[#2A241E]/65">
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-[#26211C]/70">
                             Extras ({extras.length})
                           </dt>
-                          <dd className="font-mono text-[#2A241E] tabular-nums">
+                          <dd
+                            className="text-[#26211C] tabular-nums"
+                            style={{ fontFamily: "var(--font-mono), monospace" }}
+                          >
                             {formatPEN(extrasSubtotal)}
                           </dd>
                         </div>
                       )}
-                      <div className="flex justify-between">
-                        <dt className="text-[#2A241E]/65">
-                          Delivery express · {activeDistrict.name}
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-[#26211C]/70">
+                          Delivery · {activeDistrict.name}
                         </dt>
-                        <dd className="font-mono text-[#2A241E] tabular-nums">
+                        <dd
+                          className="text-[#26211C] tabular-nums"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
                           {formatPEN(activeDistrict.fee)}
                         </dd>
                       </div>
-                      <div className="flex items-baseline justify-between border-t border-[#2A241E]/15 pt-3">
-                        <dt className="font-mono text-[11px] uppercase tracking-[0.15em] text-[#2A241E]/75">
+                      <div className="flex items-baseline justify-between border-t border-[#D9D0C3] pt-3">
+                        <dt
+                          className="text-[11px] uppercase tracking-[0.16em] text-[#26211C]"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
                           Total
                         </dt>
-                        <dd className="font-fraunces text-[28px] leading-none text-[#2A241E] tabular-nums">
+                        <dd
+                          className="text-[28px] leading-none text-[#233329] tabular-nums"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
                           {formatPEN(grandTotal)}
                         </dd>
                       </div>
@@ -1447,13 +2039,13 @@ export function AloreFloralSite() {
 
                     <button
                       type="submit"
-                      className="w-full rounded-[2px] border border-[#3F4E42] bg-[#3F4E42] px-5 py-3.5 text-[12px] font-medium uppercase tracking-[0.12em] text-[#F5F0E8] transition hover:bg-[#313E34]"
+                      className="w-full border border-[#233329] bg-[#233329] px-5 py-3.5 text-[12px] font-medium uppercase tracking-[0.12em] text-[#F6F2EA] transition hover:bg-[#26211C]"
                     >
                       Confirmar pedido express · {formatPEN(grandTotal)}
                     </button>
 
-                    <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#2A241E]/55">
-                      <Clock className="h-3 w-3 shrink-0" />
+                    <p className="flex items-center justify-center gap-1.5 text-[11px] text-[#26211C]/65">
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-[#B36A5E]" />
                       <span>
                         {activeWindow.label}:{" "}
                         {activeWindow.id === "express"
@@ -1468,107 +2060,325 @@ export function AloreFloralSite() {
           </div>
         </section>
 
-        {/* 3. Seasonal Collection Grid (4 presets) */}
+        {/* 4. Bodas Íntimas, Eventos & Suscripciones Florales */}
         <section
-          id="coleccion"
-          className="scroll-mt-16 border-b border-[#2A241E]/15 bg-[#EFE9DD]/55 paper-texture"
+          id="eventos"
+          className="scroll-mt-16 border-b border-[#D9D0C3] bg-[#F6F2EA]"
         >
-          <div className="mx-auto max-w-6xl px-5 py-16 md:px-8 md:py-24">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#2A241E]/15 pb-8">
+          <div className="mx-auto max-w-7xl px-5 py-20 md:px-10 md:py-24">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#3F4E42]">
-                  02 · Edición limitada
+                <p
+                  className="text-[11px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  03 · Residencias, restaurantes y bodas
                 </p>
-                <h2 className="mt-2 font-fraunces font-normal text-[36px] sm:text-[44px] leading-[1.08] tracking-[-0.02em]">
-                  Colección de <em className="italic text-[#C87D6F]">temporada</em>
+                <h2
+                  className="mt-2 font-normal text-[36px] sm:text-[46px] leading-[1.06] tracking-[-0.02em] text-[#26211C]"
+                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                >
+                  Bodas íntimas, eventos y{" "}
+                  <em className="italic text-[#233329]">suscripciones</em>
                 </h2>
               </div>
-              <p className="max-w-sm text-[14px] leading-[1.65] text-[#2A241E]/70">
-                Cuatro arreglos de la casa listos para cargar en el taller, personalizar
-                con extras y acompañar con tu tarjeta en algodón.
+              <p className="max-w-md text-[14px] leading-[1.7] text-[#26211C]/75">
+                Diseñamos dirección floral a escala humana para casas, hoteles boutique
+                y mesas de comedor en Miraflores, Barranco y San Isidro.
               </p>
             </div>
 
-            <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-l border-t border-[#2A241E]/15">
-              {COLLECTION.map((preset) => {
-                const pal = PALETTES.find((p) => p.id === preset.palette) ?? PALETTES[0];
-                const sz = SIZES.find((s) => s.id === preset.size) ?? SIZES[1];
-                const price = sz.price + getExtrasTotal(preset.extras);
+            {/* 3 Formats Grid */}
+            <div className="mt-10 grid grid-cols-1 lg:grid-cols-3 border-l border-t border-[#D9D0C3]">
+              {EVENT_FORMATS.map((fmt) => {
+                const selected = fmt.id === selectedEventFormat;
                 return (
                   <article
-                    key={preset.id}
-                    className="flex flex-col justify-between border-r border-b border-[#2A241E]/15 bg-[#F5F0E8] p-5 transition hover:bg-[#FAF7F1]"
+                    key={fmt.id}
+                    className={`flex flex-col justify-between border-r border-b border-[#D9D0C3] p-6 sm:p-8 transition ${
+                      selected ? "bg-[#233329] text-[#F6F2EA]" : "bg-[#FFFFFF] text-[#26211C]"
+                    }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-[#2A241E]/55">
-                        <span>{preset.edition}</span>
-                        <span className="tabular-nums">{formatPEN(price)}</span>
+                      <div
+                        className={`flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.16em] ${
+                          selected ? "text-[#F6F2EA]/75" : "text-[#B36A5E]"
+                        }`}
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        <span>
+                          {fmt.code} · {fmt.eyebrow}
+                        </span>
                       </div>
 
-                      <div className="mt-4 flex aspect-[4/4] w-full items-center justify-center border border-[#2A241E]/10 bg-[#EFE9DD]/70 p-2">
-                        <BotanicalIllustration
-                          palette={pal}
-                          bloomTier={sz.bloomTier}
-                          scale={sz.scale}
-                          showVase={preset.extras.includes("florero-gres")}
-                          showCandle={preset.extras.includes("vela-soya")}
-                          showRibbon={preset.extras.includes("lazo-seda")}
-                          compact
-                        />
-                      </div>
-
-                      <h3 className="mt-5 font-fraunces text-[21px] leading-[1.2] text-[#2A241E]">
-                        {preset.name}
+                      <h3
+                        className="mt-4 text-[26px] leading-[1.16]"
+                        style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                      >
+                        {fmt.title}
                       </h3>
-                      <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#C87D6F]">
-                        {preset.subtitle}
+
+                      <p
+                        className={`mt-2 text-[16px] font-medium tabular-nums ${
+                          selected ? "text-[#F6F2EA]" : "text-[#233329]"
+                        }`}
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        {fmt.priceLabel}
                       </p>
-                      <p className="mt-3 text-[13px] leading-[1.6] text-[#2A241E]/70">
-                        {preset.notes}
+
+                      <p
+                        className={`mt-1 text-[11px] uppercase tracking-[0.1em] ${
+                          selected ? "text-[#F6F2EA]/70" : "text-[#26211C]/60"
+                        }`}
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        {fmt.cadence}
                       </p>
+
+                      <p
+                        className={`mt-5 text-[14px] leading-[1.68] ${
+                          selected ? "text-[#F6F2EA]/85" : "text-[#26211C]/80"
+                        }`}
+                      >
+                        {fmt.description}
+                      </p>
+
+                      <ul
+                        className={`mt-6 space-y-2.5 border-t pt-5 text-[13px] ${
+                          selected
+                            ? "border-[#F6F2EA]/20 text-[#F6F2EA]/90"
+                            : "border-[#D9D0C3] text-[#26211C]/80"
+                        }`}
+                      >
+                        {fmt.includes.map((line) => (
+                          <li key={line} className="flex items-start gap-2.5">
+                            <span
+                              aria-hidden="true"
+                              className={`mt-1.5 h-1.5 w-1.5 shrink-0 ${
+                                selected ? "bg-[#B36A5E]" : "bg-[#233329]"
+                              }`}
+                            />
+                            <span>{line}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => loadPreset(preset)}
-                      className="mt-6 flex w-full items-center justify-between border-t border-[#2A241E]/15 pt-3.5 text-[11px] font-medium uppercase tracking-[0.11em] text-[#3F4E42] transition hover:text-[#C87D6F]"
+                      onClick={() => {
+                        setSelectedEventFormat(fmt.id);
+                        setEventConfirmation(null);
+                      }}
+                      className={`mt-8 flex w-full items-center justify-between border px-4 py-3 text-[11px] font-medium uppercase tracking-[0.11em] transition ${
+                        selected
+                          ? "border-[#F6F2EA] bg-[#F6F2EA] text-[#233329]"
+                          : "border-[#233329] bg-[#FFFFFF] text-[#233329] hover:bg-[#233329] hover:text-[#F6F2EA]"
+                      }`}
                     >
-                      <span>Cargar en taller</span>
-                      <ArrowDownRight className="h-3.5 w-3.5" />
+                      <span>
+                        {selected ? "Formato seleccionado" : "Solicitar consulta"}
+                      </span>
+                      <ArrowDownRight className="h-3.5 w-3.5 shrink-0" />
                     </button>
                   </article>
                 );
               })}
             </div>
+
+            {/* Direct consultation strip */}
+            <div className="mt-8 border border-[#D9D0C3] bg-[#FFFFFF] p-6 sm:p-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                <div className="lg:col-span-4 min-w-0">
+                  <p
+                    className="text-[10px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                    style={{ fontFamily: "var(--font-mono), monospace" }}
+                  >
+                    Consulta directa
+                  </p>
+                  <h3
+                    className="mt-2 text-[24px] leading-[1.2] text-[#26211C]"
+                    style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                  >
+                    {activeEventFormat.title}
+                  </h3>
+                  <p className="mt-2 text-[13px] leading-[1.65] text-[#26211C]/75">
+                    Déjanos tus datos de referencia para preparar una propuesta de paleta
+                    y presupuesto sin compromiso. Ideal para{" "}
+                    {activeEventFormat.audience.toLowerCase()}.
+                  </p>
+                </div>
+
+                <div className="lg:col-span-8 min-w-0">
+                  {eventConfirmation ? (
+                    <div
+                      role="status"
+                      aria-live="polite"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#233329] bg-[#F6F2EA] p-5"
+                    >
+                      <div>
+                        <p
+                          className="text-[10px] uppercase tracking-[0.16em] text-[#B36A5E]"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
+                          Solicitud registrada · {eventConfirmation.code}
+                        </p>
+                        <p className="mt-1 text-[14px] text-[#26211C]">
+                          <strong>{eventConfirmation.formatTitle}</strong> para{" "}
+                          {eventConfirmation.contactName} ({eventConfirmation.district} ·{" "}
+                          {eventConfirmation.date}). Te responderemos a{" "}
+                          <span className="underline">{eventConfirmation.email}</span>.
+                        </p>
+                        <p className="mt-1 text-[11px] text-[#26211C]/60">
+                          Simulación de contacto para este caso de estudio.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setEventConfirmation(null)}
+                        className="shrink-0 border border-[#233329] bg-[#FFFFFF] px-4 py-2 text-[11px] font-medium uppercase tracking-[0.1em] text-[#233329] hover:bg-[#233329] hover:text-[#F6F2EA]"
+                      >
+                        Nueva consulta
+                      </button>
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={handleEventInquiry}
+                      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
+                    >
+                      <div>
+                        <label
+                          htmlFor="alore-event-name"
+                          className="mb-1 block text-[10px] uppercase tracking-[0.14em] text-[#26211C]/70"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
+                          Nombre o marca
+                        </label>
+                        <input
+                          id="alore-event-name"
+                          type="text"
+                          required
+                          value={eventName}
+                          onChange={(event) => setEventName(event.target.value)}
+                          placeholder="Ej. Casa Barranco"
+                          className="w-full border border-[#D9D0C3] bg-[#F6F2EA] px-3 py-2.5 text-[13px] text-[#26211C] placeholder:text-[#26211C]/40 focus:border-[#233329] focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="alore-event-district"
+                          className="mb-1 block text-[10px] uppercase tracking-[0.14em] text-[#26211C]/70"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
+                          Distrito
+                        </label>
+                        <select
+                          id="alore-event-district"
+                          value={eventDistrict}
+                          onChange={(event) => setEventDistrict(event.target.value)}
+                          className="w-full border border-[#D9D0C3] bg-[#F6F2EA] px-3 py-2.5 text-[13px] text-[#26211C] focus:border-[#233329] focus:outline-none"
+                        >
+                          {DISTRICTS.map((dist) => (
+                            <option key={dist.name} value={dist.name}>
+                              {dist.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="alore-event-date"
+                          className="mb-1 block text-[10px] uppercase tracking-[0.14em] text-[#26211C]/70"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
+                          Fecha estimada
+                        </label>
+                        <input
+                          id="alore-event-date"
+                          type="text"
+                          value={eventDate}
+                          onChange={(event) => setEventDate(event.target.value)}
+                          placeholder="Ej. 18 de mayo"
+                          className="w-full border border-[#D9D0C3] bg-[#F6F2EA] px-3 py-2.5 text-[13px] text-[#26211C] placeholder:text-[#26211C]/40 focus:border-[#233329] focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="alore-event-email"
+                          className="mb-1 block text-[10px] uppercase tracking-[0.14em] text-[#26211C]/70"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
+                          Correo
+                        </label>
+                        <input
+                          id="alore-event-email"
+                          type="email"
+                          required
+                          value={eventEmail}
+                          onChange={(event) => setEventEmail(event.target.value)}
+                          placeholder="hola@ejemplo.pe"
+                          className="w-full border border-[#D9D0C3] bg-[#F6F2EA] px-3 py-2.5 text-[13px] text-[#26211C] placeholder:text-[#26211C]/40 focus:border-[#233329] focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-3 pt-2">
+                        <p className="text-[11px] text-[#26211C]/60">
+                          Atención de bodas y suscripciones:{" "}
+                          <span className="font-medium text-[#26211C]">
+                            hola@alorefloral.pe
+                          </span>
+                        </p>
+                        <button
+                          type="submit"
+                          className="border border-[#233329] bg-[#233329] px-6 py-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#F6F2EA] transition hover:bg-[#26211C]"
+                        >
+                          Solicitar propuesta
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* 4. Interactive Flower Care Guide Tabs */}
+        {/* 5. Manual de Conservación Botánica & Preguntas Frecuentes */}
         <section
           id="cuidado"
-          className="scroll-mt-16 border-b border-[#2A241E]/15 bg-[#F5F0E8]"
+          className="scroll-mt-16 border-b border-[#D9D0C3] bg-[#FFFFFF]"
         >
-          <div className="mx-auto max-w-6xl px-5 py-16 md:px-8 md:py-24">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#2A241E]/15 pb-8">
+          <div className="mx-auto max-w-7xl px-5 py-20 md:px-10 md:py-24">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-[#D9D0C3] pb-8">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#3F4E42]">
-                  03 · Archivo post-entrega
+                <p
+                  className="text-[11px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  04 · Archivo post-entrega
                 </p>
-                <h2 className="mt-2 font-fraunces font-normal text-[36px] sm:text-[44px] leading-[1.08] tracking-[-0.02em]">
-                  Guía de <em className="italic text-[#3F4E42]">cuidado</em>
+                <h2
+                  className="mt-2 font-normal text-[36px] sm:text-[46px] leading-[1.06] tracking-[-0.02em] text-[#26211C]"
+                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                >
+                  Manual de <em className="italic text-[#233329]">conservación</em>
                 </h2>
               </div>
-              <p className="max-w-sm text-[14px] leading-[1.65] text-[#2A241E]/70">
-                Cada flor responde distinto a la humedad y la luz de Lima. Consulta la
-                ficha para alargar la vida de tu arreglo en casa.
+              <p className="max-w-md text-[14px] leading-[1.7] text-[#26211C]/75">
+                Cada flor responde distinto a la humedad y la luz de Lima. Consulta agua,
+                corte de tallo, iluminación y ritmo de cambio por especie.
               </p>
             </div>
 
-            {/* Tabs */}
+            {/* Care Guide Tabs */}
             <div
               role="tablist"
               aria-label="Guía de cuidado por especie"
-              className="mt-8 flex flex-wrap gap-0 border-b border-[#2A241E]/15"
+              className="mt-8 flex flex-wrap gap-0 border-b border-[#D9D0C3]"
             >
               {CARE_GUIDES.map((guide) => {
                 const selected = guide.id === activeCareTab;
@@ -1583,8 +2393,8 @@ export function AloreFloralSite() {
                     onClick={() => setActiveCareTab(guide.id)}
                     className={`-mb-px border-b-2 px-4 sm:px-6 py-3.5 text-[13px] transition whitespace-nowrap ${
                       selected
-                        ? "border-[#3F4E42] text-[#2A241E] font-medium"
-                        : "border-transparent text-[#2A241E]/55 hover:text-[#2A241E]"
+                        ? "border-[#233329] text-[#233329] font-medium"
+                        : "border-transparent text-[#26211C]/60 hover:text-[#26211C]"
                     }`}
                   >
                     {guide.label}
@@ -1598,58 +2408,112 @@ export function AloreFloralSite() {
               role="tabpanel"
               id={`panel-${activeCare.id}`}
               aria-labelledby={`tab-${activeCare.id}`}
-              className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
+              className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
             >
               <div className="lg:col-span-5 min-w-0 space-y-6">
                 <div className="flex items-start gap-4">
-                  <div className="border border-[#2A241E]/15 bg-[#EFE9DD] p-2">
-                    <CareVignette tab={activeCare.id} />
+                  <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center border border-[#233329] bg-[#F6F2EA] text-[#233329]">
+                    <span
+                      className="text-[9px] tracking-[0.18em] text-[#B36A5E]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
+                      {activeCare.num}
+                    </span>
+                    <span
+                      className="mt-0.5 italic text-[18px] leading-none"
+                      style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                    >
+                      {activeCare.abbr}
+                    </span>
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-fraunces text-[28px] leading-[1.15] text-[#2A241E]">
+                    <h3
+                      className="text-[28px] leading-[1.15] text-[#26211C]"
+                      style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                    >
                       {activeCare.label}
                     </h3>
-                    <p className="mt-1 font-fraunces italic text-[15px] text-[#C87D6F]">
+                    <p
+                      className="mt-1 italic text-[15px] text-[#B36A5E]"
+                      style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                    >
                       {activeCare.latin}
                     </p>
                   </div>
                 </div>
 
-                <p className="text-[14px] leading-[1.7] text-[#2A241E]/78">
+                <p className="text-[14px] leading-[1.7] text-[#26211C]/80">
                   {activeCare.summary}
                 </p>
 
-                {/* Cadence / Light / Climate quick specs */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 border-t border-b border-[#2A241E]/15 py-4">
-                  <div className="flex items-center gap-3">
-                    <Droplets className="h-4 w-4 shrink-0 text-[#3F4E42]" />
+                {/* 4 key care specs: agua, tallo, luz, cambio + clima */}
+                <div className="divide-y divide-[#D9D0C3] border-t border-b border-[#D9D0C3]">
+                  <div className="flex items-center gap-3 py-3">
+                    <Droplets className="h-4 w-4 shrink-0 text-[#233329]" />
                     <div className="min-w-0">
-                      <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-[#2A241E]/50">
-                        Riego / agua
+                      <span
+                        className="block text-[9px] uppercase tracking-[0.14em] text-[#26211C]/55"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        Agua
                       </span>
-                      <span className="block text-[13px] font-medium text-[#2A241E]">
+                      <span className="block text-[13px] font-medium text-[#26211C]">
                         {activeCare.watering}
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <Sun className="h-4 w-4 shrink-0 text-[#C87D6F]" />
+                  <div className="flex items-center gap-3 py-3">
+                    <Scissors className="h-4 w-4 shrink-0 text-[#B36A5E]" />
                     <div className="min-w-0">
-                      <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-[#2A241E]/50">
-                        Luz ideal
+                      <span
+                        className="block text-[9px] uppercase tracking-[0.14em] text-[#26211C]/55"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        Tallo
                       </span>
-                      <span className="block text-[13px] font-medium text-[#2A241E]">
+                      <span className="block text-[13px] font-medium text-[#26211C]">
+                        {activeCare.stemCut}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 py-3">
+                    <Sun className="h-4 w-4 shrink-0 text-[#233329]" />
+                    <div className="min-w-0">
+                      <span
+                        className="block text-[9px] uppercase tracking-[0.14em] text-[#26211C]/55"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        Luz
+                      </span>
+                      <span className="block text-[13px] font-medium text-[#26211C]">
                         {activeCare.light}
                       </span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <Thermometer className="h-4 w-4 shrink-0 text-[#3F4E42]" />
+                  <div className="flex items-center gap-3 py-3">
+                    <RefreshCw className="h-4 w-4 shrink-0 text-[#B36A5E]" />
                     <div className="min-w-0">
-                      <span className="block font-mono text-[9px] uppercase tracking-[0.14em] text-[#2A241E]/50">
+                      <span
+                        className="block text-[9px] uppercase tracking-[0.14em] text-[#26211C]/55"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        Cambio
+                      </span>
+                      <span className="block text-[13px] font-medium text-[#26211C]">
+                        {activeCare.changeCycle}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 py-3">
+                    <Thermometer className="h-4 w-4 shrink-0 text-[#233329]" />
+                    <div className="min-w-0">
+                      <span
+                        className="block text-[9px] uppercase tracking-[0.14em] text-[#26211C]/55"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
                         Temperatura
                       </span>
-                      <span className="block text-[13px] font-medium text-[#2A241E]">
+                      <span className="block text-[13px] font-medium text-[#26211C]">
                         {activeCare.climate}
                       </span>
                     </div>
@@ -1658,26 +2522,32 @@ export function AloreFloralSite() {
               </div>
 
               <div className="lg:col-span-7 min-w-0 space-y-8">
-                {/* Longevity bars */}
-                <div className="border border-[#2A241E]/15 bg-[#FAF7F1] p-5 sm:p-6 space-y-5">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#2A241E]/55">
+                {/* Conservation indicators */}
+                <div className="border border-[#D9D0C3] bg-[#F6F2EA] p-6 space-y-5">
+                  <p
+                    className="text-[10px] uppercase tracking-[0.16em] text-[#26211C]/65"
+                    style={{ fontFamily: "var(--font-mono), monospace" }}
+                  >
                     Indicadores de conservación
                   </p>
                   {activeCare.metrics.map((metric) => (
                     <div key={metric.label} className="space-y-1.5">
                       <div className="flex items-baseline justify-between gap-4 text-[13px]">
-                        <span className="text-[#2A241E]/80">{metric.label}</span>
-                        <span className="font-mono text-[11px] text-[#3F4E42] tabular-nums">
+                        <span className="text-[#26211C]/85">{metric.label}</span>
+                        <span
+                          className="text-[11px] text-[#233329] tabular-nums"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
                           {metric.valueLabel}
                         </span>
                       </div>
-                      <div className="h-2 w-full bg-[#2A241E]/10">
+                      <div className="h-2 w-full bg-[#FFFFFF] border border-[#D9D0C3]">
                         <div
                           className="h-full transition-all duration-300"
                           style={{
                             width: `${metric.percent}%`,
                             backgroundColor:
-                              metric.tone === "sage" ? "#3F4E42" : "#C87D6F",
+                              metric.tone === "cypress" ? "#233329" : "#B36A5E",
                           }}
                         />
                       </div>
@@ -1686,92 +2556,603 @@ export function AloreFloralSite() {
                 </div>
 
                 {/* 3 ritual steps */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                   {activeCare.steps.map((step) => (
-                    <div key={step.index} className="border-t border-[#2A241E]/20 pt-3">
-                      <span className="font-mono text-[10px] tracking-[0.16em] text-[#C87D6F]">
+                    <div key={step.index} className="border-t border-[#233329] pt-3">
+                      <span
+                        className="text-[10px] tracking-[0.16em] text-[#B36A5E]"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
                         {step.index}
                       </span>
-                      <h4 className="mt-1.5 font-fraunces text-[18px] leading-[1.25] text-[#2A241E]">
+                      <h4
+                        className="mt-1.5 text-[19px] leading-[1.25] text-[#26211C]"
+                        style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                      >
                         {step.title}
                       </h4>
-                      <p className="mt-2 text-[13px] leading-[1.6] text-[#2A241E]/70">
+                      <p className="mt-2 text-[13px] leading-[1.6] text-[#26211C]/75">
                         {step.detail}
                       </p>
                     </div>
                   ))}
                 </div>
 
-                <div className="border-l-2 border-[#C87D6F] bg-[#EFE9DD]/70 px-4 py-3 text-[13px] leading-[1.6] text-[#2A241E]/80">
-                  <strong className="font-medium text-[#2A241E]">Nota de Lima: </strong>
+                <div className="border-l-2 border-[#B36A5E] bg-[#F6F2EA] px-5 py-4 text-[13px] leading-[1.65] text-[#26211C]/85">
+                  <strong className="font-semibold text-[#233329]">Nota de Lima: </strong>
                   {activeCare.limaTip}
                 </div>
+              </div>
+            </div>
+
+            {/* Accordion FAQ */}
+            <div className="mt-20 grid grid-cols-1 lg:grid-cols-12 gap-10 border-t border-[#D9D0C3] pt-16">
+              <div className="lg:col-span-4 min-w-0">
+                <p
+                  className="text-[10px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  Dudas habituales
+                </p>
+                <h3
+                  className="mt-2 text-[30px] sm:text-[34px] leading-[1.1] text-[#26211C]"
+                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                >
+                  Preguntas <em className="italic text-[#233329]">frecuentes</em>
+                </h3>
+                <p className="mt-4 text-[14px] leading-[1.68] text-[#26211C]/75">
+                  Respuestas claras sobre franjas de envío en Lima, flores peruanas de
+                  estación, pedidos para empresas y retiro en taller.
+                </p>
+              </div>
+
+              <div className="lg:col-span-8 min-w-0 divide-y divide-[#D9D0C3] border-t border-b border-[#D9D0C3]">
+                {FAQ_ITEMS.map((item) => {
+                  const isOpen = openFaqId === item.id;
+                  return (
+                    <div key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaqId(isOpen ? "" : item.id)}
+                        aria-expanded={isOpen}
+                        aria-controls={`faq-panel-${item.id}`}
+                        className="flex w-full items-center justify-between gap-4 py-5 text-left transition hover:text-[#233329]"
+                      >
+                        <span
+                          className="text-[18px] sm:text-[19px] leading-[1.3] text-[#26211C]"
+                          style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                        >
+                          {item.question}
+                        </span>
+                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border border-[#D9D0C3] text-[#233329]">
+                          {isOpen ? (
+                            <Minus className="h-3.5 w-3.5" />
+                          ) : (
+                            <Plus className="h-3.5 w-3.5" />
+                          )}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div
+                          id={`faq-panel-${item.id}`}
+                          className="pb-5 pr-8 text-[14px] leading-[1.7] text-[#26211C]/80"
+                        >
+                          {item.answer}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
         </section>
 
-        {/* 5. Calm editorial studio & footer */}
-        <footer
+        {/* 6. El Estudio en Miraflores & Pedido Express */}
+        <section
           id="estudio"
-          className="scroll-mt-16 bg-[#EFE9DD] paper-texture text-[#2A241E] pb-24"
+          className="scroll-mt-16 bg-[#F6F2EA]"
         >
-          <div className="mx-auto max-w-6xl px-5 pt-16 pb-10 md:px-8 md:pt-20">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-14 border-b border-[#2A241E]/15">
-              <div className="md:col-span-5">
-                <span className="font-fraunces italic text-[36px] leading-none text-[#2A241E]">
-                  Alore
-                </span>
-                <p className="mt-4 max-w-sm text-[14px] leading-[1.7] text-[#2A241E]/72">
-                  Estudio botánico contemporáneo en Miraflores. Arreglos de temporada,
-                  dirección floral para bodas íntimas, talleres vivenciales y detalles
-                  en cerámica utilitaria.
-                </p>
+          <div className="mx-auto max-w-7xl px-5 py-20 md:px-10 md:py-24">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+              {/* Left: Hours & Lima coverage zones */}
+              <div className="lg:col-span-7 min-w-0 space-y-8">
+                <div>
+                  <p
+                    className="text-[11px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                    style={{ fontFamily: "var(--font-mono), monospace" }}
+                  >
+                    05 · Visitas y despacho
+                  </p>
+                  <h2
+                    className="mt-2 font-normal text-[36px] sm:text-[44px] leading-[1.08] tracking-[-0.02em] text-[#26211C]"
+                    style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                  >
+                    El estudio en <em className="italic text-[#233329]">Miraflores</em>
+                  </h2>
+                  <p className="mt-4 max-w-xl text-[14px] leading-[1.7] text-[#26211C]/80">
+                    Preparamos cada pedido a mano en nuestro taller de Miraflores. Elige
+                    un distrito de cobertura para actualizar al instante el estimado de
+                    envío en tu resumen express.
+                  </p>
+                </div>
+
+                {/* Hours */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 border border-[#D9D0C3] bg-[#FFFFFF] divide-y sm:divide-y-0 sm:divide-x divide-[#D9D0C3]">
+                  <div className="p-5">
+                    <p
+                      className="text-[10px] uppercase tracking-[0.16em] text-[#B36A5E]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
+                      Horario de taller
+                    </p>
+                    <p className="mt-2 text-[14px] text-[#26211C]">
+                      Lunes a sábado · 09:30 – 19:00
+                    </p>
+                    <p className="mt-1 text-[14px] text-[#26211C]">
+                      Domingos · 10:00 – 15:00
+                    </p>
+                  </div>
+                  <div className="p-5">
+                    <p
+                      className="text-[10px] uppercase tracking-[0.16em] text-[#B36A5E]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
+                      Retiro y consultas
+                    </p>
+                    <p className="mt-2 text-[14px] text-[#26211C]">
+                      Pedidos express hoy hasta las 16:00
+                    </p>
+                    <p className="mt-1 text-[13px] text-[#26211C]/70">
+                      hola@alorefloral.pe
+                    </p>
+                  </div>
+                </div>
+
+                {/* Interactive Lima Coverage Table */}
+                <div>
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <p
+                      className="text-[10px] uppercase tracking-[0.16em] text-[#26211C]/70"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
+                      Cobertura de reparto en Lima (haz clic para elegir)
+                    </p>
+                    <MapPin className="h-3.5 w-3.5 text-[#233329] shrink-0" />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 border-l border-t border-[#D9D0C3]">
+                    {DISTRICTS.map((dist) => {
+                      const active = dist.name === districtName;
+                      return (
+                        <button
+                          key={dist.name}
+                          type="button"
+                          onClick={() => {
+                            setDistrictName(dist.name);
+                            setConfirmation(null);
+                          }}
+                          className={`flex items-center justify-between gap-3 border-r border-b border-[#D9D0C3] px-4 py-3.5 text-left transition ${
+                            active
+                              ? "bg-[#233329] text-[#F6F2EA]"
+                              : "bg-[#FFFFFF] text-[#26211C] hover:bg-[#F6F2EA]"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <span className="block text-[14px] font-medium">
+                              {dist.name}
+                            </span>
+                            <span
+                              className={`block text-[10px] uppercase tracking-[0.1em] ${
+                                active ? "text-[#F6F2EA]/75" : "text-[#26211C]/55"
+                              }`}
+                              style={{ fontFamily: "var(--font-mono), monospace" }}
+                            >
+                              {dist.eta}
+                            </span>
+                          </div>
+                          <span
+                            className={`text-[12px] font-medium tabular-nums whitespace-nowrap ${
+                              active ? "text-[#F6F2EA]" : "text-[#233329]"
+                            }`}
+                            style={{ fontFamily: "var(--font-mono), monospace" }}
+                          >
+                            {formatPEN(dist.fee)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
 
-              <div className="md:col-span-3 space-y-2.5">
-                <h3 className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#3F4E42]">
-                  Horario de estudio
-                </h3>
-                <p className="text-[13px] text-[#2A241E]/80">
-                  Lunes a sábado · 09:30 – 19:00
-                </p>
-                <p className="text-[13px] text-[#2A241E]/80">
-                  Domingos · 10:00 – 15:00
-                </p>
-                <p className="pt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#C87D6F]">
-                  Pedidos hoy hasta las 16:00
-                </p>
-              </div>
+              {/* Right: Flat Summary Card */}
+              <div className="lg:col-span-5 min-w-0">
+                <div className="border border-[#233329] bg-[#FFFFFF] p-6 sm:p-8 space-y-6">
+                  <div className="border-b border-[#D9D0C3] pb-4">
+                    <p
+                      className="text-[10px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                      style={{ fontFamily: "var(--font-mono), monospace" }}
+                    >
+                      Pedido express activo
+                    </p>
+                    <h3
+                      className="mt-1.5 text-[26px] leading-[1.2] text-[#26211C]"
+                      style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                    >
+                      Ramo {activeSize.label} · {activePalette.label}
+                    </h3>
+                  </div>
 
-              <div className="md:col-span-4 space-y-2.5">
-                <h3 className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#3F4E42]">
-                  Delivery express en Lima
-                </h3>
-                <p className="flex items-start gap-2 text-[13px] leading-[1.6] text-[#2A241E]/80">
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#3F4E42]" />
-                  <span>
-                    Miraflores, Barranco, San Isidro, Lince, Surco y La Molina.
-                    Otros distritos bajo coordinación previa.
-                  </span>
-                </p>
-                <p className="text-[12px] text-[#2A241E]/60">
-                  Consultas de bodas y talleres: hola@alorefloral.pe
-                </p>
+                  {/* Flat swatch preview strip */}
+                  <div className="flex h-5 w-full border border-[#D9D0C3]">
+                    <span
+                      className="flex-1"
+                      style={{ backgroundColor: activePalette.colors.primary }}
+                    />
+                    <span
+                      className="flex-1"
+                      style={{ backgroundColor: activePalette.colors.secondary }}
+                    />
+                    <span
+                      className="flex-1"
+                      style={{ backgroundColor: activePalette.colors.light }}
+                    />
+                    <span
+                      className="flex-1"
+                      style={{ backgroundColor: activePalette.colors.foliage }}
+                    />
+                  </div>
+
+                  <dl className="space-y-2.5 text-[13px]">
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-[#26211C]/65">Ocasión</dt>
+                      <dd className="text-right font-medium text-[#26211C]">
+                        {activeOccasion.label}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-[#26211C]/65">Volumen</dt>
+                      <dd className="text-right text-[#26211C]">
+                        {activeSize.stems} · {activeSize.height}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-[#26211C]/65">Distrito y envío</dt>
+                      <dd
+                        className="text-right text-[#26211C] tabular-nums"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        {activeDistrict.name} · {formatPEN(activeDistrict.fee)}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-[#26211C]/65">Franja</dt>
+                      <dd className="text-right text-[#26211C]">
+                        {activeWindow.label}
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between border-t border-[#D9D0C3] pt-3">
+                      <dt
+                        className="text-[11px] uppercase tracking-[0.16em] text-[#26211C]"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        Total estimado
+                      </dt>
+                      <dd
+                        className="text-[28px] leading-none text-[#233329] tabular-nums"
+                        style={{ fontFamily: "var(--font-mono), monospace" }}
+                      >
+                        {formatPEN(grandTotal)}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setDrawerOpen(true)}
+                      className="flex-1 border border-[#233329] bg-[#233329] px-5 py-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#F6F2EA] transition hover:bg-[#26211C]"
+                    >
+                      Revisar pedido
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection("taller")}
+                      className="flex-1 border border-[#233329] bg-[#FFFFFF] px-5 py-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#233329] transition hover:bg-[#F6F2EA]"
+                    >
+                      Ir al taller
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
+          </div>
+        </section>
+      </main>
 
-            <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-[#2A241E]/55">
-              <p className="font-mono uppercase tracking-[0.12em]">
-                Alore Diseño Floral · Miraflores, Lima
+      {/* Solid Deep Cypress Footer with pb-24 clearance for ShowcaseFloatingBar */}
+      <footer className="bg-[#233329] text-[#F6F2EA] pb-24">
+        <div className="mx-auto max-w-7xl px-5 pt-16 pb-10 md:px-10 md:pt-20">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 border-b border-[#F6F2EA]/20 pb-14">
+            <div className="md:col-span-5 min-w-0">
+              <span
+                className="italic text-[38px] leading-none text-[#F6F2EA]"
+                style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+              >
+                Alore
+              </span>
+              <p className="mt-4 max-w-sm text-[14px] leading-[1.7] text-[#F6F2EA]/80">
+                Estudio botánico contemporáneo en Miraflores. Arreglos de estación,
+                dirección floral para bodas íntimas, suscripciones y detalles en
+                cerámica utilitaria.
               </p>
-              <p>
-                Concepto de rediseño funcional — Caso de estudio de portafolio
+            </div>
+
+            <div className="md:col-span-3 space-y-2.5 min-w-0">
+              <h3
+                className="text-[10px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                style={{ fontFamily: "var(--font-mono), monospace" }}
+              >
+                Horario de estudio
+              </h3>
+              <p className="text-[13px] text-[#F6F2EA]/85">
+                Lunes a sábado · 09:30 – 19:00
+              </p>
+              <p className="text-[13px] text-[#F6F2EA]/85">
+                Domingos · 10:00 – 15:00
+              </p>
+              <p
+                className="pt-1 text-[10px] uppercase tracking-[0.12em] text-[#F6F2EA]/70"
+                style={{ fontFamily: "var(--font-mono), monospace" }}
+              >
+                Pedidos hoy hasta las 16:00
+              </p>
+            </div>
+
+            <div className="md:col-span-4 space-y-2.5 min-w-0">
+              <h3
+                className="text-[10px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                style={{ fontFamily: "var(--font-mono), monospace" }}
+              >
+                Delivery express en Lima
+              </h3>
+              <p className="flex items-start gap-2 text-[13px] leading-[1.6] text-[#F6F2EA]/85">
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F6F2EA]" />
+                <span>
+                  Miraflores, San Isidro, Barranco, Surco, Lince, Magdalena, San Borja
+                  y La Molina. Otros distritos bajo coordinación previa.
+                </span>
+              </p>
+              <p className="text-[12px] text-[#F6F2EA]/75">
+                Consultas de bodas y suscripciones: hola@alorefloral.pe
               </p>
             </div>
           </div>
-        </footer>
-      </main>
+
+          <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-[#F6F2EA]/65">
+            <p
+              className="uppercase tracking-[0.12em]"
+              style={{ fontFamily: "var(--font-mono), monospace" }}
+            >
+              Alore Diseño Floral · Miraflores, Lima
+            </p>
+            <p>
+              Concepto de rediseño funcional — Caso de estudio de portafolio
+            </p>
+          </div>
+        </div>
+      </footer>
+
+      {/* Flat Slide-Over Order Summary Drawer */}
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Resumen de pedido Alore"
+        >
+          <button
+            type="button"
+            className="flex-1 bg-[#26211C]/60"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Cerrar resumen de pedido"
+          />
+          <div className="flex h-full w-full max-w-md flex-col border-l border-[#D9D0C3] bg-[#FFFFFF] text-[#26211C]">
+            <div className="flex items-center justify-between border-b border-[#D9D0C3] px-6 py-5">
+              <div>
+                <p
+                  className="text-[10px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  Resumen de pedido
+                </p>
+                <h2
+                  className="text-[22px] leading-tight text-[#26211C]"
+                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                >
+                  Tu ramo Alore
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                className="flex h-9 w-9 items-center justify-center border border-[#D9D0C3] text-[#26211C] hover:border-[#233329]"
+                aria-label="Cerrar panel"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+              <div className="border border-[#D9D0C3] bg-[#F6F2EA] p-4 space-y-3">
+                <div className="flex items-center justify-between text-[12px]">
+                  <span className="font-medium text-[#26211C]">
+                    Ramo {activeSize.label} ({activeSize.stems})
+                  </span>
+                  <span
+                    className="tabular-nums text-[#233329]"
+                    style={{ fontFamily: "var(--font-mono), monospace" }}
+                  >
+                    {formatPEN(activeSize.price)}
+                  </span>
+                </div>
+                <div className="flex h-3.5 w-full border border-[#D9D0C3]">
+                  <span
+                    className="flex-1"
+                    style={{ backgroundColor: activePalette.colors.primary }}
+                  />
+                  <span
+                    className="flex-1"
+                    style={{ backgroundColor: activePalette.colors.secondary }}
+                  />
+                  <span
+                    className="flex-1"
+                    style={{ backgroundColor: activePalette.colors.light }}
+                  />
+                  <span
+                    className="flex-1"
+                    style={{ backgroundColor: activePalette.colors.foliage }}
+                  />
+                </div>
+                <p
+                  className="text-[10px] uppercase tracking-[0.12em] text-[#26211C]/70"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  {activePalette.code} · {activePalette.label} · {activeOccasion.label}
+                </p>
+              </div>
+
+              {/* Quick extras toggles */}
+              <div>
+                <p
+                  className="mb-2.5 text-[10px] uppercase tracking-[0.16em] text-[#26211C]/70"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  Detalles adicionales
+                </p>
+                <div className="divide-y divide-[#D9D0C3] border border-[#D9D0C3]">
+                  {EXTRAS.map((item) => {
+                    const checked = extras.includes(item.id);
+                    return (
+                      <label
+                        key={item.id}
+                        className="flex cursor-pointer items-center justify-between gap-3 px-3.5 py-3 text-[13px] hover:bg-[#F6F2EA]"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleExtra(item.id)}
+                            className="sr-only"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className={`flex h-4 w-4 shrink-0 items-center justify-center border ${
+                              checked
+                                ? "border-[#233329] bg-[#233329] text-[#F6F2EA]"
+                                : "border-[#26211C]/40 bg-[#FFFFFF]"
+                            }`}
+                          >
+                            {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
+                          </span>
+                          <span>{item.label}</span>
+                        </span>
+                        <span
+                          className="text-[11px] tabular-nums text-[#233329]"
+                          style={{ fontFamily: "var(--font-mono), monospace" }}
+                        >
+                          +{formatPEN(item.price)}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Cotton note snippet */}
+              <div className="border border-[#D9D0C3] bg-[#F6F2EA] p-4">
+                <p
+                  className="text-[9px] uppercase tracking-[0.18em] text-[#B36A5E]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  {recipient.trim()
+                    ? `Tarjeta para ${recipient.trim()}`
+                    : "Tarjeta de algodón 300 g"}
+                </p>
+                <p
+                  className="mt-2 italic text-[15px] leading-[1.45] text-[#26211C]"
+                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
+                >
+                  “{cardMessage.trim() || "Sin dedicatoria escrita."}”
+                </p>
+              </div>
+
+              {/* Confirmation inside drawer if confirmed */}
+              {confirmation && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="border border-[#233329] bg-[#F6F2EA] p-4 space-y-1.5"
+                >
+                  <p
+                    className="text-[10px] uppercase tracking-[0.16em] text-[#B36A5E]"
+                    style={{ fontFamily: "var(--font-mono), monospace" }}
+                  >
+                    Pedido confirmado · {confirmation.code}
+                  </p>
+                  <p className="text-[12px] leading-[1.55] text-[#26211C]/80">
+                    Simulación registrada para {confirmation.district} (
+                    {confirmation.windowRange}). No se realizó ningún cobro real.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-[#D9D0C3] bg-[#F6F2EA] px-6 py-5 space-y-3">
+              <div className="flex justify-between text-[13px]">
+                <span className="text-[#26211C]/70">
+                  Delivery · {activeDistrict.name}
+                </span>
+                <span
+                  className="tabular-nums text-[#26211C]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  {formatPEN(activeDistrict.fee)}
+                </span>
+              </div>
+              <div className="flex items-baseline justify-between border-t border-[#D9D0C3] pt-3">
+                <span
+                  className="text-[11px] uppercase tracking-[0.16em] text-[#26211C]"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  Total estimado
+                </span>
+                <span
+                  className="text-[26px] leading-none text-[#233329] tabular-nums"
+                  style={{ fontFamily: "var(--font-mono), monospace" }}
+                >
+                  {formatPEN(grandTotal)}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={confirmOrder}
+                className="w-full border border-[#233329] bg-[#233329] px-5 py-3.5 text-[11px] font-medium uppercase tracking-[0.12em] text-[#F6F2EA] transition hover:bg-[#26211C]"
+              >
+                {confirmation ? "Registrar nuevo pedido" : "Confirmar pedido express"}
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToSection("taller")}
+                className="w-full border border-[#D9D0C3] bg-[#FFFFFF] px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.11em] text-[#26211C] transition hover:border-[#233329]"
+              >
+                Personalizar en taller
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

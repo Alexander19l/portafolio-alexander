@@ -18,57 +18,66 @@ import {
 import {
   ArrowRight,
   ArrowUpRight,
+  Calendar,
   Check,
+  ChevronDown,
   Clock,
   Copy,
   Disc3,
   Headphones,
   ListMusic,
   MapPin,
+  Mic2,
   Minus,
   Music2,
   Pause,
   Play,
   Plus,
   Radio,
+  Search,
+  ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Trash2,
   Users,
+  Utensils,
   Volume2,
   VolumeX,
   Wine,
+  X,
 } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
 
-type MoodId = 'neon-tokyo' | 'sunset-miraflores' | 'velvet-club' | 'kpop-studio';
-type SectionId = 'stage' | 'boxes' | 'ambiente' | 'playlist' | 'reserva' | 'sedes';
-type RoomId = 'mini-duo' | 'box-lounge' | 'studio-crew' | 'vip-stage';
-type GenreId = 'rock-es' | 'pop-kpop' | 'salsa-cumbia' | 'baladas-90s';
+type MoodId = 'tokyo-red' | 'miraflores-amber' | 'studio-cobalt' | 'seoul-chalk';
+type SectionId =
+  | 'inicio'
+  | 'boxes'
+  | 'experiencia'
+  | 'canciones'
+  | 'sedes'
+  | 'faq'
+  | 'reservar';
+type RoomId = 'mini' | 'estandar' | 'grupo' | 'fiesta';
+type GenreId = 'todos' | 'rock-es' | 'pop-kpop' | 'salsa-cumbia' | 'baladas-90s';
 type BranchId = 'pardo' | 'ovalo';
 type DurationHours = 1 | 1.5 | 2 | 3 | 4;
 
 interface LightingMood {
   id: MoodId;
   name: string;
-  shortLabel: string;
-  tagline: string;
-  description: string;
-  primaryHex: string;
-  secondaryHex: string;
-  glowHex: string;
+  hex: string;
+  inkOnSolid: string;
   kelvin: string;
   dmxScene: string;
   reverb: string;
   suggestedBpm: number;
+  tagline: string;
+  description: string;
   chordHz: readonly [number, number, number, number];
   filterFreq: number;
   lfoHz: number;
-  imageFilter: string;
-  overlayGradient: string;
 }
 
 interface NavMenuItem {
@@ -90,14 +99,14 @@ interface RoomFormat {
   minPax: number;
   maxPax: number;
   areaSqm: number;
-  hourlyRate: number;
   halfHourRate: number;
+  hourlyRate: number;
+  twoHourRate: number;
   mics: string;
   display: string;
   isolation: string;
+  audioSpec: string;
   highlight: string;
-  imagePosition: string;
-  imageScale: number;
   features: readonly string[];
 }
 
@@ -109,13 +118,14 @@ interface BranchInfo {
   reference: string;
   hours: string;
   transit: string;
+  boxCount: string;
   bestFor: string;
   phoneDisplay: string;
 }
 
 interface SongTrack {
   id: string;
-  genre: GenreId;
+  genre: Exclude<GenreId, 'todos'>;
   title: string;
   artist: string;
   year: string;
@@ -123,6 +133,13 @@ interface SongTrack {
   durationSec: number;
   bpm: number;
   vocalKey: string;
+}
+
+interface FaqItem {
+  id: string;
+  category: string;
+  question: string;
+  answer: string;
 }
 
 interface SpherePoint {
@@ -146,108 +163,88 @@ interface SynthNodes {
 }
 
 // ---------------------------------------------------------------------------
-// Constants & Verified Brand Data
+// Constants & Verified Miraflores Data
 // ---------------------------------------------------------------------------
 
 const HERO_IMAGE = '/images/projects/boxiss-karaoke-miraflores.webp';
-const EASE_LUSION = [0.22, 1, 0.36, 1] as const;
+const EASE_ARCH = [0.22, 1, 0.36, 1] as const;
 const BOOKING_CODE_BASE = 'BOX-MIR-610';
 
 const MOODS: readonly LightingMood[] = [
   {
-    id: 'neon-tokyo',
-    name: 'Neon Tokyo',
-    shortLabel: 'Neon Tokyo',
-    tagline: 'Índigo eléctrico y pulso cian',
-    description:
-      'Calibrado para sesiones de alto voltaje: tira perimetral en índigo puro, destellos cian en cabina y respuesta reactiva al beat.',
-    primaryHex: '#6346FF',
-    secondaryHex: '#00F0FF',
-    glowHex: '#FF2E88',
-    kelvin: '6500K / RGB',
+    id: 'tokyo-red',
+    name: 'Tokyo Red',
+    hex: '#FF3B30',
+    inkOnSolid: '#0D0D0F',
+    kelvin: '6500K / Rojo',
     dmxScene: 'DMX-01 PULSO',
     reverb: 'Arena 1.8 s',
     suggestedBpm: 124,
+    tagline: 'Rojo arquitectónico de alto pulso',
+    description:
+      'Tira perimetral en rojo puro calibrado para rock en español, sesiones intensas y coros con respuesta dinámica al ritmo.',
     chordHz: [110, 164.81, 220, 261.63],
     filterFreq: 560,
     lfoHz: 0.24,
-    imageFilter: 'contrast(1.08) saturate(1.18) brightness(0.95)',
-    overlayGradient:
-      'linear-gradient(135deg, rgba(99,70,255,0.28) 0%, rgba(0,240,255,0.12) 55%, rgba(255,46,136,0.16) 100%)',
   },
   {
-    id: 'sunset-miraflores',
-    name: 'Sunset Miraflores',
-    shortLabel: 'Sunset',
-    tagline: 'Atardecer cálido del Pacífico',
-    description:
-      'Bañado en ámbar dorado y magenta suave para previas relajadas, brindis de cumpleaños y baladas al caer la tarde.',
-    primaryHex: '#FF5E62',
-    secondaryHex: '#FFB84D',
-    glowHex: '#FF2E88',
+    id: 'miraflores-amber',
+    name: 'Miraflores Amber',
+    hex: '#E59A2B',
+    inkOnSolid: '#0D0D0F',
     kelvin: '2900K / Ámbar',
     dmxScene: 'DMX-02 COSTA',
     reverb: 'Hall cálido 1.4 s',
     suggestedBpm: 108,
+    tagline: 'Ámbar cálido de sala de escucha',
+    description:
+      'Temperatura dorada para previas relajadas, brindis de cumpleaños y baladas al caer la tarde en Miraflores.',
     chordHz: [87.31, 130.81, 174.61, 220],
     filterFreq: 440,
     lfoHz: 0.16,
-    imageFilter: 'sepia(0.28) hue-rotate(-18deg) saturate(1.38) contrast(1.06)',
-    overlayGradient:
-      'linear-gradient(135deg, rgba(255,94,98,0.34) 0%, rgba(255,184,77,0.18) 55%, rgba(255,46,136,0.2) 100%)',
   },
   {
-    id: 'velvet-club',
-    name: 'Velvet Club',
-    shortLabel: 'Velvet Club',
-    tagline: 'Violeta aterciopelado y baja luz',
-    description:
-      'Atmósfera de lounge nocturno con luz rasante magenta sobre nogal acústico y mezcla vocal íntima con cuerpo.',
-    primaryHex: '#A83BFF',
-    secondaryHex: '#FF2E88',
-    glowHex: '#6346FF',
-    kelvin: '3400K / Violeta',
+    id: 'studio-cobalt',
+    name: 'Studio Cobalt',
+    hex: '#3B6BFF',
+    inkOnSolid: '#F6F5F0',
+    kelvin: '4600K / Cobalto',
     dmxScene: 'DMX-03 LOUNGE',
     reverb: 'Plate suave 1.6 s',
     suggestedBpm: 96,
+    tagline: 'Cobalto preciso de cabina',
+    description:
+      'Iluminación rasante en azul estudio sobre nogal acústico con mezcla vocal íntima y control limpio de dinámica.',
     chordHz: [73.42, 110, 146.83, 174.61],
     filterFreq: 380,
     lfoHz: 0.14,
-    imageFilter: 'hue-rotate(28deg) saturate(1.24) contrast(1.14) brightness(0.84)',
-    overlayGradient:
-      'linear-gradient(135deg, rgba(168,59,255,0.34) 0%, rgba(255,46,136,0.22) 60%, rgba(7,7,12,0.28) 100%)',
   },
   {
-    id: 'kpop-studio',
-    name: 'K-Pop Studio',
-    shortLabel: 'K-Pop Studio',
-    tagline: 'Prisma cian y escenario láser',
-    description:
-      'Iluminación de set de grabación en cian ácido y rosa láser, nitidez extra para coreografías, duetos y video en vivo.',
-    primaryHex: '#00F0FF',
-    secondaryHex: '#FF4DD2',
-    glowHex: '#6346FF',
-    kelvin: '5600K / Prisma',
+    id: 'seoul-chalk',
+    name: 'Seoul Chalk',
+    hex: '#E8E6DF',
+    inkOnSolid: '#0D0D0F',
+    kelvin: '5600K / Tiza',
     dmxScene: 'DMX-04 STAGE',
     reverb: 'Studio tight 1.1 s',
     suggestedBpm: 128,
+    tagline: 'Blanco galería de set en vivo',
+    description:
+      'Luz neutra arquitectónica con máxima nitidez para pop, coreografías K-Pop, duetos y grabaciones en cámara.',
     chordHz: [98, 146.83, 196, 246.94],
     filterFreq: 680,
     lfoHz: 0.32,
-    imageFilter: 'hue-rotate(-24deg) saturate(1.32) contrast(1.12) brightness(1.02)',
-    overlayGradient:
-      'linear-gradient(135deg, rgba(0,240,255,0.26) 0%, rgba(255,77,210,0.22) 60%, rgba(99,70,255,0.2) 100%)',
   },
 ];
 
 const NAV_ITEMS: readonly NavMenuItem[] = [
   {
-    id: 'stage',
+    id: 'inicio',
     index: '01',
-    label: 'STAGE',
-    scopeTags: 'audio • 3d • boxes • miraflores',
+    label: 'INICIO',
+    scopeTags: 'cabinas · audio 3d · miraflores',
     caption: 'Tu cabina privada insonorizada en el corazón de Miraflores.',
-    previewMood: 'neon-tokyo',
+    previewMood: 'tokyo-red',
     previewFocus: '50% 50%',
     previewMetric: '-42 dB AISLAMIENTO',
   },
@@ -255,71 +252,71 @@ const NAV_ITEMS: readonly NavMenuItem[] = [
     id: 'boxes',
     index: '02',
     label: 'BOXES',
-    scopeTags: 'mini duo • lounge • crew • vip',
-    caption: '4 formatos acústicos de 2 a 22 personas, desde 30 min o 1 hora.',
-    previewMood: 'velvet-club',
+    scopeTags: 'mini · estándar · grupo · fiesta',
+    caption: 'Cuatro formatos acústicos de 2 a 22 personas con tarifas planas en soles.',
+    previewMood: 'miraflores-amber',
     previewFocus: '35% 58%',
-    previewMetric: '2 — 22 PERSONAS',
+    previewMetric: '2–22 PERSONAS',
   },
   {
-    id: 'ambiente',
+    id: 'experiencia',
     index: '03',
-    label: 'AMBIENTE',
-    scopeTags: 'dmx • escenas • audio en vivo',
-    caption: 'Controla el color perimetral, el dimmer LED y el pad ambiental.',
-    previewMood: 'kpop-studio',
-    previewFocus: '64% 42%',
-    previewMetric: '4 ESCENAS RGB',
+    label: 'EXPERIENCIA',
+    scopeTags: 'snacks libres · feriados · dmx',
+    caption: 'Reglas transparentes, sin recargos escondidos y escenas de luz calibrables.',
+    previewMood: 'studio-cobalt',
+    previewFocus: '64% 44%',
+    previewMetric: 'MISMA TARIFA',
   },
   {
-    id: 'playlist',
+    id: 'canciones',
     index: '04',
-    label: 'PLAYLIST',
-    scopeTags: 'youtube sin anuncios • cola previa',
-    caption: 'Arma tu lista antes de llegar: rock, K-pop, salsa y baladas.',
-    previewMood: 'sunset-miraflores',
-    previewFocus: '50% 62%',
-    previewMetric: '16 HITS CURADOS',
-  },
-  {
-    id: 'reserva',
-    index: '05',
-    label: 'RESERVA',
-    scopeTags: 'tarifa estable • feriados • snacks libres',
-    caption: 'Calcula tu box al instante con misma tarifa incluso en feriados.',
-    previewMood: 'neon-tokyo',
-    previewFocus: '48% 55%',
-    previewMetric: 'BOX-MIR-610',
+    label: 'CANCIONES',
+    scopeTags: '16 tracks · buscador · cola previa',
+    caption: 'Busca por artista o género y precarga tu lista antes de llegar al box.',
+    previewMood: 'seoul-chalk',
+    previewFocus: '50% 60%',
+    previewMetric: 'YOUTUBE SIN ANUNCIOS',
   },
   {
     id: 'sedes',
-    index: '06',
+    index: '05',
     label: 'SEDES',
-    scopeTags: 'pardo 610 • c.c. caracol • lima',
-    caption: 'Dos sedes reales en Miraflores listas para tu próxima sesión.',
-    previewMood: 'velvet-club',
+    scopeTags: 'pardo 610 · c.c. caracol',
+    caption: 'Dos ubicaciones reales en Miraflores listas para sesiones desde 30 min.',
+    previewMood: 'miraflores-amber',
     previewFocus: '55% 48%',
     previewMetric: '2 SEDES ACTIVAS',
+  },
+  {
+    id: 'reservar',
+    index: '06',
+    label: 'RESERVAR',
+    scopeTags: 'cotizador · ticket · whatsapp',
+    caption: 'Calcula tu box al instante y genera tu código BOX-MIR-610 sin sorpresas.',
+    previewMood: 'tokyo-red',
+    previewFocus: '48% 54%',
+    previewMetric: 'BOX-MIR-610',
   },
 ];
 
 const ROOMS: readonly RoomFormat[] = [
   {
-    id: 'mini-duo',
+    id: 'mini',
     code: 'BX-01',
-    name: 'Mini Duo',
-    capacityLabel: '2–4 pax',
+    name: 'Mini',
+    capacityLabel: '2–4 personas',
     minPax: 2,
     maxPax: 4,
     areaSqm: 12,
-    hourlyRate: 45,
     halfHourRate: 25,
+    hourlyRate: 45,
+    twoHourRate: 90,
     mics: '2 mic. UHF inalámbricos',
     display: 'Pantalla 55" 4K',
     isolation: '-38 dB panelado acústico',
+    audioSpec: '2 monitores de campo cercano + eco digital',
     highlight: 'Ideal para citas, ensayos vocales o duetos rápidos desde 30 min.',
-    imagePosition: '42% 62%',
-    imageScale: 1.18,
     features: [
       'Sistema propio Boxiss + YouTube sin anuncios',
       'Panel de escenas LED desde la mesa',
@@ -328,75 +325,110 @@ const ROOMS: readonly RoomFormat[] = [
     ],
   },
   {
-    id: 'box-lounge',
+    id: 'estandar',
     code: 'BX-02',
-    name: 'Box Lounge',
-    capacityLabel: '5–8 pax',
+    name: 'Estándar',
+    capacityLabel: '5–8 personas',
     minPax: 5,
     maxPax: 8,
     areaSqm: 20,
-    hourlyRate: 75,
     halfHourRate: 40,
+    hourlyRate: 75,
+    twoHourRate: 150,
     mics: '3 mic. UHF con anti-feedback',
     display: 'Pantalla 65" 4K',
     isolation: '-42 dB doble cámara',
+    audioSpec: 'Mezclador digital vocal + pitch control',
     highlight: 'Nuestro formato favorito para grupos de amigos y after-office.',
-    imagePosition: '50% 52%',
-    imageScale: 1.05,
     features: [
-      'Sofá curvo de terciopelo con mesa de piedra',
-      'Mezclador digital vocal con eco y pitch control',
+      'Sofá curvo acústico con mesa de piedra',
+      'Control de eco, tono y volumen por micrófono',
       'Ingreso libre de tortas, pizzas y snacks',
       'Acceso directo a barra con y sin alcohol',
     ],
   },
   {
-    id: 'studio-crew',
+    id: 'grupo',
     code: 'BX-03',
-    name: 'Studio Crew',
-    capacityLabel: '9–14 pax',
+    name: 'Grupo',
+    capacityLabel: '9–14 personas',
     minPax: 9,
     maxPax: 14,
     areaSqm: 30,
-    hourlyRate: 115,
     halfHourRate: 60,
+    hourlyRate: 115,
+    twoHourRate: 230,
     mics: '4 mic. UHF pro',
     display: 'Pantalla 75" 4K',
     isolation: '-44 dB estudio flotante',
-    highlight: 'Espacio amplio para cumpleaños, despedidas y equipos creativos.',
-    imagePosition: '58% 48%',
-    imageScale: 1.02,
+    audioSpec: 'Subwoofer dedicado de 15" + monitores laterales',
+    highlight: 'Espacio amplio para cumpleaños, despedidas y equipos de trabajo.',
     features: [
-      'Subwoofer dedicado de 15" y monitores laterales',
-      'Consola rápida para encolar canciones desde el celular',
+      'Consola rápida para encolar temas desde el celular',
       'Mesa extendida para tortas, piqueos o pizzas',
       'Descorche opcional con hielo y cristalería lista',
+      'Misma tarifa en fines de semana y feriados',
     ],
   },
   {
-    id: 'vip-stage',
+    id: 'fiesta',
     code: 'BX-04',
-    name: 'VIP Stage',
-    capacityLabel: '15–22 pax',
+    name: 'Fiesta',
+    capacityLabel: '15–22 personas',
     minPax: 15,
     maxPax: 22,
     areaSqm: 46,
-    hourlyRate: 165,
     halfHourRate: 85,
+    hourlyRate: 165,
+    twoHourRate: 330,
     mics: '6 mic. UHF + 2 de mano extra',
     display: 'Doble pantalla 75" 4K + monitor',
     isolation: '-46 dB acústica de cabina',
+    audioSpec: 'Sistema full-range + escena DMX sincronizada',
     highlight: 'La sala insignia con escenario perimetral para celebrar en grande.',
-    imagePosition: '50% 45%',
-    imageScale: 1.0,
     features: [
-      'Escenas DMX sincronizadas con el ritmo vocal',
+      'Escenas DMX calibradas al pulso musical',
       'Atención prioritaria de barra con y sin alcohol',
       'Capacidad cómoda para torta, catering o snacks propios',
       'Misma tarifa plana en feriados y fechas especiales',
     ],
   },
 ];
+
+const EXPERIENCE_PILLARS = [
+  {
+    index: '01',
+    title: 'Ingreso libre de snacks, tortas y pizzas',
+    detail:
+      'Trae tus piqueos, pizza favorita o torta de cumpleaños sin pagar costo de ingreso. Nosotros ponemos las servilletas y el ambiente.',
+    meta: 'S/ 0 ADICIONAL',
+    icon: Utensils,
+  },
+  {
+    index: '02',
+    title: 'Misma tarifa incluso en feriados',
+    detail:
+      'Precios transparentes los 365 días del año. No aplicamos recargos por viernes, sábados ni feriados calendario.',
+    meta: 'TARIFA ESTABLE',
+    icon: Calendar,
+  },
+  {
+    index: '03',
+    title: 'YouTube sin anuncios + micrófonos pro',
+    detail:
+      'Sistema propio conectado a YouTube sin interrupciones comerciales, acompañado de micrófonos UHF inalámbricos con anti-feedback.',
+    meta: 'UHF + 4K SIN CORTES',
+    icon: Mic2,
+  },
+  {
+    index: '04',
+    title: 'Aislamiento acústico -42 dB',
+    detail:
+      'Cabinas construidas con doble cámara fonoabsorbente y paneles de nogal para cantar a todo volumen sin filtraciones.',
+    meta: 'ESTUDIO FLOTANTE',
+    icon: ShieldCheck,
+  },
+] as const;
 
 const BRANCHES: readonly BranchInfo[] = [
   {
@@ -407,27 +439,30 @@ const BRANCHES: readonly BranchInfo[] = [
     reference: 'A dos cuadras del Parque Kennedy, frente al corredor comercial.',
     hours: 'Lun–Jue 14:00–00:30 · Vie–Sáb 13:00–02:30 · Dom 14:00–23:30',
     transit: 'Paradero Pardo · Estacionamientos cercanos',
-    bestFor: 'Grupos grandes, Studio Crew y celebraciones con torta propia.',
+    boxCount: '8 boxes privados (Mini, Estándar, Grupo y Fiesta)',
+    bestFor: 'Grupos grandes, celebraciones con torta propia y reservas largas.',
     phoneDisplay: '+51 1 610 4820',
   },
   {
     id: 'ovalo',
     code: 'MIR-02',
     name: 'Sede Óvalo Miraflores',
-    address: 'Sótano C.C. Caracol, Óvalo Miraflores',
+    address: 'Sótano C.C. Caracol (Óvalo Miraflores)',
     reference: 'Acceso directo por el ingreso principal del centro comercial.',
     hours: 'Lun–Jue 14:00–00:00 · Vie–Sáb 13:00–02:00 · Dom 14:00–23:00',
     transit: 'Óvalo Miraflores · Metropolitano y Av. Larco',
-    bestFor: 'Sesiones espontáneas desde 30 min, Mini Duo y after-office.',
+    boxCount: '6 boxes privados (Mini, Estándar, Grupo y Fiesta)',
+    bestFor: 'Sesiones espontáneas desde 30 min, duetos y after-office.',
     phoneDisplay: '+51 1 610 4895',
   },
 ];
 
-const GENRES: readonly { id: GenreId; label: string; badge: string }[] = [
-  { id: 'rock-es', label: 'Rock en español', badge: '4 tracks' },
-  { id: 'pop-kpop', label: 'Pop & K-Pop', badge: '4 tracks' },
-  { id: 'salsa-cumbia', label: 'Salsa & Cumbia', badge: '4 tracks' },
-  { id: 'baladas-90s', label: 'Baladas 90s', badge: '4 tracks' },
+const GENRES: readonly { id: GenreId; label: string }[] = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'rock-es', label: 'Rock en español' },
+  { id: 'pop-kpop', label: 'Pop & K-Pop' },
+  { id: 'salsa-cumbia', label: 'Salsa & Cumbia' },
+  { id: 'baladas-90s', label: 'Baladas 90s' },
 ];
 
 const SONGS: readonly SongTrack[] = [
@@ -613,6 +648,51 @@ const SONGS: readonly SongTrack[] = [
   },
 ];
 
+const FAQ_ITEMS: readonly FaqItem[] = [
+  {
+    id: 'faq-ingreso',
+    category: 'Comida y bebidas',
+    question: '¿Puedo ingresar con mis propios snacks, torta, pizza o bebidas?',
+    answer:
+      'Sí. El ingreso de snacks, pizzas y tortas de cumpleaños es completamente libre (S/ 0). También contamos con barra con y sin alcohol en sede; si deseas traer una botella propia de licor o vino, puedes sumar el servicio opcional de descorche (S/ 35) que incluye hielera y cristalería.',
+  },
+  {
+    id: 'faq-puntualidad',
+    category: 'Puntualidad',
+    question: '¿Cuánta tolerancia hay al momento de llegar a mi reserva?',
+    answer:
+      'Guardamos tu cabina hasta 10 minutos después de la hora reservada. Te recomendamos llegar 5 minutos antes para probar micrófonos y cargar tu cola de canciones desde el primer minuto contratado.',
+  },
+  {
+    id: 'faq-extensiones',
+    category: 'Tiempo en cabina',
+    question: '¿Puedo extender mi sesión si queremos cantar más tiempo?',
+    answer:
+      'Sí, puedes ampliar en bloques de 30 minutos o 1 hora desde recepción manteniendo la tarifa proporcional de tu formato de box, siempre sujeto a disponibilidad inmediata de la sala.',
+  },
+  {
+    id: 'faq-grupos',
+    category: 'Grupos y cumpleaños',
+    question: '¿Cómo funcionan las reservas grupales y celebraciones de cumpleaños?',
+    answer:
+      'Para grupos de 9 a 14 personas recomendamos el box Grupo y para 15 a 22 personas el box Fiesta. Ambos incluyen mesa amplia para torta o catering, pantallas 75" 4K y control de escenas de luz desde la mesa.',
+  },
+  {
+    id: 'faq-feriados',
+    category: 'Tarifas',
+    question: '¿Cobran recargo en feriados, viernes o sábados por la noche?',
+    answer:
+      'No. Mantenemos exactamente la misma tarifa en soles de lunes a domingo y en todos los feriados del año. Lo que ves en el cotizador BOX-MIR-610 es el monto estimado real de tu cabina.',
+  },
+  {
+    id: 'faq-sistema',
+    category: 'Audio y catálogo',
+    question: '¿Qué plataforma usan para las canciones y cuántos micrófonos incluye?',
+    answer:
+      'Operamos con sistema propio Boxiss conectado a YouTube sin anuncios, por lo que encuentras prácticamente cualquier tema en vivo o karaoke. Cada formato incluye de 2 a 6 micrófonos UHF inalámbricos con anti-feedback.',
+  },
+];
+
 const DURATIONS: readonly { value: DurationHours; label: string; tag: string }[] = [
   { value: 1, label: '1 h', tag: 'Express' },
   { value: 1.5, label: '1.5 h', tag: 'Duetos' },
@@ -630,13 +710,7 @@ const DAYS_OPTIONS: readonly string[] = [
   'Feriado (misma tarifa)',
 ];
 
-const TIME_SLOTS: readonly string[] = [
-  '16:00',
-  '18:00',
-  '20:00',
-  '21:30',
-  '23:00',
-];
+const TIME_SLOTS: readonly string[] = ['16:00', '18:00', '20:00', '21:30', '23:00'];
 
 const PACK_SIN_ALCOHOL_PRICE = 45;
 const DESCORCHE_PRICE = 35;
@@ -695,14 +769,14 @@ function buildSpherePoints(count: number): SpherePoint[] {
       y,
       z,
       phase: (i * 0.41) % (Math.PI * 2),
-      size: 1.2 + ((i * 7) % 10) * 0.16,
+      size: 1.15 + ((i * 7) % 10) * 0.14,
       band: i % 16,
     });
   }
   return pts;
 }
 
-const SPHERE_POINTS: readonly SpherePoint[] = buildSpherePoints(148);
+const SPHERE_POINTS: readonly SpherePoint[] = buildSpherePoints(132);
 
 function isValidPeruPhone(raw: string): boolean {
   const digits = raw.replace(/\D/g, '');
@@ -766,7 +840,7 @@ function useAmbientSynth(activeMood: LightingMood, intensity: number) {
         nodes.lfo.stop();
         void nodes.ctx.close();
       } catch {
-        // Ignore already-closed contexts during teardown
+        // Context already closed during teardown
       }
     }, 360);
   }, []);
@@ -887,7 +961,7 @@ function useAmbientSynth(activeMood: LightingMood, intensity: number) {
         nodes.lfo.stop();
         void nodes.ctx.close();
       } catch {
-        // Ignore
+        // Ignore teardown errors
       }
       nodesRef.current = null;
       analyserRef.current = null;
@@ -898,7 +972,7 @@ function useAmbientSynth(activeMood: LightingMood, intensity: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Interactive 3D Acoustic Sphere / Wave Canvas (HTML5 Canvas 2D, zero WebGL)
+// Flat Vector 3D Fibonacci Wireframe Acoustic Sphere Canvas (60fps, zero fog)
 // ---------------------------------------------------------------------------
 
 interface AcousticSphereCanvasProps {
@@ -960,16 +1034,15 @@ function AcousticSphereCanvas({
     let pointerTargetY = 0;
     let pointerX = 0;
     let pointerY = 0;
-    let scrollNorm = 0;
 
-    let curPrimary = hexToRgb(moodRef.current.primaryHex);
-    let curSecondary = hexToRgb(moodRef.current.secondaryHex);
-    let curGlow = hexToRgb(moodRef.current.glowHex);
+    let curAccent = hexToRgb(moodRef.current.hex);
+    const chalkRgb: [number, number, number] = [246, 245, 240];
+    const ashRgb: [number, number, number] = [154, 154, 163];
 
     const resize = () => {
       const parent = canvas.parentElement;
-      const w = parent ? parent.clientWidth : window.innerWidth;
-      const h = parent ? parent.clientHeight : window.innerHeight;
+      const w = parent ? parent.clientWidth : 400;
+      const h = parent ? parent.clientHeight : 260;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       width = w;
       height = h;
@@ -979,27 +1052,19 @@ function AcousticSphereCanvas({
     };
 
     const handlePointer = (ev: PointerEvent) => {
-      const nx = (ev.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-      const ny = (ev.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = Math.max(-1, Math.min(1, ((ev.clientX - rect.left) / rect.width) * 2 - 1));
+      const ny = Math.max(-1, Math.min(1, ((ev.clientY - rect.top) / rect.height) * 2 - 1));
       pointerTargetX = nx;
       pointerTargetY = ny;
     };
 
-    const handleScroll = () => {
-      const maxScroll = Math.max(
-        1,
-        document.documentElement.scrollHeight - window.innerHeight,
-      );
-      scrollNorm = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-    };
-
     resize();
-    handleScroll();
 
     const ro = new ResizeObserver(resize);
     if (canvas.parentElement) ro.observe(canvas.parentElement);
     window.addEventListener('pointermove', handlePointer, { passive: true });
-    window.addEventListener('scroll', handleScroll, { passive: true });
 
     const drawFrame = (ts: number) => {
       if (lastTs === 0) lastTs = ts;
@@ -1007,35 +1072,21 @@ function AcousticSphereCanvas({
       lastTs = ts;
 
       if (!reducedRef.current) {
-        timeSec += dt * (audioOnRef.current ? 1.35 : 0.92);
+        timeSec += dt * (audioOnRef.current ? 1.25 : 0.78);
       }
 
-      // Smoothly interpolate active lighting mood colors
-      const tPrimary = hexToRgb(moodRef.current.primaryHex);
-      const tSecondary = hexToRgb(moodRef.current.secondaryHex);
-      const tGlow = hexToRgb(moodRef.current.glowHex);
-      const colorStep = reducedRef.current ? 1 : Math.min(1, dt * 4.5);
-      curPrimary = [
-        lerp(curPrimary[0], tPrimary[0], colorStep),
-        lerp(curPrimary[1], tPrimary[1], colorStep),
-        lerp(curPrimary[2], tPrimary[2], colorStep),
-      ];
-      curSecondary = [
-        lerp(curSecondary[0], tSecondary[0], colorStep),
-        lerp(curSecondary[1], tSecondary[1], colorStep),
-        lerp(curSecondary[2], tSecondary[2], colorStep),
-      ];
-      curGlow = [
-        lerp(curGlow[0], tGlow[0], colorStep),
-        lerp(curGlow[1], tGlow[1], colorStep),
-        lerp(curGlow[2], tGlow[2], colorStep),
+      const tAccent = hexToRgb(moodRef.current.hex);
+      const colorStep = reducedRef.current ? 1 : Math.min(1, dt * 5);
+      curAccent = [
+        lerp(curAccent[0], tAccent[0], colorStep),
+        lerp(curAccent[1], tAccent[1], colorStep),
+        lerp(curAccent[2], tAccent[2], colorStep),
       ];
 
       pointerX = lerp(pointerX, pointerTargetX, 0.06);
       pointerY = lerp(pointerY, pointerTargetY, 0.06);
 
-      // Compute acoustic energy (live AnalyserNode when audio pad ON)
-      let avgEnergy = 0.22 + 0.08 * Math.sin(timeSec * 1.4);
+      let avgEnergy = 0.16 + 0.06 * Math.sin(timeSec * 1.4);
       const analyser = analyserRef.current;
       const bins = freqBufferRef.current;
       if (audioOnRef.current && analyser && bins.length > 0) {
@@ -1044,38 +1095,37 @@ function AcousticSphereCanvas({
         for (let i = 0; i < bins.length; i += 1) {
           sum += bins[i];
         }
-        avgEnergy = 0.18 + (sum / (bins.length * 255)) * 1.15;
+        avgEnergy = 0.14 + (sum / (bins.length * 255)) * 1.05;
       }
 
-      const dimFactor = 0.42 + (intensityRef.current / 100) * 0.58;
-      const cx = width * (width < 768 ? 0.5 : 0.62) + pointerX * 26;
-      const cy = height * (width < 768 ? 0.32 : 0.48) + pointerY * 18 - scrollNorm * 32;
-      const baseRadius = Math.min(width, height) * (width < 768 ? 0.34 : 0.37);
-      const radius = baseRadius * (1 + avgEnergy * 0.14);
-      const fov = radius * 3.4;
+      const dimFactor = 0.45 + (intensityRef.current / 100) * 0.55;
+      const cx = width * 0.5 + pointerX * 10;
+      const cy = height * 0.5 + pointerY * 8;
+      const baseRadius = Math.min(width, height) * 0.34;
+      const radius = baseRadius * (1 + avgEnergy * 0.09);
+      const fov = radius * 3.8;
 
       ctx.clearRect(0, 0, width, height);
 
-      // Radial stage glow aura behind 3D sphere
-      const aura = ctx.createRadialGradient(cx, cy, radius * 0.08, cx, cy, radius * 1.9);
-      aura.addColorStop(
-        0,
-        `rgba(${Math.round(curPrimary[0])}, ${Math.round(curPrimary[1])}, ${Math.round(
-          curPrimary[2],
-        )}, ${0.28 * dimFactor})`,
-      );
-      aura.addColorStop(
-        0.48,
-        `rgba(${Math.round(curGlow[0])}, ${Math.round(curGlow[1])}, ${Math.round(
-          curGlow[2],
-        )}, ${0.12 * dimFactor})`,
-      );
-      aura.addColorStop(1, 'rgba(7, 7, 12, 0)');
-      ctx.fillStyle = aura;
-      ctx.fillRect(0, 0, width, height);
+      // Subtle architectural crosshair axes
+      ctx.strokeStyle = 'rgba(42, 42, 50, 0.9)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(16, cy);
+      ctx.lineTo(width - 16, cy);
+      ctx.moveTo(cx, 16);
+      ctx.lineTo(cx, height - 16);
+      ctx.stroke();
 
-      const rotY = timeSec * 0.28 + pointerX * 0.48 + scrollNorm * 1.8;
-      const rotX = 0.36 + Math.sin(timeSec * 0.21) * 0.12 + pointerY * 0.32;
+      // Flat concentric calibration ring
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseRadius * 1.18, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(42, 42, 50, 0.95)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const rotY = timeSec * 0.32 + pointerX * 0.52;
+      const rotX = 0.38 + Math.sin(timeSec * 0.2) * 0.1 + pointerY * 0.28;
       const cosY = Math.cos(rotY);
       const sinY = Math.sin(rotY);
       const cosX = Math.cos(rotX);
@@ -1086,7 +1136,7 @@ function AcousticSphereCanvas({
         const z1 = px * sinY + pz * cosY;
         const y2 = py * cosX - z1 * sinX;
         const z2 = py * sinX + z1 * cosX;
-        const scale = fov / (fov + z2 + radius * 0.9);
+        const scale = fov / (fov + z2 + radius * 0.85);
         return {
           sx: cx + x1 * scale,
           sy: cy + y2 * scale,
@@ -1095,29 +1145,30 @@ function AcousticSphereCanvas({
         };
       };
 
-      // Draw pulsating harmonic latitude & orbital rings
+      // Clean wireframe latitude/orbital rings
       const ringConfigs = [
-        { tiltX: 0, tiltZ: 0, scale: 1.04, mix: 0 },
-        { tiltX: 0.72, tiltZ: 0.2, scale: 1.18, mix: 0.5 },
-        { tiltX: -0.68, tiltZ: 0.48, scale: 1.28, mix: 1 },
-        { tiltX: 1.15, tiltZ: -0.35, scale: 0.86, mix: 0.25 },
-        { tiltX: 0.25, tiltZ: 1.18, scale: 0.94, mix: 0.75 },
+        { tiltX: 0, tiltZ: 0, scale: 1.0, useAccent: true },
+        { tiltX: 0.78, tiltZ: 0.16, scale: 1.0, useAccent: false },
+        { tiltX: -0.78, tiltZ: 0.42, scale: 1.0, useAccent: false },
+        { tiltX: 1.32, tiltZ: -0.25, scale: 0.84, useAccent: false },
+        { tiltX: 0.24, tiltZ: 1.18, scale: 0.92, useAccent: true },
       ];
 
       ringConfigs.forEach((cfg, ringIdx) => {
-        const steps = 84;
+        const steps = 72;
         const cX = Math.cos(cfg.tiltX);
         const sX = Math.sin(cfg.tiltX);
-        const cZ = Math.cos(cfg.tiltZ + timeSec * 0.08 * (ringIdx % 2 === 0 ? 1 : -1));
-        const sZ = Math.sin(cfg.tiltZ + timeSec * 0.08 * (ringIdx % 2 === 0 ? 1 : -1));
+        const spinZ = cfg.tiltZ + timeSec * 0.08 * (ringIdx % 2 === 0 ? 1 : -1);
+        const cZ = Math.cos(spinZ);
+        const sZ = Math.sin(spinZ);
 
         ctx.beginPath();
         for (let i = 0; i <= steps; i += 1) {
           const a = (i / steps) * Math.PI * 2;
           const wave =
             1 +
-            Math.sin(a * (4 + ringIdx) + timeSec * (1.8 + ringIdx * 0.2)) *
-              (0.03 + avgEnergy * 0.09);
+            Math.sin(a * (4 + ringIdx) + timeSec * (1.5 + ringIdx * 0.2)) *
+              (0.015 + avgEnergy * 0.06);
           const rr = radius * cfg.scale * wave;
           const rx = Math.cos(a) * rr;
           const ry = Math.sin(a) * rr;
@@ -1130,53 +1181,66 @@ function AcousticSphereCanvas({
           else ctx.lineTo(p.sx, p.sy);
         }
 
-        const rCol = Math.round(lerp(curPrimary[0], curSecondary[0], cfg.mix));
-        const gCol = Math.round(lerp(curPrimary[1], curSecondary[1], cfg.mix));
-        const bCol = Math.round(lerp(curPrimary[2], curSecondary[2], cfg.mix));
-        ctx.strokeStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${(0.22 + avgEnergy * 0.28) * dimFactor})`;
-        ctx.lineWidth = ringIdx === 0 ? 1.5 : 1.0;
+        if (cfg.useAccent) {
+          ctx.strokeStyle = `rgba(${Math.round(curAccent[0])}, ${Math.round(
+            curAccent[1],
+          )}, ${Math.round(curAccent[2])}, ${(0.42 + avgEnergy * 0.35) * dimFactor})`;
+          ctx.lineWidth = ringIdx === 0 ? 1.4 : 1;
+        } else {
+          ctx.strokeStyle = `rgba(${ashRgb[0]}, ${ashRgb[1]}, ${ashRgb[2]}, ${
+            0.24 * dimFactor
+          })`;
+          ctx.lineWidth = 0.85;
+        }
         ctx.stroke();
       });
 
-      // Radial acoustic equalizer spikes along equatorial plane
-      const spikeCount = 36;
+      // Equatorial radial acoustic tick vectors
+      const spikeCount = 32;
       for (let i = 0; i < spikeCount; i += 1) {
         const a = (i / spikeCount) * Math.PI * 2;
         const binVal =
           audioOnRef.current && analyser
             ? bins[i % bins.length] / 255
-            : 0.25 + 0.22 * Math.sin(timeSec * 3.1 + i * 0.55);
-        const len = radius * (0.06 + binVal * (audioOnRef.current ? 0.36 : 0.18));
+            : 0.2 + 0.18 * Math.sin(timeSec * 2.6 + i * 0.62);
+        const len = radius * (0.04 + binVal * (audioOnRef.current ? 0.28 : 0.12));
         const rInner = radius * 1.03;
         const rOuter = rInner + len;
         const p1 = project(Math.cos(a) * rInner, 0, Math.sin(a) * rInner);
         const p2 = project(Math.cos(a) * rOuter, 0, Math.sin(a) * rOuter);
 
-        const mix = i / spikeCount;
-        const rCol = Math.round(lerp(curSecondary[0], curGlow[0], mix));
-        const gCol = Math.round(lerp(curSecondary[1], curGlow[1], mix));
-        const bCol = Math.round(lerp(curSecondary[2], curGlow[2], mix));
         ctx.beginPath();
         ctx.moveTo(p1.sx, p1.sy);
         ctx.lineTo(p2.sx, p2.sy);
-        ctx.strokeStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${(0.35 + binVal * 0.48) * dimFactor})`;
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle =
+          i % 4 === 0
+            ? `rgba(${Math.round(curAccent[0])}, ${Math.round(
+                curAccent[1],
+              )}, ${Math.round(curAccent[2])}, ${(0.55 + binVal * 0.35) * dimFactor})`
+            : `rgba(${chalkRgb[0]}, ${chalkRgb[1]}, ${chalkRgb[2]}, ${
+                (0.28 + binVal * 0.3) * dimFactor
+              })`;
+        ctx.lineWidth = i % 4 === 0 ? 1.4 : 1;
         ctx.stroke();
       }
 
-      // Project Fibonacci sphere acoustic particles & subtle depth sort
-      const projected = SPHERE_POINTS.map((pt) => {
+      // Depth-sorted crisp solid Fibonacci nodes (zero halo circles)
+      const projected = SPHERE_POINTS.map((pt, idx) => {
         const binEnergy =
           audioOnRef.current && analyser
             ? bins[pt.band % bins.length] / 255
-            : 0.28 + 0.22 * Math.sin(timeSec * 2.2 + pt.phase);
-        const disp = 1 + binEnergy * (audioOnRef.current ? 0.28 : 0.12);
-        const p = project(pt.x * radius * disp, pt.y * radius * disp, pt.z * radius * disp);
+            : 0.22 + 0.18 * Math.sin(timeSec * 2.0 + pt.phase);
+        const disp = 1 + binEnergy * (audioOnRef.current ? 0.22 : 0.08);
+        const p = project(
+          pt.x * radius * disp,
+          pt.y * radius * disp,
+          pt.z * radius * disp,
+        );
         return {
           ...p,
           size: pt.size,
-          phase: pt.phase,
           energy: binEnergy,
+          accentNode: idx % 5 === 0,
         };
       });
 
@@ -1184,27 +1248,22 @@ function AcousticSphereCanvas({
 
       for (let i = 0; i < projected.length; i += 1) {
         const p = projected[i];
-        const depthNorm = Math.max(0, Math.min(1, 0.5 - p.z / (radius * 2.2)));
-        const dotRadius = Math.max(0.7, p.size * p.scale * (0.75 + p.energy * 0.9));
-        const mix = (p.phase / (Math.PI * 2) + depthNorm * 0.4) % 1;
-        const rCol = Math.round(lerp(curPrimary[0], curSecondary[0], mix));
-        const gCol = Math.round(lerp(curPrimary[1], curSecondary[1], mix));
-        const bCol = Math.round(lerp(curPrimary[2], curSecondary[2], mix));
-        const alpha = (0.16 + depthNorm * 0.72) * dimFactor;
+        const depthNorm = Math.max(0, Math.min(1, 0.5 - p.z / (radius * 2.1)));
+        const dotRadius = Math.max(0.85, p.size * p.scale * (0.72 + p.energy * 0.55));
+        const alpha = (0.18 + depthNorm * 0.78) * dimFactor;
 
         ctx.beginPath();
         ctx.arc(p.sx, p.sy, dotRadius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha})`;
-        ctx.fill();
-
-        if (depthNorm > 0.7 && p.energy > 0.36) {
-          ctx.beginPath();
-          ctx.arc(p.sx, p.sy, dotRadius * 2.6, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${Math.round(curGlow[0])}, ${Math.round(
-            curGlow[1],
-          )}, ${Math.round(curGlow[2])}, ${0.09 * dimFactor})`;
-          ctx.fill();
+        if (p.accentNode) {
+          ctx.fillStyle = `rgba(${Math.round(curAccent[0])}, ${Math.round(
+            curAccent[1],
+          )}, ${Math.round(curAccent[2])}, ${alpha})`;
+        } else {
+          ctx.fillStyle = `rgba(${chalkRgb[0]}, ${chalkRgb[1]}, ${chalkRgb[2]}, ${
+            alpha * 0.86
+          })`;
         }
+        ctx.fill();
       }
 
       if (!reducedRef.current) {
@@ -1223,7 +1282,6 @@ function AcousticSphereCanvas({
       window.cancelAnimationFrame(rafId);
       ro.disconnect();
       window.removeEventListener('pointermove', handlePointer);
-      window.removeEventListener('scroll', handleScroll);
     };
   }, [analyserRef, freqBufferRef]);
 
@@ -1231,122 +1289,30 @@ function AcousticSphereCanvas({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none h-full w-full block"
+      className="pointer-events-none block h-full w-full"
     />
   );
 }
 
 // ---------------------------------------------------------------------------
-// Subtle Desktop Magnetic Cursor (pointer: fine only)
-// ---------------------------------------------------------------------------
-
-function MagneticCursor({ accentHex }: { accentHex: string }) {
-  const reducedMotion = useReducedMotion();
-  const [enabled, setEnabled] = useState(false);
-  const [hovering, setHovering] = useState(false);
-  const [visible, setVisible] = useState(false);
-
-  const mouseX = useMotionValue(-120);
-  const mouseY = useMotionValue(-120);
-  const ringX = useSpring(mouseX, { stiffness: 280, damping: 26, mass: 0.45 });
-  const ringY = useSpring(mouseY, { stiffness: 280, damping: 26, mass: 0.45 });
-
-  useEffect(() => {
-    if (reducedMotion || typeof window === 'undefined') return;
-    const mq = window.matchMedia('(pointer: fine)');
-    const sync = () => setEnabled(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, [reducedMotion]);
-
-  useEffect(() => {
-    if (!enabled) return;
-
-    const handleMove = (ev: PointerEvent) => {
-      mouseX.set(ev.clientX);
-      mouseY.set(ev.clientY);
-      setVisible(true);
-    };
-
-    const handleOver = (ev: PointerEvent) => {
-      const target = ev.target as HTMLElement | null;
-      if (!target) return;
-      const interactive = target.closest('a, button, input, select, [data-cursor="magnetic"]');
-      setHovering(Boolean(interactive));
-    };
-
-    const handleLeave = () => setVisible(false);
-
-    window.addEventListener('pointermove', handleMove, { passive: true });
-    document.addEventListener('pointerover', handleOver, { passive: true });
-    document.documentElement.addEventListener('pointerleave', handleLeave);
-
-    return () => {
-      window.removeEventListener('pointermove', handleMove);
-      document.removeEventListener('pointerover', handleOver);
-      document.documentElement.removeEventListener('pointerleave', handleLeave);
-    };
-  }, [enabled, mouseX, mouseY]);
-
-  if (!enabled) return null;
-
-  return (
-    <>
-      <motion.div
-        aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-[120] hidden rounded-full border md:block mix-blend-screen"
-        style={{
-          x: ringX,
-          y: ringY,
-          translateX: '-50%',
-          translateY: '-50%',
-          borderColor: hovering ? accentHex : 'rgba(242,244,255,0.45)',
-          boxShadow: hovering ? `0 0 18px ${accentHex}66` : 'none',
-        }}
-        animate={{
-          width: hovering ? 46 : 28,
-          height: hovering ? 46 : 28,
-          opacity: visible ? 1 : 0,
-        }}
-        transition={{ duration: 0.22, ease: EASE_LUSION }}
-      />
-      <motion.div
-        aria-hidden="true"
-        className="pointer-events-none fixed left-0 top-0 z-[121] hidden h-1.5 w-1.5 rounded-full md:block"
-        style={{
-          x: mouseX,
-          y: mouseY,
-          translateX: '-50%',
-          translateY: '-50%',
-          backgroundColor: hovering ? accentHex : '#F2F4FF',
-        }}
-        animate={{ opacity: visible ? 1 : 0, scale: hovering ? 0.65 : 1 }}
-        transition={{ duration: 0.16 }}
-      />
-    </>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Micro Components
+// Flat Micro Components
 // ---------------------------------------------------------------------------
 
 function WaveformEmblem({ accentHex }: { accentHex: string }) {
   return (
     <svg
-      width="26"
-      height="20"
-      viewBox="0 0 26 20"
+      width="24"
+      height="18"
+      viewBox="0 0 24 18"
       fill="none"
       aria-hidden="true"
       className="shrink-0"
     >
-      <rect x="1" y="7" width="3" height="6" rx="1.5" fill="#F2F4FF" />
-      <rect x="6" y="3" width="3" height="14" rx="1.5" fill={accentHex} />
-      <rect x="11.5" y="1" width="3" height="18" rx="1.5" fill="#F2F4FF" />
-      <rect x="17" y="4.5" width="3" height="11" rx="1.5" fill="#00F0FF" />
-      <rect x="22" y="7.5" width="3" height="5" rx="1.5" fill="#FF2E88" />
+      <rect x="0.5" y="6" width="3" height="6" fill="#F6F5F0" />
+      <rect x="5.5" y="2.5" width="3" height="13" fill={accentHex} />
+      <rect x="10.5" y="0.5" width="3" height="17" fill="#F6F5F0" />
+      <rect x="15.5" y="4" width="3" height="10" fill="#9A9AA3" />
+      <rect x="20.5" y="7" width="3" height="4" fill={accentHex} />
     </svg>
   );
 }
@@ -1354,13 +1320,11 @@ function WaveformEmblem({ accentHex }: { accentHex: string }) {
 function EqualizerBars({
   active,
   accentHex,
-  secondaryHex,
   bars = 4,
   heightClass = 'h-3.5',
 }: {
   active: boolean;
   accentHex: string;
-  secondaryHex: string;
   bars?: number;
   heightClass?: string;
 }) {
@@ -1372,10 +1336,10 @@ function EqualizerBars({
         return (
           <motion.span
             key={idx}
-            className="w-[2.5px] rounded-full origin-bottom"
+            className="w-[2.5px] origin-bottom"
             style={{
               height: '100%',
-              backgroundColor: idx % 2 === 0 ? accentHex : secondaryHex,
+              backgroundColor: idx % 2 === 0 ? accentHex : '#F6F5F0',
             }}
             animate={
               active
@@ -1406,36 +1370,34 @@ function EqualizerBars({
   );
 }
 
-interface MagneticPillButtonProps {
+interface MagneticButtonProps {
   children: React.ReactNode;
   onClick?: () => void;
   className?: string;
-  accentBg?: string;
   type?: 'button' | 'submit';
   ariaLabel?: string;
 }
 
-function MagneticPillButton({
+function MagneticButton({
   children,
   onClick,
   className = '',
-  accentBg,
   type = 'button',
   ariaLabel,
-}: MagneticPillButtonProps) {
+}: MagneticButtonProps) {
   const ref = useRef<HTMLButtonElement | null>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const sx = useSpring(x, { stiffness: 320, damping: 20, mass: 0.3 });
-  const sy = useSpring(y, { stiffness: 320, damping: 20, mass: 0.3 });
+  const sx = useSpring(x, { stiffness: 320, damping: 22, mass: 0.3 });
+  const sy = useSpring(y, { stiffness: 320, damping: 22, mass: 0.3 });
 
   const handleMove = (ev: React.PointerEvent<HTMLButtonElement>) => {
     if (ev.pointerType !== 'mouse' || !ref.current) return;
     const rect = ref.current.getBoundingClientRect();
     const dx = ev.clientX - (rect.left + rect.width / 2);
     const dy = ev.clientY - (rect.top + rect.height / 2);
-    x.set(dx * 0.18);
-    y.set(dy * 0.24);
+    x.set(dx * 0.14);
+    y.set(dy * 0.2);
   };
 
   const handleLeave = () => {
@@ -1451,9 +1413,8 @@ function MagneticPillButton({
       onClick={onClick}
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
-      style={{ x: sx, y: sy, backgroundColor: accentBg }}
-      whileTap={{ scale: 0.96 }}
-      data-cursor="magnetic"
+      style={{ x: sx, y: sy }}
+      whileTap={{ scale: 0.97 }}
       className={className}
     >
       {children}
@@ -1466,14 +1427,14 @@ function MagneticPillButton({
 // ---------------------------------------------------------------------------
 
 export function BoxissKaraokeSite() {
-  const [moodId, setMoodId] = useState<MoodId>('neon-tokyo');
+  const [moodId, setMoodId] = useState<MoodId>('tokyo-red');
   const [ledIntensity, setLedIntensity] = useState<number>(85);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [hoveredNav, setHoveredNav] = useState<SectionId>('stage');
+  const [hoveredNav, setHoveredNav] = useState<SectionId>('inicio');
   const [scrolled, setScrolled] = useState(false);
 
   // Rooms & Booking
-  const [selectedRoomId, setSelectedRoomId] = useState<RoomId>('box-lounge');
+  const [selectedRoomId, setSelectedRoomId] = useState<RoomId>('estandar');
   const [branchId, setBranchId] = useState<BranchId>('pardo');
   const [durationHours, setDurationHours] = useState<DurationHours>(2);
   const [addNonAlcoholicPack, setAddNonAlcoholicPack] = useState(false);
@@ -1487,10 +1448,14 @@ export function BoxissKaraokeSite() {
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  // Playlist Queue
-  const [activeGenre, setActiveGenre] = useState<GenreId>('rock-es');
-  const [queuedIds, setQueuedIds] = useState<string[]>(['trk-01', 'trk-05']);
+  // Song Catalog & Queue
+  const [activeGenre, setActiveGenre] = useState<GenreId>('todos');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [queuedIds, setQueuedIds] = useState<string[]>(['trk-01', 'trk-05', 'trk-09']);
   const [previewTrackId, setPreviewTrackId] = useState<string | null>('trk-01');
+
+  // FAQ Accordion
+  const [openFaqId, setOpenFaqId] = useState<string | null>('faq-ingreso');
 
   const activeMood = useMemo(() => getMood(moodId), [moodId]);
   const selectedRoom = useMemo(
@@ -1509,10 +1474,22 @@ export function BoxissKaraokeSite() {
     () => getMood(hoveredNavItem.previewMood),
     [hoveredNavItem.previewMood],
   );
-  const genreSongs = useMemo(
-    () => SONGS.filter((s) => s.genre === activeGenre),
-    [activeGenre],
-  );
+
+  const filteredSongs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return SONGS.filter((song) => {
+      const matchesGenre = activeGenre === 'todos' || song.genre === activeGenre;
+      if (!matchesGenre) return false;
+      if (!q) return true;
+      return (
+        song.title.toLowerCase().includes(q) ||
+        song.artist.toLowerCase().includes(q) ||
+        song.vocalKey.toLowerCase().includes(q) ||
+        song.year.includes(q)
+      );
+    });
+  }, [activeGenre, searchQuery]);
+
   const queuedSongs = useMemo(
     () =>
       queuedIds
@@ -1541,7 +1518,6 @@ export function BoxissKaraokeSite() {
   );
   const grandTotal = roomSubtotal + extrasTotal;
 
-  // Helpers
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
   }, []);
@@ -1553,13 +1529,13 @@ export function BoxissKaraokeSite() {
   }, [toastMsg]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 36);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Lock scroll & Escape handler for full-screen Lusion menu
+  // Lock scroll & Escape handler for fullscreen dynamic menu
   useEffect(() => {
     if (!menuOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -1586,8 +1562,8 @@ export function BoxissKaraokeSite() {
     (room: RoomFormat) => {
       setSelectedRoomId(room.id);
       setBookingConfirmed(false);
-      showToast(`${room.name} (${room.capacityLabel}) cargado en tu reserva`);
-      scrollToSection('reserva');
+      showToast(`Box ${room.name} (${room.capacityLabel}) cargado en tu reserva`);
+      scrollToSection('reservar');
     },
     [scrollToSection, showToast],
   );
@@ -1598,7 +1574,7 @@ export function BoxissKaraokeSite() {
       setBookingConfirmed(false);
       const found = BRANCHES.find((b) => b.id === branch);
       if (found) showToast(`${found.name} seleccionada`);
-      scrollToSection('reserva');
+      scrollToSection('reservar');
     },
     [scrollToSection, showToast],
   );
@@ -1634,7 +1610,7 @@ export function BoxissKaraokeSite() {
         : 'Por elegir al llegar';
 
     return [
-      `Hola Boxiss Karaoke Miraflores, quiero confirmar mi pre-reserva:`,
+      'Hola Boxiss Karaoke Miraflores, quiero confirmar mi pre-reserva:',
       `Código: ${BOOKING_CODE_BASE}`,
       `Nombre: ${guestName.trim() || 'Por confirmar'}`,
       `WhatsApp: ${guestPhone.trim() || 'Por confirmar'}`,
@@ -1673,7 +1649,8 @@ export function BoxissKaraokeSite() {
         nextErrors.name = 'Ingresa tu nombre para registrar el box.';
       }
       if (!isValidPeruPhone(guestPhone)) {
-        nextErrors.phone = 'Ingresa un celular peruano válido (9 dígitos, empieza en 9).';
+        nextErrors.phone =
+          'Ingresa un celular peruano válido (9 dígitos, empieza en 9).';
       }
       setFormErrors(nextErrors);
       if (Object.keys(nextErrors).length > 0) return;
@@ -1709,37 +1686,27 @@ export function BoxissKaraokeSite() {
     }
   }, [reservationSummary, showToast]);
 
-  const photoOpacity = 0.55 + (ledIntensity / 100) * 0.45;
-
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className="relative min-h-screen w-full overflow-x-clip bg-[#07070C] text-[#F2F4FF] font-dm-sans selection:bg-[#6346FF] selection:text-[#F2F4FF]"
+        className="relative min-h-screen w-full overflow-x-clip bg-[#0D0D0F] text-[#F6F5F0] selection:bg-[#F6F5F0] selection:text-[#0D0D0F]"
+        style={{ fontFamily: 'var(--font-dm-sans), sans-serif' }}
       >
-        {/* Subtle Film Grain & Accent Ambient Edge */}
-        <div
-          aria-hidden="true"
-          className="film-grain pointer-events-none fixed inset-0 z-[2] opacity-[0.14]"
-        />
-
-        {/* Desktop Custom Magnetic Cursor */}
-        <MagneticCursor accentHex={activeMood.secondaryHex} />
-
-        {/* Subtle Floating Toast Notification */}
+        {/* Solid Opaque Toast Notification */}
         <AnimatePresence>
           {toastMsg && (
             <motion.div
               role="status"
               aria-live="polite"
-              initial={{ opacity: 0, y: 18, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 14, scale: 0.96 }}
-              transition={{ duration: 0.25, ease: EASE_LUSION }}
-              className="fixed bottom-20 right-4 z-[95] flex items-center gap-2.5 rounded-full border border-white/15 bg-[#11111B]/95 px-4 py-2.5 text-xs font-medium text-[#F2F4FF] shadow-2xl backdrop-blur-xl sm:bottom-6 sm:right-6"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
+              transition={{ duration: 0.22, ease: EASE_ARCH }}
+              className="fixed bottom-20 right-4 z-[95] flex items-center gap-2.5 border border-[#2A2A32] bg-[#16161A] px-4 py-2.5 text-xs font-medium text-[#F6F5F0] sm:bottom-6 sm:right-6"
             >
               <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: activeMood.secondaryHex }}
+                className="h-2 w-2 shrink-0"
+                style={{ backgroundColor: activeMood.hex }}
               />
               <span>{toastMsg}</span>
             </motion.div>
@@ -1747,38 +1714,42 @@ export function BoxissKaraokeSite() {
         </AnimatePresence>
 
         {/* ----------------------------------------------------------------- */}
-        {/* Floating Minimal Header (Exact Lusion.co Grammar)                 */}
+        {/* Solid Opaque Floating Capsule Header                              */}
         {/* ----------------------------------------------------------------- */}
         <header
-          className={`fixed inset-x-0 top-0 z-[80] transition-all duration-300 ${
+          className={`fixed inset-x-0 top-0 z-[80] transition-colors duration-200 ${
             scrolled && !menuOpen
-              ? 'bg-[#07070C]/75 backdrop-blur-xl border-b border-white/[0.06]'
-              : 'bg-transparent'
+              ? 'border-b border-[#2A2A32] bg-[#0D0D0F]'
+              : 'bg-[#0D0D0F]'
           }`}
         >
-          <div className="mx-auto flex h-18 max-w-[1440px] items-center justify-between gap-2 px-4 sm:h-20 sm:px-8">
-            {/* Left minimal emblem + BOXISS */}
+          <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-2 px-4 sm:h-[72px] sm:px-8">
             <button
               type="button"
-              onClick={() => scrollToSection('stage')}
-              data-cursor="magnetic"
-              className="group flex items-center gap-2.5 rounded-full py-1.5 pr-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]"
+              onClick={() => scrollToSection('inicio')}
+              className="flex min-w-0 items-center gap-2.5 py-1 pr-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0]"
               aria-label="Boxiss Karaoke Miraflores — Ir al inicio"
             >
-              <WaveformEmblem accentHex={activeMood.primaryHex} />
-              <span className="flex items-baseline gap-2">
-                <span className="font-syne text-lg font-extrabold tracking-[-0.03em] text-[#F2F4FF] sm:text-xl">
+              <WaveformEmblem accentHex={activeMood.hex} />
+              <span className="flex items-baseline gap-2 truncate">
+                <span
+                  className="text-base font-semibold tracking-[-0.025em] text-[#F6F5F0] sm:text-lg"
+                  style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                >
                   BOXISS
                 </span>
-                <span className="hidden font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2F4FF]/55 md:inline">
+                <span
+                  className="hidden text-[10px] uppercase tracking-[0.2em] text-[#9A9AA3] md:inline"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
                   MIRAFLORES
                 </span>
               </span>
             </button>
 
-            {/* Right capsule cluster */}
-            <div className="flex items-center gap-1.5 rounded-full border border-white/12 bg-[#11111B]/72 p-1.5 backdrop-blur-xl sm:gap-2">
-              {/* 1. Ambient Audio Pulse Button */}
+            {/* Floating Opaque Capsule Cluster */}
+            <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-[#16161A] p-1 sm:gap-2">
+              {/* Optional Audio Pad Toggle (OFF by default) */}
               <button
                 type="button"
                 onClick={toggleAudio}
@@ -1788,48 +1759,51 @@ export function BoxissKaraokeSite() {
                     ? 'Desactivar audio ambiente'
                     : 'Activar audio ambiente sintetizado'
                 }
-                data-cursor="magnetic"
-                className="flex h-9 items-center gap-2 rounded-full border border-white/10 px-2.5 text-[11px] font-mono uppercase tracking-[0.12em] text-[#F2F4FF] transition hover:border-white/30 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] sm:px-3"
+                className="flex h-8 items-center gap-2 rounded-full border border-[#2A2A32] px-2.5 text-[10px] uppercase tracking-[0.14em] text-[#F6F5F0] transition-colors hover:border-[#F6F5F0]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] sm:h-9 sm:px-3"
+                style={{ fontFamily: 'var(--font-mono), monospace' }}
               >
                 <EqualizerBars
                   active={audioOn}
-                  accentHex={activeMood.secondaryHex}
-                  secondaryHex={activeMood.glowHex}
+                  accentHex={activeMood.hex}
                   bars={4}
                   heightClass="h-3"
                 />
-                <span className="hidden sm:inline">{audioOn ? 'ON' : 'OFF'}</span>
+                <span className="hidden sm:inline">
+                  {audioOn ? 'AUDIO ON' : 'AUDIO'}
+                </span>
               </button>
 
-              {/* 2. Magnetic Pill CTA */}
-              <MagneticPillButton
-                onClick={() => scrollToSection('reserva')}
-                className="group relative hidden h-9 items-center gap-1.5 overflow-hidden rounded-full bg-[#F2F4FF] px-4 text-[11px] font-space font-semibold uppercase tracking-[0.08em] text-[#07070C] transition-colors duration-300 hover:bg-[#00F0FF] sm:inline-flex focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]"
+              {/* Magnetic Solid Primary CTA */}
+              <MagneticButton
+                onClick={() => scrollToSection('reservar')}
+                className="group hidden h-9 items-center gap-1.5 rounded-full bg-[#F6F5F0] px-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#0D0D0F] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] sm:inline-flex"
               >
-                <span>RESERVAR BOX</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
-              </MagneticPillButton>
+                <span style={{ fontFamily: 'var(--font-space), sans-serif' }}>
+                  RESERVAR BOX
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </MagneticButton>
 
-              {/* 3. Morphing Menu Pill */}
+              {/* Morphing Menu Pill */}
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-expanded={menuOpen}
                 aria-controls="boxiss-fullscreen-menu"
-                data-cursor="magnetic"
-                className="flex h-9 items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-3.5 text-[11px] font-space font-semibold uppercase tracking-[0.12em] text-[#F2F4FF] transition-all duration-300 hover:bg-[#F2F4FF] hover:text-[#07070C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] sm:px-4"
+                className="flex h-8 items-center gap-2 rounded-full border border-white/15 bg-[#0D0D0F] px-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#F6F5F0] transition-colors hover:border-[#F6F5F0] hover:bg-[#F6F5F0] hover:text-[#0D0D0F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] sm:h-9 sm:px-4"
+                style={{ fontFamily: 'var(--font-space), sans-serif' }}
               >
                 <span>{menuOpen ? 'CERRAR' : 'MENÚ'}</span>
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-2 w-2 items-center justify-center transition-all"
+                  className="inline-flex h-2 w-2 items-center justify-center"
                 >
                   {menuOpen ? (
                     <span className="h-[1.5px] w-2.5 bg-current" />
                   ) : (
                     <span
                       className="h-1.5 w-1.5 rounded-full"
-                      style={{ backgroundColor: activeMood.secondaryHex }}
+                      style={{ backgroundColor: activeMood.hex }}
                     />
                   )}
                 </span>
@@ -1839,7 +1813,7 @@ export function BoxissKaraokeSite() {
         </header>
 
         {/* ----------------------------------------------------------------- */}
-        {/* Full-Screen Dynamic Lusion Menu Overlay                           */}
+        {/* Fullscreen Dynamic Menu Overlay (All 6 items fit 1280×800)        */}
         {/* ----------------------------------------------------------------- */}
         <AnimatePresence>
           {menuOpen && (
@@ -1848,43 +1822,37 @@ export function BoxissKaraokeSite() {
               role="dialog"
               aria-modal="true"
               aria-label="Menú principal de Boxiss Karaoke"
-              initial={{ clipPath: 'inset(0 0 100% 0)', opacity: 0.96 }}
-              animate={{ clipPath: 'inset(0 0 0% 0)', opacity: 1 }}
-              exit={{ clipPath: 'inset(0 0 100% 0)', opacity: 0.96 }}
-              transition={{ duration: 0.56, ease: EASE_LUSION }}
-              className="fixed inset-0 z-[75] flex flex-col justify-between bg-[#07070C] text-[#F2F4FF] overflow-y-auto thin-scroll-dark"
+              initial={{ clipPath: 'inset(0 0 100% 0)' }}
+              animate={{ clipPath: 'inset(0 0 0% 0)' }}
+              exit={{ clipPath: 'inset(0 0 100% 0)' }}
+              transition={{ duration: 0.45, ease: EASE_ARCH }}
+              className="fixed inset-0 z-[75] flex flex-col justify-between overflow-y-auto bg-[#0D0D0F] text-[#F6F5F0]"
             >
-              {/* Atmospheric ambient glow tied to hovered menu item */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 transition-all duration-700"
-                style={{
-                  background: `radial-gradient(circle at 74% 48%, ${previewMenuMood.primaryHex}33 0%, ${previewMenuMood.glowHex}18 32%, transparent 66%)`,
-                }}
-              />
-
-              <div className="relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-10 px-5 pt-24 pb-10 sm:px-8 lg:grid-cols-12 lg:gap-12">
-                {/* Left Column: Giant Kinetic Stacked Nav Items */}
+              <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-8 px-4 pt-20 pb-6 sm:px-8 lg:grid-cols-12 lg:gap-12">
+                {/* Left: 6 Stacked Architectural Nav Rows */}
                 <nav
                   aria-label="Secciones de Boxiss Karaoke"
-                  className="lg:col-span-7 flex flex-col"
+                  className="flex flex-col lg:col-span-7"
                 >
-                  <p className="mb-5 font-mono text-[11px] uppercase tracking-[0.22em] text-[#F2F4FF]/50">
-                    NAVEGACIÓN • BOXISS MIRAFLORES
+                  <p
+                    className="mb-3 text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    NAVEGACIÓN · BOXISS MIRAFLORES
                   </p>
-                  <ul className="flex flex-col divide-y divide-white/[0.08] border-y border-white/[0.08]">
+                  <ul className="flex flex-col divide-y divide-[#2A2A32] border-y border-[#2A2A32]">
                     {NAV_ITEMS.map((item, idx) => {
                       const isActive = hoveredNav === item.id;
                       const itemMood = getMood(item.previewMood);
                       return (
                         <motion.li
                           key={item.id}
-                          initial={{ opacity: 0, y: 24 }}
+                          initial={{ opacity: 0, y: 16 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{
-                            delay: 0.06 + idx * 0.045,
-                            duration: 0.45,
-                            ease: EASE_LUSION,
+                            delay: 0.05 + idx * 0.035,
+                            duration: 0.36,
+                            ease: EASE_ARCH,
                           }}
                         >
                           <button
@@ -1892,34 +1860,37 @@ export function BoxissKaraokeSite() {
                             onMouseEnter={() => setHoveredNav(item.id)}
                             onFocus={() => setHoveredNav(item.id)}
                             onClick={() => scrollToSection(item.id)}
-                            className="group flex w-full flex-col gap-1 py-4 text-left sm:flex-row sm:items-baseline sm:justify-between sm:py-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]"
+                            className="group flex w-full flex-col gap-1 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F6F5F0] sm:flex-row sm:items-baseline sm:justify-between sm:py-3.5"
                           >
-                            <span className="flex items-center gap-3 sm:gap-5 transition-transform duration-300 ease-out group-hover:translate-x-4">
-                              <span className="font-mono text-xs tracking-[0.16em] text-[#F2F4FF]/45">
+                            <span className="flex items-center gap-3 transition-transform duration-200 group-hover:translate-x-2 sm:gap-5">
+                              <span
+                                className="text-xs tracking-[0.14em] text-[#9A9AA3]"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
                                 {item.index}
                               </span>
                               <span
-                                className="font-syne text-3xl font-extrabold tracking-[-0.04em] transition-colors duration-300 sm:text-5xl xl:text-6xl"
+                                className="text-2xl font-semibold leading-[1.06] tracking-[-0.025em] transition-colors sm:text-4xl xl:text-[2.75rem]"
                                 style={{
-                                  color: isActive ? '#F2F4FF' : 'rgba(242,244,255,0.58)',
+                                  fontFamily: 'var(--font-space), sans-serif',
+                                  color: isActive ? '#F6F5F0' : '#9A9AA3',
                                 }}
                               >
                                 {item.label}
                               </span>
                               <span
                                 aria-hidden="true"
-                                className="h-2.5 w-2.5 rounded-full transition-all duration-300"
+                                className="h-2.5 w-2.5 shrink-0 transition-opacity duration-200"
                                 style={{
-                                  backgroundColor: itemMood.secondaryHex,
+                                  backgroundColor: itemMood.hex,
                                   opacity: isActive ? 1 : 0,
-                                  transform: isActive ? 'scale(1)' : 'scale(0.3)',
-                                  boxShadow: isActive
-                                    ? `0 0 16px ${itemMood.secondaryHex}`
-                                    : 'none',
                                 }}
                               />
                             </span>
-                            <span className="pl-7 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F4FF]/45 transition-colors group-hover:text-[#F2F4FF]/80 sm:pl-0">
+                            <span
+                              className="pl-7 text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3] transition-colors group-hover:text-[#F6F5F0] sm:pl-0"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            >
                               {item.scopeTags}
                             </span>
                           </button>
@@ -1927,112 +1898,118 @@ export function BoxissKaraokeSite() {
                       );
                     })}
                   </ul>
-                  <div className="mt-6 flex flex-wrap items-center gap-3 sm:hidden">
+
+                  <div className="mt-5 flex flex-wrap items-center gap-3 sm:hidden">
                     <button
                       type="button"
-                      onClick={() => scrollToSection('reserva')}
-                      className="inline-flex items-center gap-2 rounded-full bg-[#F2F4FF] px-5 py-2.5 font-space text-xs font-semibold uppercase tracking-[0.1em] text-[#07070C]"
+                      onClick={() => scrollToSection('reservar')}
+                      className="inline-flex h-10 items-center gap-2 rounded-full bg-[#F6F5F0] px-5 text-xs font-semibold uppercase tracking-[0.08em] text-[#0D0D0F]"
+                      style={{ fontFamily: 'var(--font-space), sans-serif' }}
                     >
-                      <span>Reservar Box</span>
+                      <span>Reservar box</span>
                       <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('faq')}
+                      className="inline-flex h-10 items-center rounded-full border border-[#2A2A32] px-4 text-xs font-medium text-[#F6F5F0]"
+                    >
+                      Preguntas frecuentes
                     </button>
                   </div>
                 </nav>
 
-                {/* Right Column (Desktop): LIVE Dynamic Preview Panel */}
-                <div className="hidden lg:col-span-5 lg:flex lg:flex-col lg:gap-4">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl border border-white/15 bg-[#11111B]">
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={hoveredNavItem.id}
-                        initial={{ opacity: 0, scale: 1.04 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.98 }}
-                        transition={{ duration: 0.38, ease: EASE_LUSION }}
-                        className="absolute inset-0"
-                      >
-                        <img
+                {/* Right (Desktop): Clean Live Preview — ZERO overlays on photo */}
+                <div className="hidden lg:col-span-5 lg:flex lg:flex-col">
+                  <div
+                    className="overflow-hidden border bg-[#16161A]"
+                    style={{ borderColor: previewMenuMood.hex }}
+                  >
+                    <div className="aspect-[16/10] w-full overflow-hidden bg-[#0D0D0F]">
+                      <AnimatePresence mode="wait">
+                        <motion.img
+                          key={hoveredNavItem.id}
                           src={HERO_IMAGE}
-                          alt={`Vista previa ${hoveredNavItem.label} — Box privado acústico Boxiss Karaoke Miraflores`}
-                          className="h-full w-full object-cover transition-all duration-500"
-                          style={{
-                            filter: previewMenuMood.imageFilter,
-                            objectPosition: hoveredNavItem.previewFocus,
-                          }}
+                          alt={`Vista previa ${hoveredNavItem.label} — Cabina privada Boxiss Karaoke Miraflores`}
+                          initial={{ opacity: 0.4, scale: 1.03 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0.4 }}
+                          transition={{ duration: 0.3, ease: EASE_ARCH }}
+                          className="block h-full w-full object-cover"
+                          style={{ objectPosition: hoveredNavItem.previewFocus }}
                         />
-                        <div
-                          className="absolute inset-0"
-                          style={{ background: previewMenuMood.overlayGradient }}
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#07070C]/90 via-transparent to-[#07070C]/30" />
-                      </motion.div>
-                    </AnimatePresence>
+                      </AnimatePresence>
+                    </div>
 
-                    <div className="absolute inset-x-5 top-5 flex items-center justify-between">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#07070C]/65 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#F2F4FF] backdrop-blur-md">
+                    {/* Caption strip strictly BELOW photograph */}
+                    <div className="border-t border-[#2A2A32] p-5">
+                      <div className="flex items-center justify-between gap-3">
                         <span
-                          className="h-1.5 w-1.5 rounded-full"
-                          style={{ backgroundColor: previewMenuMood.secondaryHex }}
-                        />
-                        {previewMenuMood.name}
-                      </span>
-                      <span className="rounded-full border border-white/15 bg-[#07070C]/65 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F4FF]/85 backdrop-blur-md">
-                        {hoveredNavItem.previewMetric}
-                      </span>
-                    </div>
-
-                    <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-4">
-                      <div>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2F4FF]/65">
+                          className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          <span
+                            className="h-2 w-2"
+                            style={{ backgroundColor: previewMenuMood.hex }}
+                          />
                           {hoveredNavItem.index} / {hoveredNavItem.label}
-                        </p>
-                        <p className="mt-1.5 max-w-xs text-sm leading-snug text-[#F2F4FF]">
-                          {hoveredNavItem.caption}
-                        </p>
+                        </span>
+                        <span
+                          className="text-[10px] uppercase tracking-[0.14em] text-[#F6F5F0]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          {hoveredNavItem.previewMetric}
+                        </span>
                       </div>
-                      <div className="rounded-xl border border-white/15 bg-[#07070C]/70 px-3 py-2 backdrop-blur-md">
-                        <EqualizerBars
-                          active
-                          accentHex={previewMenuMood.primaryHex}
-                          secondaryHex={previewMenuMood.secondaryHex}
-                          bars={6}
-                          heightClass="h-6"
-                        />
-                      </div>
-                    </div>
-                  </div>
 
-                  {/* Mood swatches bar inside preview */}
-                  <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#11111B]/80 px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-3.5 w-3.5 rounded-full"
-                        style={{ backgroundColor: previewMenuMood.primaryHex }}
-                      />
-                      <span
-                        className="h-3.5 w-3.5 rounded-full"
-                        style={{ backgroundColor: previewMenuMood.secondaryHex }}
-                      />
-                      <span
-                        className="h-3.5 w-3.5 rounded-full"
-                        style={{ backgroundColor: previewMenuMood.glowHex }}
-                      />
-                      <span className="ml-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F2F4FF]/70">
-                        {previewMenuMood.kelvin}
-                      </span>
+                      <p className="mt-2.5 text-sm leading-relaxed text-[#F6F5F0]">
+                        {hoveredNavItem.caption}
+                      </p>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-[#2A2A32] pt-3.5">
+                        <span
+                          className="text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          {previewMenuMood.name} · {previewMenuMood.kelvin}
+                        </span>
+                        <div className="flex items-center gap-3">
+                          <span
+                            className="text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            {previewMenuMood.dmxScene}
+                          </span>
+                          <EqualizerBars
+                            active
+                            accentHex={previewMenuMood.hex}
+                            bars={5}
+                            heightClass="h-4"
+                          />
+                        </div>
+                      </div>
                     </div>
-                    <span className="font-mono text-[11px] text-[#F2F4FF]/55">
-                      {previewMenuMood.dmxScene}
-                    </span>
                   </div>
                 </div>
               </div>
 
               {/* Bottom Bar */}
-              <div className="relative z-10 border-t border-white/[0.08] bg-[#07070C]/90">
-                <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-4 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F2F4FF]/55 sm:px-8 pb-20 sm:pb-4">
-                  <span>Av. José Pardo 610 · Óvalo Miraflores (C.C. Caracol)</span>
-                  <span className="text-[#F2F4FF]/75">Esc para cerrar</span>
+              <div className="border-t border-[#2A2A32] bg-[#0A0A0C]">
+                <div
+                  className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 pb-20 text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3] sm:px-8 sm:pb-3.5"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
+                  <span>Av. José Pardo 610 · Sótano C.C. Caracol, Miraflores</span>
+                  <div className="flex items-center gap-5">
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('faq')}
+                      className="text-[#9A9AA3] transition-colors hover:text-[#F6F5F0]"
+                    >
+                      FAQ & Reglas
+                    </button>
+                    <span className="text-[#F6F5F0]">Esc para cerrar</span>
+                  </div>
                 </div>
               </div>
             </motion.div>
@@ -2040,272 +2017,313 @@ export function BoxissKaraokeSite() {
         </AnimatePresence>
 
         {/* ----------------------------------------------------------------- */}
-        {/* 01 / HERO STAGE — 3D Acoustic Canvas + Framed Box Showcase        */}
+        {/* MAIN CONTENT — 7 Architectural Sections                           */}
         {/* ----------------------------------------------------------------- */}
         <main>
+          {/* =============================================================== */}
+          {/* 1. Full-Width Widescreen Cinema Stage Hero (#inicio)            */}
+          {/* =============================================================== */}
           <section
-            id="stage"
-            className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden pt-24 sm:pt-28"
+            id="inicio"
+            className="scroll-mt-20 bg-[#0D0D0F] pt-24 sm:pt-28"
           >
-            {/* Interactive 3D Acoustic Sphere Canvas */}
-            <div className="pointer-events-none absolute inset-0 z-0">
-              <AcousticSphereCanvas
-                mood={activeMood}
-                intensity={ledIntensity}
-                audioOn={audioOn}
-                analyserRef={analyserRef}
-                freqBufferRef={freqBufferRef}
-              />
-            </div>
-
-            {/* Subtle top/bottom vignette keeping copy razor crisp */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[#07070C]/55 via-transparent to-[#07070C]"
-            />
-
-            {/* Main Hero Grid */}
-            <div className="relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-10 px-4 py-8 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:py-12">
-              {/* Left Typographic Hero */}
-              <div className="lg:col-span-7 flex flex-col items-start">
-                <motion.div
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.55, ease: EASE_LUSION }}
-                  className="mb-5 inline-flex flex-wrap items-center gap-2 rounded-full border border-white/15 bg-[#11111B]/75 px-3.5 py-1.5 backdrop-blur-md"
-                >
+            <div className="mx-auto max-w-[1440px] px-4 pb-14 sm:px-8 lg:pb-20">
+              {/* Top Wide 10–12 Column Headline Band — Never Pinched */}
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, ease: EASE_ARCH }}
+                className="border-b border-[#2A2A32] pb-9 lg:pb-11"
+              >
+                <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <span
-                    className="h-2 w-2 rounded-full"
-                    style={{
-                      backgroundColor: activeMood.secondaryHex,
-                      boxShadow: `0 0 12px ${activeMood.secondaryHex}`,
-                    }}
-                  />
-                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2F4FF]/85 sm:text-[11px]">
-                    Boxes acústicos privados · Miraflores, Lima
-                  </span>
-                </motion.div>
-
-                <motion.h1
-                  initial={{ opacity: 0, y: 26 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.7, delay: 0.08, ease: EASE_LUSION }}
-                  className="font-syne text-[2.1rem] font-extrabold uppercase leading-[0.94] tracking-[-0.04em] text-[#F2F4FF] sm:text-5xl lg:text-[3.05rem] xl:text-[3.45rem]"
-                >
-                  TU ESCENARIO{' '}
-                  <span
-                    className="bg-clip-text text-transparent transition-all duration-700"
-                    style={{
-                      backgroundImage: `linear-gradient(100deg, ${activeMood.primaryHex} 0%, ${activeMood.secondaryHex} 55%, ${activeMood.glowHex} 100%)`,
-                    }}
+                    className="inline-flex items-center gap-2.5 text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
                   >
-                    PRIVADO
-                  </span>{' '}
-                  EN MIRAFLORES
-                </motion.h1>
+                    <span
+                      className="h-2 w-2 shrink-0"
+                      style={{ backgroundColor: activeMood.hex }}
+                    />
+                    Estudio acústico de karaoke · Miraflores, Lima
+                  </span>
+                  <span
+                    className="hidden h-3 w-px bg-[#2A2A32] sm:inline-block"
+                    aria-hidden="true"
+                  />
+                  <span
+                    className="text-[11px] uppercase tracking-[0.16em] text-[#F6F5F0]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    Av. José Pardo 610 · C.C. Caracol
+                  </span>
+                </div>
 
-                <motion.p
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.65, delay: 0.16, ease: EASE_LUSION }}
-                  className="mt-5 max-w-xl text-base leading-relaxed text-[#F2F4FF]/76 sm:text-lg"
+                <h1
+                  className="max-w-5xl text-[2.25rem] font-semibold leading-[1.06] tracking-[-0.025em] text-[#F6F5F0] sm:text-5xl lg:text-[4.1rem] xl:text-[4.65rem]"
+                  style={{ fontFamily: 'var(--font-space), sans-serif' }}
                 >
-                  Cabinas acústicas de 2 a 22 personas con sistema propio y{' '}
-                  <strong className="font-semibold text-[#F2F4FF]">
+                  Tu cabina privada de karaoke en Miraflores.
+                </h1>
+
+                {/* Solid mood accent rule under headline */}
+                <div
+                  aria-hidden="true"
+                  className="mt-5 h-[3px] w-24 transition-colors duration-300"
+                  style={{ backgroundColor: activeMood.hex }}
+                />
+
+                <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#9A9AA3] sm:text-lg">
+                  Boxes acústicos insonorizados de 2 a 22 personas con sistema propio y{' '}
+                  <strong className="font-medium text-[#F6F5F0]">
                     YouTube sin anuncios
                   </strong>
                   . Alquila desde 30 min o 1 hora con la{' '}
-                  <strong className="font-semibold text-[#F2F4FF]">
+                  <strong className="font-medium text-[#F6F5F0]">
                     misma tarifa incluso en feriados
                   </strong>{' '}
                   e ingreso libre de snacks, tortas y pizzas.
-                </motion.p>
+                </p>
 
-                {/* Live Mood Switcher Pills */}
-                <motion.div
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.24, ease: EASE_LUSION }}
-                  className="mt-7 w-full"
-                >
-                  <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2F4FF]/55">
-                    Cambia la atmósfera en vivo
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {MOODS.map((mood) => {
-                      const active = mood.id === moodId;
-                      return (
-                        <button
-                          key={mood.id}
-                          type="button"
-                          onClick={() => setMoodId(mood.id)}
-                          aria-pressed={active}
-                          data-cursor="magnetic"
-                          className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-space font-medium transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] ${
-                            active
-                              ? 'border-white/35 bg-white/12 text-[#F2F4FF]'
-                              : 'border-white/10 bg-[#11111B]/60 text-[#F2F4FF]/65 hover:border-white/25 hover:text-[#F2F4FF]'
-                          }`}
-                          style={{
-                            boxShadow: active
-                              ? `0 0 24px -6px ${mood.primaryHex}AA`
-                              : 'none',
-                          }}
-                        >
-                          <span
-                            className="h-2 w-2 rounded-full"
+                {/* Controls Row: Flat Solid Mood Swatches + Crisp CTA Pair */}
+                <div className="mt-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                  <div>
+                    <p
+                      className="mb-2.5 text-[10px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      Escena lumínica del box
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {MOODS.map((mood) => {
+                        const active = mood.id === moodId;
+                        return (
+                          <button
+                            key={mood.id}
+                            type="button"
+                            onClick={() => setMoodId(mood.id)}
+                            aria-pressed={active}
+                            className={`inline-flex h-10 items-center gap-2.5 border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] ${
+                              active
+                                ? 'bg-[#16161A] text-[#F6F5F0]'
+                                : 'border-[#2A2A32] bg-[#0D0D0F] text-[#9A9AA3] hover:border-[#9A9AA3] hover:text-[#F6F5F0]'
+                            }`}
                             style={{
-                              backgroundColor: mood.primaryHex,
-                              boxShadow: active ? `0 0 10px ${mood.secondaryHex}` : 'none',
+                              borderColor: active ? mood.hex : undefined,
+                              fontFamily: 'var(--font-space), sans-serif',
                             }}
-                          />
-                          <span>{mood.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </motion.div>
-
-                {/* Primary Hero CTAs */}
-                <motion.div
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.3, ease: EASE_LUSION }}
-                  className="mt-8 flex flex-wrap items-center gap-3"
-                >
-                  <MagneticPillButton
-                    onClick={() => scrollToSection('reserva')}
-                    className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-[#F2F4FF] px-6 font-space text-xs font-bold uppercase tracking-[0.1em] text-[#07070C] transition-colors duration-300 hover:bg-[#00F0FF] sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]"
-                  >
-                    <span>RESERVAR BOX</span>
-                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                  </MagneticPillButton>
-
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('boxes')}
-                    data-cursor="magnetic"
-                    className="inline-flex h-12 items-center gap-2 rounded-full border border-white/18 bg-[#11111B]/65 px-6 font-space text-xs font-semibold uppercase tracking-[0.1em] text-[#F2F4FF] backdrop-blur-md transition hover:border-white/40 hover:bg-white/10 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]"
-                  >
-                    <span>EXPLORAR BOXES</span>
-                    <ArrowUpRight className="h-4 w-4" />
-                  </button>
-                </motion.div>
-              </div>
-
-              {/* Right Framed Private Acoustic Box Photo */}
-              <motion.div
-                initial={{ opacity: 0, y: 28, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.8, delay: 0.18, ease: EASE_LUSION }}
-                className="lg:col-span-5"
-              >
-                <div
-                  className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-[#11111B] p-2.5 shadow-2xl transition-shadow duration-700"
-                  style={{
-                    boxShadow: `0 30px 90px -24px ${activeMood.primaryHex}66`,
-                  }}
-                >
-                  <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[1.45rem]">
-                    <img
-                      src={HERO_IMAGE}
-                      alt="Box privado acústico de Boxiss Karaoke en Miraflores con sofá curvo de terciopelo, nogal fonoabsorbente e iluminación LED"
-                      className="h-full w-full object-cover transition-all duration-700"
-                      style={{
-                        filter: activeMood.imageFilter,
-                        opacity: photoOpacity,
-                      }}
-                    />
-                    <div
-                      className="absolute inset-0 transition-all duration-700"
-                      style={{ background: activeMood.overlayGradient }}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#07070C]/85 via-transparent to-[#07070C]/20" />
-
-                    {/* Top acoustic status telemetry */}
-                    <div className="absolute inset-x-3.5 top-3.5 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#07070C]/70 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F4FF] backdrop-blur-md">
-                        <EqualizerBars
-                          active
-                          accentHex={activeMood.secondaryHex}
-                          secondaryHex={activeMood.primaryHex}
-                          bars={3}
-                          heightClass="h-2.5"
-                        />
-                        {activeMood.dmxScene}
-                      </span>
-                      <span className="rounded-full border border-white/15 bg-[#07070C]/70 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F4FF]/85 backdrop-blur-md">
-                        -42 dB AISL.
-                      </span>
-                    </div>
-
-                    {/* Bottom room readout */}
-                    <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3">
-                      <div>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2F4FF]/65">
-                          Cabina insignia · Sede Pardo
-                        </p>
-                        <p className="mt-0.5 font-space text-lg font-bold text-[#F2F4FF]">
-                          {selectedRoom.name} · {selectedRoom.capacityLabel}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={toggleAudio}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#07070C]/75 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F2F4FF] backdrop-blur-md transition hover:bg-white/15"
-                      >
-                        {audioOn ? (
-                          <Volume2 className="h-3.5 w-3.5 text-[#00F0FF]" />
-                        ) : (
-                          <VolumeX className="h-3.5 w-3.5 text-[#F2F4FF]/65" />
-                        )}
-                        <span>{audioOn ? 'PAD ON' : 'AUDIO'}</span>
-                      </button>
+                          >
+                            <span
+                              className="h-2.5 w-2.5 shrink-0"
+                              style={{ backgroundColor: mood.hex }}
+                            />
+                            <span>{mood.name}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
-                  {/* Quick fact strip inside card */}
-                  <div className="mt-3 grid grid-cols-3 divide-x divide-white/[0.08] px-2 pb-1 text-center font-mono text-[10px] uppercase tracking-[0.12em]">
-                    <div className="px-1">
-                      <span className="block text-[#F2F4FF]/45">Desde</span>
-                      <span className="mt-0.5 block text-xs font-semibold text-[#F2F4FF]">
-                        30 MIN / S/ 25
+                  <div className="flex flex-wrap items-center gap-3">
+                    <MagneticButton
+                      onClick={() => scrollToSection('reservar')}
+                      className="group inline-flex h-12 items-center gap-2.5 rounded-full bg-[#F6F5F0] px-6 text-xs font-semibold uppercase tracking-[0.08em] text-[#0D0D0F] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] sm:text-sm"
+                    >
+                      <span style={{ fontFamily: 'var(--font-space), sans-serif' }}>
+                        Reservar box
                       </span>
-                    </div>
-                    <div className="px-1">
-                      <span className="block text-[#F2F4FF]/45">Feriados</span>
-                      <span className="mt-0.5 block text-xs font-semibold text-[#00F0FF]">
-                        MISMA TARIFA
-                      </span>
-                    </div>
-                    <div className="px-1">
-                      <span className="block text-[#F2F4FF]/45">Snacks</span>
-                      <span className="mt-0.5 block text-xs font-semibold text-[#F2F4FF]">
-                        LIBRE
-                      </span>
-                    </div>
+                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </MagneticButton>
+
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('boxes')}
+                      className="inline-flex h-12 items-center gap-2 rounded-full border border-[#2A2A32] bg-[#16161A] px-6 text-xs font-semibold uppercase tracking-[0.08em] text-[#F6F5F0] transition-colors hover:border-[#F6F5F0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] sm:text-sm"
+                      style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                    >
+                      <span>Explorar formatos</span>
+                      <ArrowUpRight className="h-4 w-4" />
+                    </button>
                   </div>
                 </div>
               </motion.div>
+
+              {/* Wide 12-Column Split Showcase: Unobstructed Photo + Spec Ledger & 3D Wireframe Canvas */}
+              <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+                {/* lg:col-span-7 — Completely unobstructed photograph */}
+                <motion.figure
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.55, delay: 0.08, ease: EASE_ARCH }}
+                  className="flex flex-col border border-[#2A2A32] bg-[#16161A] lg:col-span-7"
+                >
+                  <div className="w-full overflow-hidden bg-[#0D0D0F]">
+                    <img
+                      src={HERO_IMAGE}
+                      alt="Box privado acústico de Boxiss Karaoke en Miraflores con sofá curvo, paneles fonoabsorbentes de nogal e iluminación arquitectónica"
+                      className="block aspect-[16/10] w-full object-cover"
+                    />
+                  </div>
+                  {/* Caption strip strictly BELOW photograph */}
+                  <figcaption className="flex flex-wrap items-center justify-between gap-4 border-t border-[#2A2A32] px-5 py-4">
+                    <div className="min-w-0">
+                      <p
+                        className="text-[10px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        Cabina insignia · {activeBranch.address}
+                      </p>
+                      <p
+                        className="mt-1 text-base font-semibold tracking-[-0.015em] text-[#F6F5F0]"
+                        style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                      >
+                        Box {selectedRoom.name} · {selectedRoom.capacityLabel}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      <span
+                        className="hidden items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3] sm:inline-flex"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        <span
+                          className="h-2 w-2"
+                          style={{ backgroundColor: activeMood.hex }}
+                        />
+                        {activeMood.dmxScene}
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={toggleAudio}
+                        aria-pressed={audioOn}
+                        className="inline-flex h-9 items-center gap-2 border border-[#2A2A32] bg-[#0D0D0F] px-3 text-[10px] uppercase tracking-[0.14em] text-[#F6F5F0] transition-colors hover:border-[#F6F5F0]"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        {audioOn ? (
+                          <Volume2 className="h-3.5 w-3.5" style={{ color: activeMood.hex }} />
+                        ) : (
+                          <VolumeX className="h-3.5 w-3.5 text-[#9A9AA3]" />
+                        )}
+                        <span>{audioOn ? 'PAD ON' : 'AUDIO OFF'}</span>
+                      </button>
+                    </div>
+                  </figcaption>
+                </motion.figure>
+
+                {/* lg:col-span-5 — Acoustic Spec Ledger + Flat 3D Wireframe Canvas */}
+                <motion.div
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.55, delay: 0.14, ease: EASE_ARCH }}
+                  className="flex flex-col border border-[#2A2A32] bg-[#16161A] lg:col-span-5"
+                >
+                  {/* Spec Ledger */}
+                  <div className="px-5 py-4 border-b border-[#2A2A32] flex items-center justify-between gap-2">
+                    <span
+                      className="text-[10px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      Especificación acústica
+                    </span>
+                    <span
+                      className="text-[10px] uppercase tracking-[0.16em]"
+                      style={{
+                        fontFamily: 'var(--font-mono), monospace',
+                        color: activeMood.hex === '#3B6BFF' ? '#F6F5F0' : activeMood.hex,
+                      }}
+                    >
+                      {activeMood.kelvin}
+                    </span>
+                  </div>
+
+                  <dl
+                    className="divide-y divide-[#2A2A32] border-b border-[#2A2A32] text-xs"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    <div className="flex items-center justify-between gap-3 px-5 py-3">
+                      <dt className="uppercase tracking-[0.12em] text-[#9A9AA3]">
+                        Aislamiento
+                      </dt>
+                      <dd className="tabular-nums font-medium text-[#F6F5F0]">
+                        -42 dB aislamiento
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-5 py-3">
+                      <dt className="uppercase tracking-[0.12em] text-[#9A9AA3]">
+                        Capacidad
+                      </dt>
+                      <dd className="tabular-nums font-medium text-[#F6F5F0]">
+                        2–22 personas
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-5 py-3">
+                      <dt className="uppercase tracking-[0.12em] text-[#9A9AA3]">
+                        Tarifa base
+                      </dt>
+                      <dd className="tabular-nums font-medium text-[#F6F5F0]">
+                        Desde S/ 25 / 30 min
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-5 py-3">
+                      <dt className="uppercase tracking-[0.12em] text-[#9A9AA3]">
+                        Feriados
+                      </dt>
+                      <dd className="font-medium text-[#F6F5F0]">
+                        Misma tarifa
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {/* Flat 60fps 3D Fibonacci Wireframe Acoustic Sphere */}
+                  <div className="relative h-[240px] w-full flex-1 bg-[#0D0D0F] sm:h-[270px] lg:min-h-[240px]">
+                    <AcousticSphereCanvas
+                      mood={activeMood}
+                      intensity={ledIntensity}
+                      audioOn={audioOn}
+                      analyserRef={analyserRef}
+                      freqBufferRef={freqBufferRef}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 border-t border-[#2A2A32] px-5 py-3.5">
+                    <span
+                      className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      <EqualizerBars
+                        active={audioOn}
+                        accentHex={activeMood.hex}
+                        bars={4}
+                        heightClass="h-3"
+                      />
+                      Esfera acústica 3D · {activeMood.suggestedBpm} BPM
+                    </span>
+                    <span
+                      className="tabular-nums text-[10px] uppercase tracking-[0.14em] text-[#F6F5F0]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      LED {ledIntensity}%
+                    </span>
+                  </div>
+                </motion.div>
+              </div>
             </div>
 
-            {/* Bottom Kinetic Marquee Strip */}
-            <div className="relative z-10 overflow-hidden border-y border-white/[0.08] bg-[#11111B]/65 py-3.5 backdrop-blur-md">
+            {/* Flat Architectural Marquee Ticker */}
+            <div className="overflow-hidden border-y border-[#2A2A32] bg-[#16161A] py-3.5">
               <motion.div
-                className="flex w-max items-center gap-8 whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.22em] text-[#F2F4FF]/70"
+                className="flex w-max items-center gap-8 whitespace-nowrap text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                style={{ fontFamily: 'var(--font-mono), monospace' }}
                 animate={{ x: ['0%', '-50%'] }}
-                transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
+                transition={{ duration: 34, repeat: Infinity, ease: 'linear' }}
               >
                 {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, idx) => (
                   <span key={`${item}-${idx}`} className="inline-flex items-center gap-8">
                     <span>{item}</span>
                     <span
                       aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full"
-                      style={{
-                        backgroundColor:
-                          idx % 2 === 0 ? activeMood.secondaryHex : activeMood.glowHex,
-                      }}
+                      className="h-1.5 w-1.5"
+                      style={{ backgroundColor: activeMood.hex }}
                     />
                   </span>
                 ))}
@@ -2313,344 +2331,359 @@ export function BoxissKaraokeSite() {
             </div>
           </section>
 
-          {/* --------------------------------------------------------------- */}
-          {/* 02 / #boxes — Interactive Room Selector                         */}
-          {/* --------------------------------------------------------------- */}
+          {/* =============================================================== */}
+          {/* 2. Los 4 Formatos de Box (#boxes)                               */}
+          {/* =============================================================== */}
           <section
             id="boxes"
-            className="relative mx-auto max-w-[1440px] px-4 py-20 sm:px-8 lg:py-28"
+            className="scroll-mt-20 bg-[#0D0D0F] py-20 lg:py-24"
           >
-            <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#00F0FF]">
-                  02 / FORMATOS ACÚSTICOS
+            <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
+              <div className="mb-12 flex flex-col gap-4 border-b border-[#2A2A32] pb-8 md:flex-row md:items-end md:justify-between">
+                <div>
+                  <p
+                    className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    02 / FORMATOS ACÚSTICOS
+                  </p>
+                  <h2
+                    className="mt-3 text-3xl font-semibold leading-[1.06] tracking-[-0.025em] text-[#F6F5F0] sm:text-5xl"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    Los 4 formatos de box
+                  </h2>
+                </div>
+                <p className="max-w-md text-sm leading-relaxed text-[#9A9AA3] sm:text-base">
+                  Cabinas privadas con sistema propio y YouTube sin anuncios. Tarifas
+                  en soles claras para 30 min, 1 hora o 2 horas, sin recargos en
+                  feriados.
                 </p>
-                <h2 className="mt-3 font-syne text-3xl font-extrabold uppercase tracking-[-0.03em] text-[#F2F4FF] sm:text-5xl">
-                  Elige tu box privado
-                </h2>
               </div>
-              <p className="max-w-md text-sm leading-relaxed text-[#F2F4FF]/68 sm:text-base">
-                Cuatro escalas insonorizadas con sistema propio y YouTube sin anuncios.
-                Alquiler desde 30 min en sede o reservas de 1 a 4 horas online.
-              </p>
-            </div>
 
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-              {/* Left: Editorial Stacked Selector Rows */}
-              <div className="lg:col-span-6 flex flex-col border-t border-white/10">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 {ROOMS.map((room) => {
-                  const isActive = room.id === selectedRoomId;
+                  const isSelected = room.id === selectedRoomId;
                   return (
-                    <button
+                    <article
                       key={room.id}
-                      type="button"
-                      onClick={() => setSelectedRoomId(room.id)}
-                      aria-pressed={isActive}
-                      data-cursor="magnetic"
-                      className={`group relative flex w-full flex-col gap-3 border-b border-white/10 py-6 text-left transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#00F0FF] sm:flex-row sm:items-center sm:justify-between sm:px-4 ${
-                        isActive ? 'bg-white/[0.04]' : 'hover:bg-white/[0.02]'
+                      className={`flex flex-col justify-between border bg-[#16161A] transition-colors ${
+                        isSelected ? 'border-[#F6F5F0]/45' : 'border-[#2A2A32]'
                       }`}
                     >
-                      {isActive && (
-                        <motion.span
-                          layoutId="boxiss-active-room-bar"
-                          className="absolute inset-y-0 left-0 w-[3px]"
-                          style={{ backgroundColor: activeMood.secondaryHex }}
-                          transition={{ duration: 0.35, ease: EASE_LUSION }}
-                        />
-                      )}
-
-                      <div className="flex items-start gap-4 pl-2 sm:pl-1">
-                        <span className="mt-1 font-mono text-[11px] tracking-[0.16em] text-[#F2F4FF]/45">
-                          {room.code}
-                        </span>
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <span className="font-syne text-2xl font-bold tracking-[-0.02em] text-[#F2F4FF] sm:text-3xl">
-                              {room.name}
-                            </span>
-                            <span className="rounded-full border border-white/15 bg-[#11111B] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F2F4FF]/80">
-                              {room.capacityLabel}
-                            </span>
-                          </div>
-                          <p className="mt-1 font-mono text-[11px] text-[#F2F4FF]/55">
-                            {room.areaSqm} m² · {room.mics} · {room.display}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="pl-12 sm:pl-0 sm:text-right">
-                        <p
-                          className="font-mono text-xl font-semibold"
-                          style={{
-                            color: isActive ? activeMood.secondaryHex : '#F2F4FF',
-                          }}
-                        >
-                          {formatSoles(room.hourlyRate)}
-                          <span className="text-xs font-normal text-[#F2F4FF]/50">
-                            {' '}
-                            / h
-                          </span>
-                        </p>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#F2F4FF]/45">
-                          30 min: {formatSoles(room.halfHourRate)}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-
-                {/* Holiday guarantee note */}
-                <div className="mt-6 flex items-start gap-3 rounded-2xl border border-white/10 bg-[#11111B]/80 p-4">
-                  <Sparkles
-                    className="mt-0.5 h-4 w-4 shrink-0"
-                    style={{ color: activeMood.secondaryHex }}
-                  />
-                  <p className="text-xs leading-relaxed text-[#F2F4FF]/72 sm:text-sm">
-                    <strong className="font-semibold text-[#F2F4FF]">
-                      Tarifas estables todo el año:
-                    </strong>{' '}
-                    no aplicamos recargo por feriados. Además puedes ingresar tus propios
-                    snacks, tortas o pizzas sin costo adicional.
-                  </p>
-                </div>
-              </div>
-
-              {/* Right: Live Room Preview & Spec Card */}
-              <div className="lg:col-span-6">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={selectedRoom.id}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -12 }}
-                    transition={{ duration: 0.35, ease: EASE_LUSION }}
-                    className="overflow-hidden rounded-[2rem] border border-white/12 bg-[#11111B]"
-                  >
-                    <div className="relative aspect-[16/9] w-full overflow-hidden">
-                      <img
-                        src={HERO_IMAGE}
-                        alt={`${selectedRoom.name} — Cabina privada acústica Boxiss Karaoke Miraflores`}
-                        className="h-full w-full object-cover transition-all duration-700"
+                      {/* Thin flat top accent stripe when selected */}
+                      <div
+                        className="h-[3px] w-full"
                         style={{
-                          filter: activeMood.imageFilter,
-                          objectPosition: selectedRoom.imagePosition,
-                          transform: `scale(${selectedRoom.imageScale})`,
-                          opacity: photoOpacity,
+                          backgroundColor: isSelected ? activeMood.hex : '#2A2A32',
                         }}
                       />
-                      <div
-                        className="absolute inset-0 transition-all duration-700"
-                        style={{ background: activeMood.overlayGradient }}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#11111B] via-transparent to-transparent" />
 
-                      <div className="absolute left-5 top-5 flex flex-wrap gap-2">
-                        <span className="rounded-full border border-white/20 bg-[#07070C]/75 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F4FF] backdrop-blur-md">
-                          {selectedRoom.code} · {selectedRoom.areaSqm} m²
-                        </span>
-                        <span className="rounded-full border border-white/20 bg-[#07070C]/75 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#00F0FF] backdrop-blur-md">
-                          {selectedRoom.isolation}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="p-6 sm:p-8">
-                      <div className="flex flex-wrap items-end justify-between gap-4">
-                        <div>
-                          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2F4FF]/55">
-                            Formato seleccionado
-                          </p>
-                          <h3 className="mt-1 font-syne text-3xl font-extrabold text-[#F2F4FF]">
-                            {selectedRoom.name}
-                          </h3>
-                        </div>
-                        <div className="text-left sm:text-right">
-                          <span className="font-mono text-2xl font-bold text-[#F2F4FF]">
-                            {formatSoles(selectedRoom.hourlyRate)}
-                          </span>
-                          <span className="ml-1 font-mono text-xs text-[#F2F4FF]/55">
-                            / hora
-                          </span>
-                        </div>
-                      </div>
-
-                      <p className="mt-3 text-sm leading-relaxed text-[#F2F4FF]/72">
-                        {selectedRoom.highlight}
-                      </p>
-
-                      {/* Acoustic specs */}
-                      <div className="mt-6 grid grid-cols-1 gap-3 border-y border-white/[0.08] py-5 sm:grid-cols-3">
-                        <div className="flex items-center gap-2.5">
-                          <Users className="h-4 w-4 shrink-0 text-[#00F0FF]" />
+                      <div className="flex flex-1 flex-col p-6 sm:p-8">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
                           <div>
-                            <p className="font-mono text-[10px] uppercase text-[#F2F4FF]/45">
-                              Capacidad
-                            </p>
-                            <p className="font-space text-sm font-semibold text-[#F2F4FF]">
-                              {selectedRoom.capacityLabel}
-                            </p>
+                            <div className="flex items-center gap-3">
+                              <span
+                                className="text-[11px] tracking-[0.16em] text-[#9A9AA3]"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                {room.code}
+                              </span>
+                              <span className="h-3 w-px bg-[#2A2A32]" aria-hidden="true" />
+                              <span
+                                className="text-[11px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                {room.areaSqm} m²
+                              </span>
+                            </div>
+                            <h3
+                              className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-[#F6F5F0] sm:text-3xl"
+                              style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                            >
+                              {room.name}
+                            </h3>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-2.5">
-                          <Radio className="h-4 w-4 shrink-0 text-[#FF2E88]" />
-                          <div>
-                            <p className="font-mono text-[10px] uppercase text-[#F2F4FF]/45">
-                              Microfonía
-                            </p>
-                            <p className="font-space text-sm font-semibold text-[#F2F4FF]">
-                              {selectedRoom.mics.replace(' inalámbricos', '')}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2.5">
-                          <Clock className="h-4 w-4 shrink-0 text-[#6346FF]" />
-                          <div>
-                            <p className="font-mono text-[10px] uppercase text-[#F2F4FF]/45">
-                              Mínimo
-                            </p>
-                            <p className="font-space text-sm font-semibold text-[#F2F4FF]">
-                              30 min ({formatSoles(selectedRoom.halfHourRate)})
-                            </p>
-                          </div>
-                        </div>
-                      </div>
 
-                      {/* Features */}
-                      <ul className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        {selectedRoom.features.map((feat) => (
-                          <li
-                            key={feat}
-                            className="flex items-start gap-2 text-xs leading-relaxed text-[#F2F4FF]/78"
+                          <span
+                            className="inline-flex items-center gap-1.5 border border-[#2A2A32] bg-[#0D0D0F] px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] text-[#F6F5F0]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
                           >
-                            <Check
-                              className="mt-0.5 h-3.5 w-3.5 shrink-0"
-                              style={{ color: activeMood.secondaryHex }}
-                            />
-                            <span>{feat}</span>
-                          </li>
-                        ))}
-                      </ul>
+                            <Users className="h-3.5 w-3.5 text-[#9A9AA3]" />
+                            {room.capacityLabel}
+                          </span>
+                        </div>
 
-                      <div className="mt-7 flex flex-wrap items-center gap-3">
-                        <MagneticPillButton
-                          onClick={() => handleLoadRoomInBooking(selectedRoom)}
-                          className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#F2F4FF] px-6 font-space text-xs font-bold uppercase tracking-[0.1em] text-[#07070C] transition-colors duration-300 hover:bg-[#00F0FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]"
+                        <p className="mt-3 text-sm leading-relaxed text-[#9A9AA3]">
+                          {room.highlight}
+                        </p>
+
+                        {/* Flat S/ Tariff Table */}
+                        <div
+                          className="mt-6 grid grid-cols-3 divide-x divide-[#2A2A32] border border-[#2A2A32] bg-[#0D0D0F]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
                         >
-                          <span>Cargar en reserva</span>
-                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                        </MagneticPillButton>
-                        <span className="font-mono text-[11px] text-[#F2F4FF]/55">
-                          Disponible en Pardo y Óvalo
-                        </span>
+                          <div className="p-3.5">
+                            <span className="block text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]">
+                              30 min
+                            </span>
+                            <span className="mt-1 block tabular-nums text-base font-semibold text-[#F6F5F0] sm:text-lg">
+                              {formatSoles(room.halfHourRate)}
+                            </span>
+                          </div>
+                          <div className="p-3.5">
+                            <span className="block text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]">
+                              1 hora
+                            </span>
+                            <span className="mt-1 block tabular-nums text-base font-semibold text-[#F6F5F0] sm:text-lg">
+                              {formatSoles(room.hourlyRate)}
+                            </span>
+                          </div>
+                          <div className="p-3.5">
+                            <span className="block text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]">
+                              2 horas
+                            </span>
+                            <span className="mt-1 block tabular-nums text-base font-semibold text-[#F6F5F0] sm:text-lg">
+                              {formatSoles(room.twoHourRate)}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Acoustic Equipment Specs */}
+                        <dl className="mt-6 grid grid-cols-1 gap-3 border-y border-[#2A2A32] py-5 text-xs sm:grid-cols-2">
+                          <div className="flex items-start gap-2.5">
+                            <Radio className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A9AA3]" />
+                            <div>
+                              <dt
+                                className="text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                Microfonía
+                              </dt>
+                              <dd className="mt-0.5 text-[#F6F5F0]">{room.mics}</dd>
+                            </div>
+                          </div>
+                          <div className="flex items-start gap-2.5">
+                            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A9AA3]" />
+                            <div>
+                              <dt
+                                className="text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                Aislamiento
+                              </dt>
+                              <dd className="mt-0.5 text-[#F6F5F0]">{room.isolation}</dd>
+                            </div>
+                          </div>
+                          <div className="flex items-start gap-2.5">
+                            <Disc3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A9AA3]" />
+                            <div>
+                              <dt
+                                className="text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                Pantalla
+                              </dt>
+                              <dd className="mt-0.5 text-[#F6F5F0]">{room.display}</dd>
+                            </div>
+                          </div>
+                          <div className="flex items-start gap-2.5">
+                            <Mic2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A9AA3]" />
+                            <div>
+                              <dt
+                                className="text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                Sistema vocal
+                              </dt>
+                              <dd className="mt-0.5 text-[#F6F5F0]">{room.audioSpec}</dd>
+                            </div>
+                          </div>
+                        </dl>
+
+                        <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {room.features.map((feat) => (
+                            <li
+                              key={feat}
+                              className="flex items-start gap-2 text-xs leading-relaxed text-[#9A9AA3]"
+                            >
+                              <Check
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                                style={{ color: '#F6F5F0' }}
+                              />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <div className="mt-7 flex flex-wrap items-center justify-between gap-3 pt-2">
+                          <button
+                            type="button"
+                            onClick={() => handleLoadRoomInBooking(room)}
+                            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#F6F5F0] px-5 text-xs font-semibold uppercase tracking-[0.08em] text-[#0D0D0F] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0]"
+                            style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                          >
+                            <span>Cotizar este box</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+
+                          <span
+                            className="text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            Pardo y Óvalo
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
+                    </article>
+                  );
+                })}
+              </div>
+
+              <div className="mt-6 flex flex-col gap-2 border border-[#2A2A32] bg-[#16161A] px-5 py-4 text-xs leading-relaxed text-[#9A9AA3] sm:flex-row sm:items-center sm:justify-between sm:text-sm">
+                <p>
+                  <strong className="font-medium text-[#F6F5F0]">
+                    Tarifa estable todo el año:
+                  </strong>{' '}
+                  el precio de tu box no cambia en feriados ni fines de semana. El bloque
+                  de 30 min está disponible directo en recepción.
+                </p>
+                <span
+                  className="shrink-0 text-[10px] uppercase tracking-[0.16em] text-[#F6F5F0]"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
+                  SNACKS LIBRES · S/ 0
+                </span>
               </div>
             </div>
           </section>
 
-          {/* --------------------------------------------------------------- */}
-          {/* 03 / #ambiente — Lighting Mood Studio                           */}
-          {/* --------------------------------------------------------------- */}
+          {/* =============================================================== */}
+          {/* 3. Experiencia Sin Sorpresas (#experiencia)                     */}
+          {/* =============================================================== */}
           <section
-            id="ambiente"
-            className="relative border-y border-white/[0.08] bg-[#0B0B14]/75 py-20 lg:py-28"
+            id="experiencia"
+            className="scroll-mt-20 border-y border-[#2A2A32] bg-[#16161A] py-20 lg:py-24"
           >
-            {/* Subtle section ambient radial glow */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 transition-all duration-700"
-              style={{
-                background: `radial-gradient(ellipse at 25% 50%, ${activeMood.primaryHex}1F 0%, transparent 58%)`,
-              }}
-            />
-
-            <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-8">
+            <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
               <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#FF2E88]">
-                    03 / ESTUDIO DE AMBIENTE
+                  <p
+                    className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    03 / SIN LETRA CHICA
                   </p>
-                  <h2 className="mt-3 font-syne text-3xl font-extrabold uppercase tracking-[-0.03em] text-[#F2F4FF] sm:text-5xl">
-                    Diseña la luz del box
+                  <h2
+                    className="mt-3 text-3xl font-semibold leading-[1.06] tracking-[-0.025em] text-[#F6F5F0] sm:text-5xl"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    Experiencia sin sorpresas
                   </h2>
                 </div>
-                <p className="max-w-md text-sm leading-relaxed text-[#F2F4FF]/68 sm:text-base">
-                  Cada escena recalibra las tiras LED perimetrales, el canvas 3D y el
-                  ambiente sonoro antes de que entres.
+                <p className="max-w-md text-sm leading-relaxed text-[#9A9AA3] sm:text-base">
+                  Cuatro reglas claras que nos diferencian en Miraflores: transparencia
+                  total desde el primer minuto en cabina.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
-                {/* Left: Live Photo Monitor */}
-                <div className="lg:col-span-7">
-                  <div
-                    className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-[#07070C] p-3"
-                    style={{
-                      boxShadow: `0 25px 80px -28px ${activeMood.primaryHex}77`,
-                    }}
-                  >
-                    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[1.4rem]">
-                      <img
-                        src={HERO_IMAGE}
-                        alt={`Simulación de escena lumínica ${activeMood.name} en cabina privada Boxiss Karaoke`}
-                        className="h-full w-full object-cover transition-all duration-700"
-                        style={{
-                          filter: activeMood.imageFilter,
-                          opacity: photoOpacity,
-                        }}
-                      />
-                      <div
-                        className="absolute inset-0 transition-all duration-700"
-                        style={{
-                          background: activeMood.overlayGradient,
-                          opacity: ledIntensity / 100,
-                        }}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#07070C]/80 via-transparent to-transparent" />
-
-                      {/* Simulated top LED strip glow bar */}
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-x-0 top-0 h-1.5 transition-all duration-700"
-                        style={{
-                          background: `linear-gradient(90deg, ${activeMood.primaryHex}, ${activeMood.secondaryHex}, ${activeMood.glowHex})`,
-                          opacity: ledIntensity / 100,
-                          boxShadow: `0 0 28px 6px ${activeMood.primaryHex}88`,
-                        }}
-                      />
-
-                      <div className="absolute inset-x-5 bottom-5 flex flex-wrap items-end justify-between gap-4">
-                        <div>
-                          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2F4FF]/70">
-                            {activeMood.dmxScene} · {activeMood.kelvin}
+              {/* 4 Flat Solid Pillars Separated by 1px #2A2A32 Hairlines */}
+              <div className="grid grid-cols-1 divide-y divide-[#2A2A32] border border-[#2A2A32] bg-[#0D0D0F] sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+                {EXPERIENCE_PILLARS.map((pillar) => {
+                  const Icon = pillar.icon;
+                  return (
+                    <div
+                      key={pillar.index}
+                      className="flex flex-col justify-between p-6 sm:p-7"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span
+                            className="text-xs tracking-[0.16em] text-[#9A9AA3]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            {pillar.index}
                           </span>
-                          <p className="mt-1 font-syne text-2xl font-bold text-[#F2F4FF] sm:text-3xl">
-                            {activeMood.name}
-                          </p>
+                          <Icon className="h-4 w-4 text-[#F6F5F0]" />
                         </div>
-                        <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-[#07070C]/75 px-3.5 py-2 backdrop-blur-md">
-                          <EqualizerBars
-                            active={audioOn}
-                            accentHex={activeMood.secondaryHex}
-                            secondaryHex={activeMood.glowHex}
-                            bars={7}
-                            heightClass="h-5"
-                          />
-                          <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F4FF]/80">
-                            {activeMood.suggestedBpm} BPM
-                          </span>
-                        </div>
+
+                        <div
+                          aria-hidden="true"
+                          className="mt-5 h-[2px] w-8"
+                          style={{ backgroundColor: activeMood.hex }}
+                        />
+
+                        <h3
+                          className="mt-5 text-xl font-semibold leading-[1.2] tracking-[-0.02em] text-[#F6F5F0]"
+                          style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                        >
+                          {pillar.title}
+                        </h3>
+
+                        <p className="mt-3 text-sm leading-relaxed text-[#9A9AA3]">
+                          {pillar.detail}
+                        </p>
                       </div>
+
+                      <p
+                        className="mt-7 border-t border-[#2A2A32] pt-4 text-[10px] uppercase tracking-[0.18em] text-[#F6F5F0]"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        {pillar.meta}
+                      </p>
                     </div>
-                  </div>
+                  );
+                })}
+              </div>
+
+              {/* Lighting & Audio Calibration Bar (flat architectural console) */}
+              <div className="mt-8 grid grid-cols-1 gap-6 border border-[#2A2A32] bg-[#0D0D0F] p-6 lg:grid-cols-12 lg:items-center lg:p-8">
+                <div className="lg:col-span-5">
+                  <p
+                    className="text-[10px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    Calibración en vivo · {activeMood.dmxScene}
+                  </p>
+                  <h3
+                    className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-[#F6F5F0]"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    {activeMood.name}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#9A9AA3]">
+                    {activeMood.description}
+                  </p>
                 </div>
 
-                {/* Right: 4 Mood Preset Cards + Dimmer + Web Audio Pad Toggle */}
-                <div className="lg:col-span-5 flex flex-col gap-4">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                <div className="lg:col-span-4">
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="led-dimmer"
+                      className="flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-[#9A9AA3]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                      Intensidad de escena
+                    </label>
+                    <span
+                      className="tabular-nums text-xs font-medium text-[#F6F5F0]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      {ledIntensity}%
+                    </span>
+                  </div>
+                  <input
+                    id="led-dimmer"
+                    type="range"
+                    min={40}
+                    max={100}
+                    value={ledIntensity}
+                    onChange={(ev) => setLedIntensity(Number(ev.target.value))}
+                    className="h-1.5 w-full cursor-pointer appearance-none bg-[#2A2A32] accent-[#F6F5F0]"
+                  />
+
+                  <div className="mt-4 grid grid-cols-4 gap-2">
                     {MOODS.map((mood) => {
                       const active = mood.id === moodId;
                       return (
@@ -2658,416 +2691,710 @@ export function BoxissKaraokeSite() {
                           key={mood.id}
                           type="button"
                           onClick={() => setMoodId(mood.id)}
+                          aria-label={`Activar escena ${mood.name}`}
                           aria-pressed={active}
-                          data-cursor="magnetic"
-                          className={`group flex w-full items-start justify-between gap-4 rounded-2xl border p-4 text-left transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] ${
-                            active
-                              ? 'border-white/30 bg-[#11111B]'
-                              : 'border-white/10 bg-[#11111B]/50 hover:border-white/22 hover:bg-[#11111B]/80'
+                          className={`flex h-9 items-center justify-center border transition-colors ${
+                            active ? 'border-[#F6F5F0]' : 'border-[#2A2A32]'
                           }`}
+                          style={{ backgroundColor: mood.hex }}
                         >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2.5">
-                              <span
-                                className="h-3 w-3 shrink-0 rounded-full"
-                                style={{
-                                  backgroundColor: mood.primaryHex,
-                                  boxShadow: active
-                                    ? `0 0 14px ${mood.secondaryHex}`
-                                    : 'none',
-                                }}
-                              />
-                              <span className="font-space text-base font-bold text-[#F2F4FF]">
-                                {mood.name}
-                              </span>
-                            </div>
-                            <p className="mt-1 text-xs leading-relaxed text-[#F2F4FF]/65">
-                              {mood.description}
-                            </p>
-                          </div>
-                          <div className="flex shrink-0 flex-col items-end gap-1 font-mono text-[10px] text-[#F2F4FF]/55">
-                            <span>{mood.kelvin.split(' ')[0]}</span>
-                            <span
-                              className="h-2 w-8 rounded-full"
-                              style={{
-                                background: `linear-gradient(90deg, ${mood.primaryHex}, ${mood.secondaryHex})`,
-                              }}
+                          {active && (
+                            <Check
+                              className="h-3.5 w-3.5"
+                              style={{ color: mood.inkOnSolid }}
                             />
-                          </div>
+                          )}
                         </button>
                       );
                     })}
                   </div>
+                </div>
 
-                  {/* Controls Box: Dimmer Slider + Ambient Audio Pad */}
-                  <div className="mt-2 rounded-2xl border border-white/12 bg-[#11111B] p-5 space-y-5">
-                    <div>
-                      <div className="mb-2 flex items-center justify-between">
-                        <label
-                          htmlFor="led-dimmer"
-                          className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#F2F4FF]/75"
-                        >
-                          <SlidersHorizontal className="h-3.5 w-3.5" />
-                          Intensidad LED
-                        </label>
-                        <span className="font-mono text-xs font-semibold text-[#F2F4FF]">
-                          {ledIntensity}%
-                        </span>
-                      </div>
-                      <input
-                        id="led-dimmer"
-                        type="range"
-                        min={40}
-                        max={100}
-                        value={ledIntensity}
-                        onChange={(ev) => setLedIntensity(Number(ev.target.value))}
-                        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-[#00F0FF]"
-                      />
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-                      <div>
-                        <p className="font-space text-sm font-semibold text-[#F2F4FF]">
-                          Pad ambiental en vivo
-                        </p>
-                        <p className="text-xs text-[#F2F4FF]/58">
-                          Sintetizador Web Audio que pulsa la esfera 3D (apagado por defecto).
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={toggleAudio}
-                        aria-pressed={audioOn}
-                        className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] ${
-                          audioOn
-                            ? 'border-[#00F0FF]/50 bg-[#00F0FF]/15 text-[#00F0FF]'
-                            : 'border-white/18 bg-white/[0.05] text-[#F2F4FF] hover:bg-white/12'
-                        }`}
-                      >
-                        {audioOn ? (
-                          <Headphones className="h-3.5 w-3.5" />
-                        ) : (
-                          <VolumeX className="h-3.5 w-3.5" />
-                        )}
-                        <span>{audioOn ? 'Audio ON' : 'Activar audio'}</span>
-                      </button>
-                    </div>
+                <div className="flex flex-col gap-3 border-t border-[#2A2A32] pt-5 lg:col-span-3 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                  <div
+                    className="flex items-center justify-between text-[11px] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    <span>Reverb vocal</span>
+                    <span className="text-[#F6F5F0]">{activeMood.reverb}</span>
                   </div>
+                  <div
+                    className="flex items-center justify-between text-[11px] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    <span>Temperatura</span>
+                    <span className="text-[#F6F5F0]">{activeMood.kelvin}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={toggleAudio}
+                    aria-pressed={audioOn}
+                    className={`mt-1 inline-flex h-10 w-full items-center justify-center gap-2 border text-[11px] font-medium uppercase tracking-[0.12em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] ${
+                      audioOn
+                        ? 'border-[#F6F5F0] bg-[#F6F5F0] text-[#0D0D0F]'
+                        : 'border-[#2A2A32] bg-[#16161A] text-[#F6F5F0] hover:border-[#F6F5F0]'
+                    }`}
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    {audioOn ? (
+                      <Headphones className="h-3.5 w-3.5" />
+                    ) : (
+                      <VolumeX className="h-3.5 w-3.5" />
+                    )}
+                    <span>{audioOn ? 'Pad ambiental ON' : 'Probar pad audio'}</span>
+                  </button>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* --------------------------------------------------------------- */}
-          {/* 04 / #playlist — Interactive Song Queue                         */}
-          {/* --------------------------------------------------------------- */}
+          {/* =============================================================== */}
+          {/* 4. Cola Interactiva de Canciones (#canciones)                   */}
+          {/* =============================================================== */}
           <section
-            id="playlist"
-            className="relative mx-auto max-w-[1440px] px-4 py-20 sm:px-8 lg:py-28"
+            id="canciones"
+            className="scroll-mt-20 bg-[#0D0D0F] py-20 lg:py-24"
           >
-            <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#00F0FF]">
-                  04 / PLAYLIST DEL BOX
+            <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
+              <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                <div>
+                  <p
+                    className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    04 / CATÁLOGO & PLAYLIST
+                  </p>
+                  <h2
+                    className="mt-3 text-3xl font-semibold leading-[1.06] tracking-[-0.025em] text-[#F6F5F0] sm:text-5xl"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    Cola interactiva de canciones
+                  </h2>
+                </div>
+                <p className="max-w-md text-sm leading-relaxed text-[#9A9AA3] sm:text-base">
+                  Explora 16 éxitos curados por género o busca por artista y tono. Tu
+                  cola viaja precargada en el resumen de tu reserva.
                 </p>
-                <h2 className="mt-3 font-syne text-3xl font-extrabold uppercase tracking-[-0.03em] text-[#F2F4FF] sm:text-5xl">
-                  Arma tu cola antes de llegar
-                </h2>
-              </div>
-              <p className="max-w-md text-sm leading-relaxed text-[#F2F4FF]/68 sm:text-base">
-                Selecciona canciones por género y llévalas precargadas en tu reserva.
-                Además en cabina tienes acceso libre a YouTube sin anuncios.
-              </p>
-            </div>
-
-            {/* Genre Filter Tabs */}
-            <div
-              role="tablist"
-              aria-label="Géneros musicales"
-              className="mb-8 flex flex-wrap gap-2"
-            >
-              {GENRES.map((genre) => {
-                const active = activeGenre === genre.id;
-                return (
-                  <button
-                    key={genre.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setActiveGenre(genre.id)}
-                    className={`relative rounded-full px-4 py-2.5 text-xs font-space font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] sm:text-sm ${
-                      active ? 'text-[#07070C]' : 'text-[#F2F4FF]/70 hover:text-[#F2F4FF]'
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="boxiss-genre-pill"
-                        transition={{ duration: 0.3, ease: EASE_LUSION }}
-                        className="absolute inset-0 rounded-full bg-[#F2F4FF]"
-                      />
-                    )}
-                    <span className="relative z-10 inline-flex items-center gap-2">
-                      <span>{genre.label}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-              {/* Left: Song Catalog */}
-              <div className="lg:col-span-7 flex flex-col gap-3">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeGenre}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.28, ease: EASE_LUSION }}
-                    className="flex flex-col gap-3"
-                  >
-                    {genreSongs.map((song, idx) => {
-                      const inQueue = queuedIds.includes(song.id);
-                      const isPreviewing = previewTrackId === song.id;
-                      return (
-                        <div
-                          key={song.id}
-                          className={`group flex flex-col gap-4 rounded-2xl border p-4 transition-all duration-300 sm:flex-row sm:items-center sm:justify-between ${
-                            isPreviewing
-                              ? 'border-white/30 bg-[#151526]'
-                              : 'border-white/10 bg-[#11111B]/80 hover:border-white/22'
-                          }`}
-                        >
-                          <div className="flex items-center gap-4 min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => handlePreviewSong(song)}
-                              aria-label={
-                                isPreviewing
-                                  ? `Pausar vista previa de ${song.title}`
-                                  : `Previsualizar ${song.title} de ${song.artist}`
-                              }
-                              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#07070C] text-[#F2F4FF] transition hover:border-[#00F0FF] hover:text-[#00F0FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]"
-                            >
-                              {isPreviewing ? (
-                                <Pause className="h-4 w-4" />
-                              ) : (
-                                <Play className="h-4 w-4 translate-x-[1px]" />
-                              )}
-                            </button>
-
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono text-[10px] text-[#F2F4FF]/40">
-                                  0{idx + 1}
-                                </span>
-                                <h3 className="truncate font-space text-base font-bold text-[#F2F4FF]">
-                                  {song.title}
-                                </h3>
-                                {isPreviewing && (
-                                  <EqualizerBars
-                                    active
-                                    accentHex={activeMood.secondaryHex}
-                                    secondaryHex={activeMood.glowHex}
-                                    bars={3}
-                                    heightClass="h-3"
-                                  />
-                                )}
-                              </div>
-                              <p className="mt-0.5 truncate text-xs text-[#F2F4FF]/62">
-                                {song.artist} · {song.year} · Tono{' '}
-                                <span className="font-mono text-[#F2F4FF]/80">
-                                  {song.vocalKey}
-                                </span>{' '}
-                                · {song.bpm} BPM
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-3 sm:justify-end">
-                            <span className="font-mono text-xs text-[#F2F4FF]/55">
-                              {song.durationLabel}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => toggleSongInQueue(song)}
-                              className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] ${
-                                inQueue
-                                  ? 'border-[#00F0FF]/45 bg-[#00F0FF]/15 text-[#00F0FF] hover:bg-[#FF2E88]/15 hover:border-[#FF2E88]/45 hover:text-[#FF2E88]'
-                                  : 'border-white/18 bg-white/[0.06] text-[#F2F4FF] hover:bg-[#F2F4FF] hover:text-[#07070C]'
-                              }`}
-                            >
-                              {inQueue ? (
-                                <>
-                                  <Check className="h-3.5 w-3.5" />
-                                  <span>En cola</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Plus className="h-3.5 w-3.5" />
-                                  <span>Agregar</span>
-                                </>
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </motion.div>
-                </AnimatePresence>
-
-                {/* Preview status caption */}
-                {previewTrackId && (
-                  <div className="mt-2 flex items-center gap-3 rounded-2xl border border-white/10 bg-[#11111B]/55 px-4 py-3 text-xs text-[#F2F4FF]/70">
-                    <Disc3
-                      className="h-4 w-4 shrink-0 animate-spin"
-                      style={{
-                        animationDuration: '6s',
-                        color: activeMood.secondaryHex,
-                      }}
-                    />
-                    <span>
-                      Vista previa activa:{' '}
-                      <strong className="text-[#F2F4FF]">
-                        {SONGS.find((s) => s.id === previewTrackId)?.title}
-                      </strong>{' '}
-                      — referencia de tono y tempo para tu sesión en cabina.
-                    </span>
-                  </div>
-                )}
               </div>
 
-              {/* Right: Live Box Queue Panel */}
-              <div className="lg:col-span-5">
-                <div className="rounded-[2rem] border border-white/12 bg-[#11111B] p-6">
-                  <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
-                    <div className="flex items-center gap-2.5">
-                      <ListMusic
-                        className="h-5 w-5"
-                        style={{ color: activeMood.secondaryHex }}
-                      />
-                      <div>
-                        <h3 className="font-space text-lg font-bold text-[#F2F4FF]">
-                          Tu cola del box
-                        </h3>
-                        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#F2F4FF]/55">
-                          {queuedSongs.length}{' '}
-                          {queuedSongs.length === 1 ? 'canción' : 'canciones'} ·{' '}
-                          {formatTotalMinutes(queuedDurationSec)}
-                        </p>
-                      </div>
-                    </div>
-
-                    {queuedSongs.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setQueuedIds([])}
-                        className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#F2F4FF]/50 transition hover:text-[#FF2E88]"
-                      >
-                        Vaciar
-                      </button>
-                    )}
-                  </div>
-
-                  {queuedSongs.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                      <Music2 className="h-8 w-8 text-[#F2F4FF]/25" />
-                      <p className="mt-3 font-space text-sm font-semibold text-[#F2F4FF]/80">
-                        Tu lista está vacía
-                      </p>
-                      <p className="mt-1 max-w-xs text-xs text-[#F2F4FF]/55">
-                        Pulsa “Agregar” en cualquier canción para llevarla lista al abrir
-                        tu box.
-                      </p>
-                    </div>
-                  ) : (
-                    <ul className="mt-4 flex max-h-[320px] flex-col gap-2 overflow-y-auto pr-1 thin-scroll-dark">
-                      {queuedSongs.map((song, idx) => (
-                        <li
-                          key={song.id}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#07070C]/65 px-3.5 py-2.5"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className="font-mono text-[10px] text-[#00F0FF]">
-                              {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate font-space text-sm font-semibold text-[#F2F4FF]">
-                                {song.title}
-                              </p>
-                              <p className="truncate text-[11px] text-[#F2F4FF]/55">
-                                {song.artist} · {song.durationLabel}
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => toggleSongInQueue(song)}
-                            aria-label={`Quitar ${song.title} de la cola`}
-                            className="rounded-full p-1.5 text-[#F2F4FF]/45 transition hover:bg-white/10 hover:text-[#FF2E88]"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <div className="mt-6 border-t border-white/[0.08] pt-5">
+              {/* Search Input + Genre Filter Tabs */}
+              <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="relative w-full lg:max-w-sm">
+                  <Search
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A9AA3]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(ev) => setSearchQuery(ev.target.value)}
+                    placeholder="Buscar canción, artista o tono..."
+                    aria-label="Buscar en el catálogo de canciones"
+                    className="h-11 w-full border border-[#2A2A32] bg-[#16161A] pl-10 pr-9 text-sm text-[#F6F5F0] placeholder:text-[#9A9AA3] focus:border-[#F6F5F0] focus:outline-none"
+                  />
+                  {searchQuery && (
                     <button
                       type="button"
-                      onClick={() => {
-                        showToast(
-                          `${queuedSongs.length} ${
-                            queuedSongs.length === 1 ? 'canción lista' : 'canciones listas'
-                          } en tu reserva`,
-                        );
-                        scrollToSection('reserva');
-                      }}
-                      className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-white/18 bg-white/[0.06] font-space text-xs font-bold uppercase tracking-[0.1em] text-[#F2F4FF] transition hover:bg-[#F2F4FF] hover:text-[#07070C]"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Limpiar búsqueda"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#9A9AA3] hover:text-[#F6F5F0]"
                     >
-                      <span>Enviar cola a reserva</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
+                  )}
+                </div>
+
+                <div
+                  role="tablist"
+                  aria-label="Géneros musicales"
+                  className="flex flex-wrap gap-2"
+                >
+                  {GENRES.map((genre) => {
+                    const active = activeGenre === genre.id;
+                    return (
+                      <button
+                        key={genre.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setActiveGenre(genre.id)}
+                        className={`h-10 border px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] ${
+                          active
+                            ? 'border-[#F6F5F0] bg-[#F6F5F0] text-[#0D0D0F]'
+                            : 'border-[#2A2A32] bg-[#16161A] text-[#9A9AA3] hover:border-[#9A9AA3] hover:text-[#F6F5F0]'
+                        }`}
+                        style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                      >
+                        {genre.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+                {/* Left: Searchable 16-Track Catalog */}
+                <div className="lg:col-span-7">
+                  <div
+                    className="mb-3 flex items-center justify-between text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    <span>
+                      {filteredSongs.length}{' '}
+                      {filteredSongs.length === 1 ? 'resultado' : 'resultados'}
+                    </span>
+                    <span>Tono · BPM · Duración</span>
+                  </div>
+
+                  {filteredSongs.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center border border-[#2A2A32] bg-[#16161A] px-6 py-14 text-center">
+                      <Music2 className="h-7 w-7 text-[#9A9AA3]" />
+                      <p
+                        className="mt-3 text-base font-semibold text-[#F6F5F0]"
+                        style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                      >
+                        Sin coincidencias para &ldquo;{searchQuery}&rdquo;
+                      </p>
+                      <p className="mt-1 max-w-sm text-xs text-[#9A9AA3]">
+                        Prueba otro artista o recuerda que en cabina tienes YouTube sin
+                        anuncios para cualquier canción.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setActiveGenre('todos');
+                        }}
+                        className="mt-5 inline-flex h-9 items-center border border-[#2A2A32] bg-[#0D0D0F] px-4 text-xs text-[#F6F5F0] hover:border-[#F6F5F0]"
+                      >
+                        Ver las 16 canciones
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="max-h-[560px] divide-y divide-[#2A2A32] overflow-y-auto border border-[#2A2A32] bg-[#16161A]">
+                      {filteredSongs.map((song, idx) => {
+                        const inQueue = queuedIds.includes(song.id);
+                        const isPreviewing = previewTrackId === song.id;
+                        return (
+                          <div
+                            key={song.id}
+                            className={`flex flex-col gap-3 px-4 py-3.5 transition-colors sm:flex-row sm:items-center sm:justify-between ${
+                              isPreviewing ? 'bg-[#0D0D0F]' : 'hover:bg-[#0D0D0F]/60'
+                            }`}
+                          >
+                            <div className="flex min-w-0 items-center gap-3.5">
+                              <button
+                                type="button"
+                                onClick={() => handlePreviewSong(song)}
+                                aria-label={
+                                  isPreviewing
+                                    ? `Pausar vista previa de ${song.title}`
+                                    : `Previsualizar ${song.title} de ${song.artist}`
+                                }
+                                className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#2A2A32] bg-[#0D0D0F] text-[#F6F5F0] transition-colors hover:border-[#F6F5F0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0]"
+                              >
+                                {isPreviewing ? (
+                                  <Pause className="h-3.5 w-3.5" />
+                                ) : (
+                                  <Play className="h-3.5 w-3.5 translate-x-[1px]" />
+                                )}
+                              </button>
+
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className="tabular-nums text-[10px] text-[#9A9AA3]"
+                                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                                  >
+                                    {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
+                                  </span>
+                                  <h3
+                                    className="truncate text-sm font-semibold text-[#F6F5F0] sm:text-base"
+                                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                                  >
+                                    {song.title}
+                                  </h3>
+                                  {isPreviewing && (
+                                    <EqualizerBars
+                                      active
+                                      accentHex={activeMood.hex}
+                                      bars={3}
+                                      heightClass="h-3"
+                                    />
+                                  )}
+                                </div>
+                                <p className="mt-0.5 truncate text-xs text-[#9A9AA3]">
+                                  {song.artist} · {song.year} · Tono {song.vocalKey} ·{' '}
+                                  {song.bpm} BPM
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-3 sm:justify-end">
+                              <span
+                                className="tabular-nums text-xs text-[#9A9AA3]"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                {song.durationLabel}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => toggleSongInQueue(song)}
+                                className={`inline-flex h-9 items-center gap-1.5 border px-3 text-[11px] uppercase tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] ${
+                                  inQueue
+                                    ? 'border-[#F6F5F0] bg-[#F6F5F0] text-[#0D0D0F]'
+                                    : 'border-[#2A2A32] bg-[#0D0D0F] text-[#F6F5F0] hover:border-[#F6F5F0]'
+                                }`}
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                {inQueue ? (
+                                  <>
+                                    <Check className="h-3 w-3" />
+                                    <span>En cola</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Plus className="h-3 w-3" />
+                                    <span>Agregar</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {previewTrackId && (
+                    <div className="mt-3 flex items-center gap-3 border border-[#2A2A32] bg-[#16161A] px-4 py-3 text-xs text-[#9A9AA3]">
+                      <Disc3
+                        className="h-4 w-4 shrink-0 animate-spin"
+                        style={{ animationDuration: '6s', color: activeMood.hex }}
+                      />
+                      <span className="min-w-0 truncate">
+                        Referencia activa:{' '}
+                        <strong className="font-medium text-[#F6F5F0]">
+                          {SONGS.find((s) => s.id === previewTrackId)?.title}
+                        </strong>{' '}
+                        — activa el pad de audio para escuchar un pulso del acorde.
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right: Live Queue Panel */}
+                <div className="lg:col-span-5 lg:sticky lg:top-24">
+                  <div className="border border-[#2A2A32] bg-[#16161A]">
+                    <div className="flex items-center justify-between gap-3 border-b border-[#2A2A32] px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <ListMusic className="h-5 w-5 text-[#F6F5F0]" />
+                        <div>
+                          <h3
+                            className="text-lg font-semibold text-[#F6F5F0]"
+                            style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                          >
+                            Tu cola del box
+                          </h3>
+                          <p
+                            className="tabular-nums text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            {queuedSongs.length}{' '}
+                            {queuedSongs.length === 1 ? 'canción' : 'canciones'} ·{' '}
+                            {formatTotalMinutes(queuedDurationSec)}
+                          </p>
+                        </div>
+                      </div>
+
+                      {queuedSongs.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setQueuedIds([])}
+                          className="text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3] transition-colors hover:text-[#F6F5F0]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          Vaciar
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="p-5">
+                      {queuedSongs.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-12 text-center">
+                          <Music2 className="h-7 w-7 text-[#9A9AA3]" />
+                          <p
+                            className="mt-3 text-sm font-semibold text-[#F6F5F0]"
+                            style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                          >
+                            Tu lista está vacía
+                          </p>
+                          <p className="mt-1 max-w-xs text-xs text-[#9A9AA3]">
+                            Pulsa &ldquo;Agregar&rdquo; en cualquier tema del catálogo
+                            para llevarlo listo al abrir tu cabina.
+                          </p>
+                        </div>
+                      ) : (
+                        <ul className="max-h-[340px] divide-y divide-[#2A2A32] overflow-y-auto border border-[#2A2A32] bg-[#0D0D0F]">
+                          {queuedSongs.map((song, idx) => (
+                            <li
+                              key={song.id}
+                              className="flex items-center justify-between gap-3 px-4 py-3"
+                            >
+                              <div className="flex min-w-0 items-center gap-3">
+                                <span
+                                  className="tabular-nums text-[10px] text-[#9A9AA3]"
+                                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                                >
+                                  {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
+                                </span>
+                                <div className="min-w-0">
+                                  <p
+                                    className="truncate text-sm font-medium text-[#F6F5F0]"
+                                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                                  >
+                                    {song.title}
+                                  </p>
+                                  <p className="truncate text-[11px] text-[#9A9AA3]">
+                                    {song.artist} · {song.durationLabel}
+                                  </p>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => toggleSongInQueue(song)}
+                                aria-label={`Quitar ${song.title} de la cola`}
+                                className="p-1.5 text-[#9A9AA3] transition-colors hover:text-[#F6F5F0]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          showToast(
+                            `${queuedSongs.length} ${
+                              queuedSongs.length === 1
+                                ? 'canción lista'
+                                : 'canciones listas'
+                            } en tu reserva`,
+                          );
+                          scrollToSection('reservar');
+                        }}
+                        className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#F6F5F0] text-xs font-semibold uppercase tracking-[0.08em] text-[#0D0D0F] transition-opacity hover:opacity-90"
+                        style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                      >
+                        <span>Enviar cola a reserva</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* --------------------------------------------------------------- */}
-          {/* 05 / #reserva — Full Box Booking Estimator                      */}
-          {/* --------------------------------------------------------------- */}
+          {/* =============================================================== */}
+          {/* 5. Nuestras 2 Sedes en Miraflores (#sedes)                      */}
+          {/* =============================================================== */}
           <section
-            id="reserva"
-            className="relative border-t border-white/[0.08] bg-[#0B0B14]/85 py-20 lg:py-28"
+            id="sedes"
+            className="scroll-mt-20 border-y border-[#2A2A32] bg-[#16161A] py-20 lg:py-24"
           >
             <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
               <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#00F0FF]">
-                    05 / RESERVA & COTIZADOR
+                  <p
+                    className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    05 / UBICACIONES EN LIMA
                   </p>
-                  <h2 className="mt-3 font-syne text-3xl font-extrabold uppercase tracking-[-0.03em] text-[#F2F4FF] sm:text-5xl">
-                    Reserva tu box hoy
+                  <h2
+                    className="mt-3 text-3xl font-semibold leading-[1.06] tracking-[-0.025em] text-[#F6F5F0] sm:text-5xl"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    Nuestras 2 sedes en Miraflores
                   </h2>
                 </div>
-                <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#00F0FF]/35 bg-[#00F0FF]/10 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#00F0FF]">
-                  <Sparkles className="h-3.5 w-3.5" />
+                <p className="max-w-md text-sm leading-relaxed text-[#9A9AA3] sm:text-base">
+                  Compara horarios, acceso y cantidad de boxes en ambas sedes para
+                  elegir la más práctica para tu grupo.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                {BRANCHES.map((branch) => {
+                  const isActive = branchId === branch.id;
+                  return (
+                    <article
+                      key={branch.id}
+                      className={`flex flex-col justify-between border bg-[#0D0D0F] transition-colors ${
+                        isActive ? 'border-[#F6F5F0]/45' : 'border-[#2A2A32]'
+                      }`}
+                    >
+                      <div
+                        className="h-[3px] w-full"
+                        style={{
+                          backgroundColor: isActive ? activeMood.hex : '#2A2A32',
+                        }}
+                      />
+
+                      <div className="flex flex-1 flex-col justify-between p-6 sm:p-8">
+                        <div>
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <span
+                              className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            >
+                              <MapPin className="h-3.5 w-3.5 text-[#F6F5F0]" />
+                              {branch.code} · {branch.name}
+                            </span>
+                            <span
+                              className="tabular-nums border border-[#2A2A32] bg-[#16161A] px-3 py-1 text-[11px] text-[#F6F5F0]"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            >
+                              {branch.phoneDisplay}
+                            </span>
+                          </div>
+
+                          <h3
+                            className="mt-4 text-2xl font-semibold tracking-[-0.025em] text-[#F6F5F0] sm:text-3xl"
+                            style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                          >
+                            {branch.address}
+                          </h3>
+                          <p className="mt-2 text-sm leading-relaxed text-[#9A9AA3]">
+                            {branch.reference}
+                          </p>
+
+                          <dl className="mt-6 divide-y divide-[#2A2A32] border-y border-[#2A2A32] text-xs sm:text-sm">
+                            <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-3 sm:gap-4">
+                              <dt
+                                className="text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3] sm:pt-0.5"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                Horario
+                              </dt>
+                              <dd className="text-[#F6F5F0] sm:col-span-2">
+                                {branch.hours}
+                              </dd>
+                            </div>
+                            <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-3 sm:gap-4">
+                              <dt
+                                className="text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3] sm:pt-0.5"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                Referencia
+                              </dt>
+                              <dd className="text-[#F6F5F0] sm:col-span-2">
+                                {branch.transit}
+                              </dd>
+                            </div>
+                            <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-3 sm:gap-4">
+                              <dt
+                                className="text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3] sm:pt-0.5"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                Capacidad
+                              </dt>
+                              <dd className="text-[#F6F5F0] sm:col-span-2">
+                                {branch.boxCount}
+                              </dd>
+                            </div>
+                            <div className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-3 sm:gap-4">
+                              <dt
+                                className="text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3] sm:pt-0.5"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                Ideal para
+                              </dt>
+                              <dd className="text-[#9A9AA3] sm:col-span-2">
+                                {branch.bestFor}
+                              </dd>
+                            </div>
+                          </dl>
+                        </div>
+
+                        <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+                          <button
+                            type="button"
+                            onClick={() => handleSelectBranchForBooking(branch.id)}
+                            className={`inline-flex h-11 items-center gap-2 rounded-full px-5 text-xs font-semibold uppercase tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] ${
+                              isActive
+                                ? 'bg-[#F6F5F0] text-[#0D0D0F]'
+                                : 'border border-[#2A2A32] bg-[#16161A] text-[#F6F5F0] hover:border-[#F6F5F0]'
+                            }`}
+                            style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                          >
+                            <span>
+                              {isActive
+                                ? `Sede activa: ${branch.name}`
+                                : `Reservar en ${branch.name}`}
+                            </span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+
+                          {isActive && (
+                            <span
+                              className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#F6F5F0]"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            >
+                              <span
+                                className="h-2 w-2"
+                                style={{ backgroundColor: activeMood.hex }}
+                              />
+                              Cargada en cotizador
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* =============================================================== */}
+          {/* 6. Preguntas Frecuentes & Reglas de Cabina (#faq)               */}
+          {/* =============================================================== */}
+          <section id="faq" className="scroll-mt-20 bg-[#0D0D0F] py-20 lg:py-24">
+            <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+                <div className="lg:col-span-4">
+                  <p
+                    className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    06 / REGLAS DE CABINA
+                  </p>
+                  <h2
+                    className="mt-3 text-3xl font-semibold leading-[1.06] tracking-[-0.025em] text-[#F6F5F0] sm:text-4xl"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    Preguntas frecuentes
+                  </h2>
+                  <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#9A9AA3]">
+                    Todo lo que necesitas saber sobre ingreso de tortas y bebidas,
+                    puntualidad, extensiones de tiempo y reservas para grupos.
+                  </p>
+                </div>
+
+                <div className="lg:col-span-8">
+                  <div className="divide-y divide-[#2A2A32] border-y border-[#2A2A32]">
+                    {FAQ_ITEMS.map((item, idx) => {
+                      const isOpen = openFaqId === item.id;
+                      const panelId = `${item.id}-panel`;
+                      return (
+                        <div key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => setOpenFaqId(isOpen ? null : item.id)}
+                            aria-expanded={isOpen}
+                            aria-controls={panelId}
+                            className="flex w-full items-start justify-between gap-4 py-5 text-left transition-colors hover:text-[#F6F5F0] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F6F5F0]"
+                          >
+                            <div className="min-w-0">
+                              <span
+                                className="text-[10px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
+                                0{idx + 1} · {item.category}
+                              </span>
+                              <span
+                                className="mt-1.5 block text-base font-semibold tracking-[-0.015em] text-[#F6F5F0] sm:text-lg"
+                                style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                              >
+                                {item.question}
+                              </span>
+                            </div>
+
+                            <ChevronDown
+                              className={`mt-2 h-4 w-4 shrink-0 text-[#9A9AA3] transition-transform duration-200 ${
+                                isOpen ? 'rotate-180 text-[#F6F5F0]' : ''
+                              }`}
+                            />
+                          </button>
+
+                          <AnimatePresence initial={false}>
+                            {isOpen && (
+                              <motion.div
+                                id={panelId}
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.24, ease: EASE_ARCH }}
+                                className="overflow-hidden"
+                              >
+                                <p className="max-w-2xl pb-6 text-sm leading-relaxed text-[#9A9AA3]">
+                                  {item.answer}
+                                </p>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* =============================================================== */}
+          {/* 7. Cotizador & Reserva de Box (#reservar)                       */}
+          {/* =============================================================== */}
+          <section
+            id="reservar"
+            className="scroll-mt-20 border-t border-[#2A2A32] bg-[#16161A] py-20 lg:py-24"
+          >
+            <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
+              <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                <div>
+                  <p
+                    className="text-[11px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    07 / COTIZADOR & PRE-RESERVA
+                  </p>
+                  <h2
+                    className="mt-3 text-3xl font-semibold leading-[1.06] tracking-[-0.025em] text-[#F6F5F0] sm:text-5xl"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    Cotiza y reserva tu box
+                  </h2>
+                </div>
+
+                <span
+                  className="inline-flex w-fit items-center gap-2 border border-[#2A2A32] bg-[#0D0D0F] px-4 py-2 text-[11px] uppercase tracking-[0.14em] text-[#F6F5F0]"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
+                  <span
+                    className="h-2 w-2"
+                    style={{ backgroundColor: activeMood.hex }}
+                  />
                   Misma tarifa en feriados
                 </span>
               </div>
 
               <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-                {/* Left: Interactive Booking Form */}
+                {/* Left: Booking Form */}
                 <form
                   onSubmit={handleConfirmBooking}
                   noValidate
-                  className="lg:col-span-7 flex flex-col gap-7 rounded-[2rem] border border-white/12 bg-[#11111B] p-6 sm:p-8"
+                  className="flex flex-col gap-7 border border-[#2A2A32] bg-[#0D0D0F] p-6 sm:p-8 lg:col-span-7"
                 >
-                  {/* Branch selector */}
+                  {/* 1. Sede */}
                   <div>
-                    <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#F2F4FF]/60">
+                    <p
+                      className="mb-3 text-[11px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
                       1. Sede en Miraflores
                     </p>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -3082,26 +3409,27 @@ export function BoxissKaraokeSite() {
                               setBookingConfirmed(false);
                             }}
                             aria-pressed={active}
-                            className={`rounded-2xl border p-4 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] ${
+                            className={`border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] ${
                               active
-                                ? 'border-white/35 bg-white/[0.08]'
-                                : 'border-white/10 bg-[#07070C]/55 hover:border-white/25'
+                                ? 'border-[#F6F5F0] bg-[#16161A]'
+                                : 'border-[#2A2A32] bg-[#0D0D0F] hover:border-[#9A9AA3]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-space text-sm font-bold text-[#F2F4FF]">
+                              <span
+                                className="text-sm font-semibold text-[#F6F5F0]"
+                                style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                              >
                                 {branch.name}
                               </span>
                               <span
-                                className="h-2.5 w-2.5 rounded-full"
+                                className="h-2.5 w-2.5"
                                 style={{
-                                  backgroundColor: active
-                                    ? activeMood.secondaryHex
-                                    : 'rgba(255,255,255,0.18)',
+                                  backgroundColor: active ? activeMood.hex : '#2A2A32',
                                 }}
                               />
                             </div>
-                            <p className="mt-1 text-xs text-[#F2F4FF]/62">
+                            <p className="mt-1 text-xs text-[#9A9AA3]">
                               {branch.address}
                             </p>
                           </button>
@@ -3110,10 +3438,13 @@ export function BoxissKaraokeSite() {
                     </div>
                   </div>
 
-                  {/* Box format selector */}
+                  {/* 2. Tamaño */}
                   <div>
-                    <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#F2F4FF]/60">
-                      2. Tamaño del box
+                    <p
+                      className="mb-3 text-[11px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      2. Formato de box
                     </p>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                       {ROOMS.map((room) => {
@@ -3127,23 +3458,27 @@ export function BoxissKaraokeSite() {
                               setBookingConfirmed(false);
                             }}
                             aria-pressed={active}
-                            className={`rounded-2xl border p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] ${
+                            className={`border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] ${
                               active
-                                ? 'border-white/35 bg-white/[0.09]'
-                                : 'border-white/10 bg-[#07070C]/55 hover:border-white/25'
+                                ? 'border-[#F6F5F0] bg-[#16161A]'
+                                : 'border-[#2A2A32] bg-[#0D0D0F] hover:border-[#9A9AA3]'
                             }`}
                           >
-                            <span className="block font-space text-sm font-bold text-[#F2F4FF]">
+                            <span
+                              className="block text-sm font-semibold text-[#F6F5F0]"
+                              style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                            >
                               {room.name}
                             </span>
-                            <span className="mt-0.5 block font-mono text-[10px] text-[#F2F4FF]/55">
+                            <span
+                              className="mt-0.5 block text-[10px] text-[#9A9AA3]"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            >
                               {room.capacityLabel}
                             </span>
                             <span
-                              className="mt-2 block font-mono text-xs font-semibold"
-                              style={{
-                                color: active ? activeMood.secondaryHex : '#F2F4FF',
-                              }}
+                              className="mt-2 block tabular-nums text-xs font-medium text-[#F6F5F0]"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
                             >
                               {formatSoles(room.hourlyRate)}/h
                             </span>
@@ -3153,13 +3488,19 @@ export function BoxissKaraokeSite() {
                     </div>
                   </div>
 
-                  {/* Duration selector */}
+                  {/* 3. Duración */}
                   <div>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#F2F4FF]/60">
+                      <p
+                        className="text-[11px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
                         3. Duración
                       </p>
-                      <span className="font-mono text-[10px] text-[#F2F4FF]/50">
+                      <span
+                        className="text-[10px] text-[#9A9AA3]"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
                         ¿Solo 30 min? Disponible directo en recepción.
                       </span>
                     </div>
@@ -3175,16 +3516,22 @@ export function BoxissKaraokeSite() {
                               setBookingConfirmed(false);
                             }}
                             aria-pressed={active}
-                            className={`rounded-2xl border py-3 px-2 text-center transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF] ${
+                            className={`border px-2 py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] ${
                               active
-                                ? 'border-[#00F0FF]/60 bg-[#00F0FF]/12 text-[#F2F4FF]'
-                                : 'border-white/10 bg-[#07070C]/55 text-[#F2F4FF]/70 hover:border-white/25'
+                                ? 'border-[#F6F5F0] bg-[#F6F5F0] text-[#0D0D0F]'
+                                : 'border-[#2A2A32] bg-[#0D0D0F] text-[#9A9AA3] hover:border-[#9A9AA3] hover:text-[#F6F5F0]'
                             }`}
                           >
-                            <span className="block font-mono text-sm font-bold">
+                            <span
+                              className="block tabular-nums text-sm font-semibold"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            >
                               {d.label}
                             </span>
-                            <span className="mt-0.5 block font-mono text-[9px] uppercase tracking-[0.12em] opacity-65">
+                            <span
+                              className="mt-0.5 block text-[9px] uppercase tracking-[0.12em] opacity-80"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            >
                               {d.tag}
                             </span>
                           </button>
@@ -3193,10 +3540,13 @@ export function BoxissKaraokeSite() {
                     </div>
                   </div>
 
-                  {/* Lighting Mood sync */}
+                  {/* 4. Escena lumínica */}
                   <div>
-                    <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#F2F4FF]/60">
-                      4. Escena de luz al entrar
+                    <p
+                      className="mb-3 text-[11px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      4. Escena lumínica al ingresar
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {MOODS.map((mood) => {
@@ -3207,15 +3557,19 @@ export function BoxissKaraokeSite() {
                             type="button"
                             onClick={() => setMoodId(mood.id)}
                             aria-pressed={active}
-                            className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-space font-medium transition-all ${
+                            className={`inline-flex h-10 items-center gap-2 border px-3.5 text-xs font-medium transition-colors ${
                               active
-                                ? 'border-white/35 bg-white/12 text-[#F2F4FF]'
-                                : 'border-white/10 bg-[#07070C]/55 text-[#F2F4FF]/65 hover:border-white/25'
+                                ? 'bg-[#16161A] text-[#F6F5F0]'
+                                : 'border-[#2A2A32] bg-[#0D0D0F] text-[#9A9AA3] hover:border-[#9A9AA3] hover:text-[#F6F5F0]'
                             }`}
+                            style={{
+                              borderColor: active ? mood.hex : undefined,
+                              fontFamily: 'var(--font-space), sans-serif',
+                            }}
                           >
                             <span
-                              className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: mood.primaryHex }}
+                              className="h-2.5 w-2.5"
+                              style={{ backgroundColor: mood.hex }}
                             />
                             {mood.name}
                           </button>
@@ -3224,26 +3578,35 @@ export function BoxissKaraokeSite() {
                     </div>
                   </div>
 
-                  {/* Snacks / Drinks Options */}
+                  {/* 5. Snacks y bebidas */}
                   <div>
-                    <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-[#F2F4FF]/60">
+                    <p
+                      className="mb-3 text-[11px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
                       5. Snacks y bebidas
                     </p>
                     <div className="flex flex-col gap-2.5">
-                      <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#00F0FF]/25 bg-[#00F0FF]/[0.06] px-4 py-3.5">
+                      <div className="flex items-center justify-between gap-3 border border-[#2A2A32] bg-[#16161A] px-4 py-3.5">
                         <div className="flex items-center gap-3">
-                          <Check className="h-4 w-4 shrink-0 text-[#00F0FF]" />
+                          <Check className="h-4 w-4 shrink-0 text-[#F6F5F0]" />
                           <div>
-                            <p className="font-space text-sm font-semibold text-[#F2F4FF]">
+                            <p
+                              className="text-sm font-semibold text-[#F6F5F0]"
+                              style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                            >
                               Traer snacks, torta o pizza propia
                             </p>
-                            <p className="text-xs text-[#F2F4FF]/62">
+                            <p className="text-xs text-[#9A9AA3]">
                               Incluido en todas las reservas sin costo de ingreso.
                             </p>
                           </div>
                         </div>
-                        <span className="font-mono text-xs font-bold text-[#00F0FF]">
-                          LIBRE
+                        <span
+                          className="shrink-0 text-xs font-semibold text-[#F6F5F0]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          S/ 0
                         </span>
                       </div>
 
@@ -3254,36 +3617,42 @@ export function BoxissKaraokeSite() {
                           setBookingConfirmed(false);
                         }}
                         aria-pressed={addNonAlcoholicPack}
-                        className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all ${
+                        className={`flex items-center justify-between gap-3 border px-4 py-3.5 text-left transition-colors ${
                           addNonAlcoholicPack
-                            ? 'border-white/35 bg-white/[0.08]'
-                            : 'border-white/10 bg-[#07070C]/55 hover:border-white/25'
+                            ? 'border-[#F6F5F0] bg-[#16161A]'
+                            : 'border-[#2A2A32] bg-[#0D0D0F] hover:border-[#9A9AA3]'
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <span
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center border ${
                               addNonAlcoholicPack
-                                ? 'border-[#00F0FF] bg-[#00F0FF] text-[#07070C]'
-                                : 'border-white/25'
+                                ? 'border-[#F6F5F0] bg-[#F6F5F0] text-[#0D0D0F]'
+                                : 'border-[#2A2A32] text-[#9A9AA3]'
                             }`}
                           >
                             {addNonAlcoholicPack ? (
                               <Check className="h-3.5 w-3.5" />
                             ) : (
-                              <Plus className="h-3 w-3 text-[#F2F4FF]/60" />
+                              <Plus className="h-3 w-3" />
                             )}
                           </span>
                           <div>
-                            <p className="font-space text-sm font-semibold text-[#F2F4FF]">
-                              + Pack bebidas sin alcohol
+                            <p
+                              className="text-sm font-semibold text-[#F6F5F0]"
+                              style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                            >
+                              Pack bebidas sin alcohol
                             </p>
-                            <p className="text-xs text-[#F2F4FF]/62">
+                            <p className="text-xs text-[#9A9AA3]">
                               Mocktails, aguas y gaseosas frías al abrir cabina.
                             </p>
                           </div>
                         </div>
-                        <span className="font-mono text-xs font-semibold text-[#F2F4FF]">
+                        <span
+                          className="shrink-0 tabular-nums text-xs font-medium text-[#F6F5F0]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
                           +{formatSoles(PACK_SIN_ALCOHOL_PRICE)}
                         </span>
                       </button>
@@ -3295,52 +3664,62 @@ export function BoxissKaraokeSite() {
                           setBookingConfirmed(false);
                         }}
                         aria-pressed={addCorkage}
-                        className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all ${
+                        className={`flex items-center justify-between gap-3 border px-4 py-3.5 text-left transition-colors ${
                           addCorkage
-                            ? 'border-white/35 bg-white/[0.08]'
-                            : 'border-white/10 bg-[#07070C]/55 hover:border-white/25'
+                            ? 'border-[#F6F5F0] bg-[#16161A]'
+                            : 'border-[#2A2A32] bg-[#0D0D0F] hover:border-[#9A9AA3]'
                         }`}
                       >
                         <div className="flex items-center gap-3">
                           <span
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center border ${
                               addCorkage
-                                ? 'border-[#00F0FF] bg-[#00F0FF] text-[#07070C]'
-                                : 'border-white/25'
+                                ? 'border-[#F6F5F0] bg-[#F6F5F0] text-[#0D0D0F]'
+                                : 'border-[#2A2A32] text-[#9A9AA3]'
                             }`}
                           >
                             {addCorkage ? (
                               <Check className="h-3.5 w-3.5" />
                             ) : (
-                              <Wine className="h-3 w-3 text-[#F2F4FF]/60" />
+                              <Wine className="h-3 w-3" />
                             )}
                           </span>
                           <div>
-                            <p className="font-space text-sm font-semibold text-[#F2F4FF]">
-                              + Descorche opcional
+                            <p
+                              className="text-sm font-semibold text-[#F6F5F0]"
+                              style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                            >
+                              Descorche opcional
                             </p>
-                            <p className="text-xs text-[#F2F4FF]/62">
+                            <p className="text-xs text-[#9A9AA3]">
                               Servicio de cristalería y hielera para botella propia.
                             </p>
                           </div>
                         </div>
-                        <span className="font-mono text-xs font-semibold text-[#F2F4FF]">
+                        <span
+                          className="shrink-0 tabular-nums text-xs font-medium text-[#F6F5F0]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
                           +{formatSoles(DESCORCHE_PRICE)}
                         </span>
                       </button>
                     </div>
                   </div>
 
-                  {/* Contact & Schedule */}
-                  <div className="border-t border-white/[0.08] pt-6">
-                    <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.18em] text-[#F2F4FF]/60">
+                  {/* 6. Datos */}
+                  <div className="border-t border-[#2A2A32] pt-6">
+                    <p
+                      className="mb-4 text-[11px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
                       6. Tus datos para coordinar
                     </p>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label
                           htmlFor="boxiss-name"
-                          className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F4FF]/65"
+                          className="mb-1.5 block text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
                         >
                           Nombre completo
                         </label>
@@ -3356,12 +3735,12 @@ export function BoxissKaraokeSite() {
                             setBookingConfirmed(false);
                           }}
                           placeholder="Ej. Valeria Torres"
-                          className={`h-11 w-full rounded-xl border bg-[#07070C] px-3.5 text-sm text-[#F2F4FF] placeholder:text-[#F2F4FF]/30 focus:outline-none focus:ring-2 focus:ring-[#00F0FF]/60 ${
-                            formErrors.name ? 'border-[#FF2E88]' : 'border-white/15'
+                          className={`h-11 w-full border bg-[#16161A] px-3.5 text-sm text-[#F6F5F0] placeholder:text-[#9A9AA3]/65 focus:border-[#F6F5F0] focus:outline-none ${
+                            formErrors.name ? 'border-[#FF3B30]' : 'border-[#2A2A32]'
                           }`}
                         />
                         {formErrors.name && (
-                          <p className="mt-1.5 text-xs text-[#FF2E88]">
+                          <p className="mt-1.5 text-xs text-[#FF3B30]">
                             {formErrors.name}
                           </p>
                         )}
@@ -3370,7 +3749,8 @@ export function BoxissKaraokeSite() {
                       <div>
                         <label
                           htmlFor="boxiss-phone"
-                          className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F4FF]/65"
+                          className="mb-1.5 block text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
                         >
                           Celular / WhatsApp
                         </label>
@@ -3386,12 +3766,12 @@ export function BoxissKaraokeSite() {
                             setBookingConfirmed(false);
                           }}
                           placeholder="Ej. 987 654 321"
-                          className={`h-11 w-full rounded-xl border bg-[#07070C] px-3.5 text-sm text-[#F2F4FF] placeholder:text-[#F2F4FF]/30 focus:outline-none focus:ring-2 focus:ring-[#00F0FF]/60 ${
-                            formErrors.phone ? 'border-[#FF2E88]' : 'border-white/15'
+                          className={`h-11 w-full border bg-[#16161A] px-3.5 text-sm text-[#F6F5F0] placeholder:text-[#9A9AA3]/65 focus:border-[#F6F5F0] focus:outline-none ${
+                            formErrors.phone ? 'border-[#FF3B30]' : 'border-[#2A2A32]'
                           }`}
                         />
                         {formErrors.phone && (
-                          <p className="mt-1.5 text-xs text-[#FF2E88]">
+                          <p className="mt-1.5 text-xs text-[#FF3B30]">
                             {formErrors.phone}
                           </p>
                         )}
@@ -3400,7 +3780,8 @@ export function BoxissKaraokeSite() {
                       <div>
                         <label
                           htmlFor="boxiss-day"
-                          className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F4FF]/65"
+                          className="mb-1.5 block text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
                         >
                           Día preferido
                         </label>
@@ -3411,7 +3792,7 @@ export function BoxissKaraokeSite() {
                             setGuestDay(ev.target.value);
                             setBookingConfirmed(false);
                           }}
-                          className="h-11 w-full rounded-xl border border-white/15 bg-[#07070C] px-3.5 text-sm text-[#F2F4FF] focus:outline-none focus:ring-2 focus:ring-[#00F0FF]/60"
+                          className="h-11 w-full border border-[#2A2A32] bg-[#16161A] px-3.5 text-sm text-[#F6F5F0] focus:border-[#F6F5F0] focus:outline-none"
                         >
                           {DAYS_OPTIONS.map((day) => (
                             <option key={day} value={day}>
@@ -3424,7 +3805,8 @@ export function BoxissKaraokeSite() {
                       <div>
                         <label
                           htmlFor="boxiss-slot"
-                          className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F4FF]/65"
+                          className="mb-1.5 block text-[10px] uppercase tracking-[0.16em] text-[#9A9AA3]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
                         >
                           Hora estimada
                         </label>
@@ -3435,7 +3817,7 @@ export function BoxissKaraokeSite() {
                             setGuestSlot(ev.target.value);
                             setBookingConfirmed(false);
                           }}
-                          className="h-11 w-full rounded-xl border border-white/15 bg-[#07070C] px-3.5 text-sm text-[#F2F4FF] focus:outline-none focus:ring-2 focus:ring-[#00F0FF]/60"
+                          className="h-11 w-full border border-[#2A2A32] bg-[#16161A] px-3.5 text-sm text-[#F6F5F0] focus:border-[#F6F5F0] focus:outline-none"
                         >
                           {TIME_SLOTS.map((slot) => (
                             <option key={slot} value={slot}>
@@ -3449,105 +3831,146 @@ export function BoxissKaraokeSite() {
 
                   <button
                     type="submit"
-                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#F2F4FF] font-space text-xs font-bold uppercase tracking-[0.12em] text-[#07070C] transition-colors duration-300 hover:bg-[#00F0FF] sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00F0FF]"
+                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#F6F5F0] text-xs font-semibold uppercase tracking-[0.08em] text-[#0D0D0F] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F6F5F0] sm:text-sm"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
                   >
                     <span>Generar pre-reserva</span>
                     <ArrowRight className="h-4 w-4" />
                   </button>
                 </form>
 
-                {/* Right: Sticky Live Estimator & Confirmation Ticket */}
+                {/* Right: Sticky Live Summary Ticket (BOX-MIR-610) */}
                 <div className="lg:col-span-5 lg:sticky lg:top-24">
-                  <div
-                    className="overflow-hidden rounded-[2rem] border border-white/15 bg-[#11111B] shadow-2xl"
-                    style={{
-                      boxShadow: `0 24px 70px -28px ${activeMood.primaryHex}66`,
-                    }}
-                  >
+                  <div className="border border-[#2A2A32] bg-[#0D0D0F]">
                     <div
-                      className="h-1.5 w-full transition-all duration-700"
-                      style={{
-                        background: `linear-gradient(90deg, ${activeMood.primaryHex}, ${activeMood.secondaryHex}, ${activeMood.glowHex})`,
-                      }}
+                      className="h-[3px] w-full transition-colors duration-200"
+                      style={{ backgroundColor: activeMood.hex }}
                     />
 
                     <div className="p-6 sm:p-7">
-                      <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#2A2A32] pb-5">
                         <div>
-                          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2F4FF]/55">
+                          <p
+                            className="text-[10px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
                             Resumen en vivo
                           </p>
-                          <h3 className="mt-1 font-syne text-2xl font-extrabold text-[#F2F4FF]">
-                            {selectedRoom.name}
+                          <h3
+                            className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-[#F6F5F0]"
+                            style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                          >
+                            Box {selectedRoom.name}
                           </h3>
-                          <p className="text-xs text-[#F2F4FF]/62">
+                          <p className="mt-0.5 text-xs text-[#9A9AA3]">
                             {activeBranch.name} · {selectedRoom.capacityLabel}
                           </p>
                         </div>
-                        <span className="rounded-full border border-white/15 bg-[#07070C] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#00F0FF]">
+
+                        <span
+                          className="border border-[#2A2A32] bg-[#16161A] px-3 py-1.5 text-[11px] uppercase tracking-[0.14em] text-[#F6F5F0]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
                           {BOOKING_CODE_BASE}
                         </span>
                       </div>
 
                       <dl className="mt-5 space-y-3 text-sm">
                         <div className="flex items-center justify-between gap-2">
-                          <dt className="text-[#F2F4FF]/65">
+                          <dt className="text-[#9A9AA3]">
                             {selectedRoom.name} × {durationHours} h
                           </dt>
-                          <dd className="font-mono font-semibold text-[#F2F4FF]">
+                          <dd
+                            className="tabular-nums font-medium text-[#F6F5F0]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
                             {formatSoles(roomSubtotal)}
                           </dd>
                         </div>
+
                         <div className="flex items-center justify-between gap-2">
-                          <dt className="text-[#F2F4FF]/65">Escena de luz</dt>
-                          <dd className="inline-flex items-center gap-1.5 font-mono text-xs text-[#F2F4FF]">
+                          <dt className="text-[#9A9AA3]">Escena de luz</dt>
+                          <dd
+                            className="inline-flex items-center gap-2 text-xs text-[#F6F5F0]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
                             <span
-                              className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: activeMood.primaryHex }}
+                              className="h-2 w-2"
+                              style={{ backgroundColor: activeMood.hex }}
                             />
                             {activeMood.name}
                           </dd>
                         </div>
+
                         <div className="flex items-center justify-between gap-2">
-                          <dt className="text-[#F2F4FF]/65">Snacks / torta propia</dt>
-                          <dd className="font-mono text-xs text-[#00F0FF]">S/ 0</dd>
+                          <dt className="text-[#9A9AA3]">Snacks / torta propia</dt>
+                          <dd
+                            className="tabular-nums text-xs text-[#F6F5F0]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            S/ 0
+                          </dd>
                         </div>
+
                         {addNonAlcoholicPack && (
                           <div className="flex items-center justify-between gap-2">
-                            <dt className="text-[#F2F4FF]/65">
+                            <dt className="text-[#9A9AA3]">
                               Pack bebidas sin alcohol
                             </dt>
-                            <dd className="font-mono font-semibold text-[#F2F4FF]">
+                            <dd
+                              className="tabular-nums font-medium text-[#F6F5F0]"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            >
                               {formatSoles(PACK_SIN_ALCOHOL_PRICE)}
                             </dd>
                           </div>
                         )}
+
                         {addCorkage && (
                           <div className="flex items-center justify-between gap-2">
-                            <dt className="text-[#F2F4FF]/65">Descorche opcional</dt>
-                            <dd className="font-mono font-semibold text-[#F2F4FF]">
+                            <dt className="text-[#9A9AA3]">Descorche opcional</dt>
+                            <dd
+                              className="tabular-nums font-medium text-[#F6F5F0]"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            >
                               {formatSoles(DESCORCHE_PRICE)}
                             </dd>
                           </div>
                         )}
+
                         <div className="flex items-center justify-between gap-2">
-                          <dt className="text-[#F2F4FF]/65">Cola precargada</dt>
-                          <dd className="font-mono text-xs text-[#F2F4FF]">
+                          <dt className="text-[#9A9AA3]">Cola precargada</dt>
+                          <dd
+                            className="tabular-nums text-xs text-[#F6F5F0]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
                             {queuedSongs.length}{' '}
                             {queuedSongs.length === 1 ? 'tema' : 'temas'}
                           </dd>
                         </div>
+
                         <div className="flex items-center justify-between gap-2">
-                          <dt className="text-[#F2F4FF]/65">Recargo feriado</dt>
-                          <dd className="font-mono text-xs text-[#00F0FF]">S/ 0</dd>
+                          <dt className="text-[#9A9AA3]">Recargo feriado</dt>
+                          <dd
+                            className="tabular-nums text-xs text-[#F6F5F0]"
+                            style={{ fontFamily: 'var(--font-mono), monospace' }}
+                          >
+                            S/ 0
+                          </dd>
                         </div>
                       </dl>
 
-                      <div className="mt-6 flex items-baseline justify-between border-t border-white/[0.1] pt-5">
-                        <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#F2F4FF]/65">
+                      <div className="mt-6 flex items-baseline justify-between border-t border-[#2A2A32] pt-5">
+                        <span
+                          className="text-[11px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
                           Subtotal estimado
                         </span>
-                        <span className="font-syne text-3xl font-extrabold text-[#F2F4FF]">
+                        <span
+                          className="tabular-nums text-3xl font-semibold text-[#F6F5F0]"
+                          style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                        >
                           {formatSoles(grandTotal)}
                         </span>
                       </div>
@@ -3558,27 +3981,34 @@ export function BoxissKaraokeSite() {
                             key="confirmed"
                             role="status"
                             aria-live="polite"
-                            initial={{ opacity: 0, y: 12 }}
+                            initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -8 }}
-                            transition={{ duration: 0.3, ease: EASE_LUSION }}
-                            className="mt-6 rounded-2xl border border-[#00F0FF]/35 bg-[#00F0FF]/[0.08] p-4"
+                            exit={{ opacity: 0, y: -6 }}
+                            transition={{ duration: 0.25, ease: EASE_ARCH }}
+                            className="mt-6 border border-[#F6F5F0] bg-[#16161A] p-4"
                           >
-                            <div className="flex items-center gap-2 text-[#00F0FF]">
+                            <div className="flex items-center gap-2 text-[#F6F5F0]">
                               <Check className="h-4 w-4 shrink-0" />
-                              <span className="font-mono text-xs font-bold uppercase tracking-[0.14em]">
+                              <span
+                                className="text-xs font-semibold uppercase tracking-[0.14em]"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
+                              >
                                 Pre-reserva generada · {BOOKING_CODE_BASE}
                               </span>
                             </div>
-                            <p className="mt-2 text-xs leading-relaxed text-[#F2F4FF]/80">
+
+                            <p className="mt-2 text-xs leading-relaxed text-[#9A9AA3]">
                               Lista para enviar por WhatsApp a{' '}
-                              <strong className="text-[#F2F4FF]">
+                              <strong className="font-medium text-[#F6F5F0]">
                                 {activeBranch.name}
                               </strong>
-                              . Copia el resumen y te confirmamos disponibilidad de tu box.
+                              . Copia el resumen y te confirmamos disponibilidad.
                             </p>
 
-                            <pre className="mt-3 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl border border-white/10 bg-[#07070C]/80 p-3 font-mono text-[10px] leading-relaxed text-[#F2F4FF]/80 thin-scroll-dark">
+                            <pre
+                              className="mt-3 max-h-44 overflow-y-auto whitespace-pre-wrap border border-[#2A2A32] bg-[#0D0D0F] p-3 text-[10px] leading-relaxed text-[#F6F5F0]"
+                              style={{ fontFamily: 'var(--font-mono), monospace' }}
+                            >
                               {reservationSummary}
                             </pre>
 
@@ -3586,7 +4016,8 @@ export function BoxissKaraokeSite() {
                               <button
                                 type="button"
                                 onClick={handleCopySummary}
-                                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-[#00F0FF] px-4 font-space text-xs font-bold uppercase tracking-[0.08em] text-[#07070C] transition hover:bg-[#F2F4FF]"
+                                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-[#F6F5F0] px-4 text-xs font-semibold uppercase tracking-[0.08em] text-[#0D0D0F] transition-opacity hover:opacity-90"
+                                style={{ fontFamily: 'var(--font-space), sans-serif' }}
                               >
                                 {copiedSummary ? (
                                   <>
@@ -3603,9 +4034,10 @@ export function BoxissKaraokeSite() {
                               <button
                                 type="button"
                                 onClick={() => setBookingConfirmed(false)}
-                                className="inline-flex h-10 items-center justify-center rounded-full border border-white/20 px-4 font-mono text-[10px] uppercase tracking-[0.12em] text-[#F2F4FF]/80 hover:bg-white/10"
+                                className="inline-flex h-10 items-center justify-center gap-1 rounded-full border border-[#2A2A32] px-4 text-[10px] uppercase tracking-[0.12em] text-[#F6F5F0] hover:border-[#F6F5F0]"
+                                style={{ fontFamily: 'var(--font-mono), monospace' }}
                               >
-                                <Minus className="h-3 w-3 mr-1" />
+                                <Minus className="h-3 w-3" />
                                 Editar
                               </button>
                             </div>
@@ -3616,16 +4048,22 @@ export function BoxissKaraokeSite() {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="mt-6 rounded-2xl border border-white/[0.08] bg-[#07070C]/55 p-4"
+                            className="mt-6 border border-[#2A2A32] bg-[#16161A] p-4"
                           >
-                            <p className="text-xs leading-relaxed text-[#F2F4FF]/65">
-                              Completa tu nombre y celular en el formulario para generar el
-                              código{' '}
-                              <span className="font-mono text-[#F2F4FF]">
-                                {BOOKING_CODE_BASE}
-                              </span>{' '}
-                              con tu resumen listo para WhatsApp.
-                            </p>
+                            <div className="flex items-start gap-2.5">
+                              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A9AA3]" />
+                              <p className="text-xs leading-relaxed text-[#9A9AA3]">
+                                Completa tu nombre y celular en el formulario para emitir
+                                el ticket{' '}
+                                <span
+                                  className="text-[#F6F5F0]"
+                                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                                >
+                                  {BOOKING_CODE_BASE}
+                                </span>{' '}
+                                listo para enviar por WhatsApp.
+                              </p>
+                            </div>
                           </motion.div>
                         )}
                       </AnimatePresence>
@@ -3638,111 +4076,85 @@ export function BoxissKaraokeSite() {
         </main>
 
         {/* ----------------------------------------------------------------- */}
-        {/* 06 / #sedes — Both Real Miraflores Branches + Footer Clearance    */}
+        {/* Solid #0A0A0C Footer (pb-24 clearance for ShowcaseFloatingBar)    */}
         {/* ----------------------------------------------------------------- */}
-        <footer
-          id="sedes"
-          className="relative border-t border-white/[0.08] bg-[#07070C] pt-20 pb-24"
-        >
+        <footer className="border-t border-[#2A2A32] bg-[#0A0A0C] pt-14 pb-24">
           <div className="mx-auto max-w-[1440px] px-4 sm:px-8">
-            <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#FF2E88]">
-                  06 / DOS SEDES EN MIRAFLORES
-                </p>
-                <h2 className="mt-3 font-syne text-3xl font-extrabold uppercase tracking-[-0.03em] text-[#F2F4FF] sm:text-5xl">
-                  Encuéntranos en Lima
-                </h2>
-              </div>
-              <p className="max-w-sm text-sm text-[#F2F4FF]/65">
-                Elige la sede más cercana a tu grupo. Ambas cuentan con boxes privados
-                acústicos, barra propia y tarifa estable en feriados.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              {BRANCHES.map((branch) => (
-                <article
-                  key={branch.id}
-                  className="group flex flex-col justify-between rounded-[2rem] border border-white/12 bg-[#11111B]/90 p-6 transition-colors duration-300 hover:border-white/25 sm:p-8"
-                >
+            <div className="grid grid-cols-1 gap-8 pb-10 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <div className="flex items-center gap-3">
+                  <WaveformEmblem accentHex={activeMood.hex} />
                   <div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-[#00F0FF]">
-                        <MapPin className="h-3.5 w-3.5" />
-                        {branch.code}
-                      </span>
-                      <span className="rounded-full border border-white/12 bg-[#07070C] px-3 py-1 font-mono text-[10px] text-[#F2F4FF]/70">
-                        {branch.phoneDisplay}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-4 font-syne text-2xl font-extrabold text-[#F2F4FF] sm:text-3xl">
-                      {branch.name}
-                    </h3>
-                    <p className="mt-1.5 font-space text-base font-medium text-[#F2F4FF]/90">
-                      {branch.address}
-                    </p>
-                    <p className="mt-2 text-sm leading-relaxed text-[#F2F4FF]/65">
-                      {branch.reference}
-                    </p>
-
-                    <div className="mt-6 space-y-2 border-t border-white/[0.08] pt-5 text-xs text-[#F2F4FF]/68">
-                      <p>
-                        <span className="font-mono uppercase tracking-[0.12em] text-[#F2F4FF]/45">
-                          Horario:{' '}
-                        </span>
-                        {branch.hours}
-                      </p>
-                      <p>
-                        <span className="font-mono uppercase tracking-[0.12em] text-[#F2F4FF]/45">
-                          Acceso:{' '}
-                        </span>
-                        {branch.transit}
-                      </p>
-                      <p>
-                        <span className="font-mono uppercase tracking-[0.12em] text-[#F2F4FF]/45">
-                          Ideal para:{' '}
-                        </span>
-                        {branch.bestFor}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-7">
-                    <button
-                      type="button"
-                      onClick={() => handleSelectBranchForBooking(branch.id)}
-                      className="inline-flex h-11 items-center gap-2 rounded-full border border-white/18 bg-white/[0.05] px-5 font-space text-xs font-bold uppercase tracking-[0.1em] text-[#F2F4FF] transition hover:bg-[#F2F4FF] hover:text-[#07070C]"
+                    <p
+                      className="text-base font-semibold tracking-[-0.02em] text-[#F6F5F0]"
+                      style={{ fontFamily: 'var(--font-space), sans-serif' }}
                     >
-                      <span>Reservar en {branch.name}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
+                      BOXISS KARAOKE
+                    </p>
+                    <p
+                      className="text-[10px] uppercase tracking-[0.18em] text-[#9A9AA3]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      Miraflores, Lima · Boxes privados acústicos
+                    </p>
                   </div>
-                </article>
-              ))}
-            </div>
+                </div>
+                <p className="mt-4 max-w-sm text-xs leading-relaxed text-[#9A9AA3]">
+                  Av. José Pardo 610 y Sótano C.C. Caracol (Óvalo Miraflores). Sesiones
+                  privadas desde 30 min con YouTube sin anuncios.
+                </p>
+              </div>
 
-            {/* Minimal Closing Brand Row */}
-            <div className="mt-14 flex flex-col gap-5 border-t border-white/[0.08] pt-8 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <WaveformEmblem accentHex={activeMood.primaryHex} />
-                <div>
-                  <p className="font-syne text-base font-extrabold tracking-[-0.02em] text-[#F2F4FF]">
-                    BOXISS KARAOKE
-                  </p>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#F2F4FF]/48">
-                    Miraflores, Lima · Boxes privados acústicos
-                  </p>
+              <div className="lg:col-span-4">
+                <p
+                  className="mb-3 text-[10px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
+                  Secciones
+                </p>
+                <div className="grid grid-cols-2 gap-y-2 text-xs text-[#9A9AA3]">
+                  {NAV_ITEMS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => scrollToSection(item.id)}
+                      className="w-fit text-left transition-colors hover:text-[#F6F5F0]"
+                    >
+                      {item.label.charAt(0) + item.label.slice(1).toLowerCase()}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('faq')}
+                    className="w-fit text-left transition-colors hover:text-[#F6F5F0]"
+                  >
+                    Preguntas frecuentes
+                  </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-x-5 gap-y-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F2F4FF]/50">
-                <span>Ingreso libre de snacks y tortas</span>
-                <span>Descorche opcional</span>
-                <span>Barra con y sin alcohol</span>
-                <span>Tarifa estable en feriados</span>
+              <div className="lg:col-span-3">
+                <p
+                  className="mb-3 text-[10px] uppercase tracking-[0.2em] text-[#9A9AA3]"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
+                  Garantías
+                </p>
+                <ul className="space-y-1.5 text-xs text-[#9A9AA3]">
+                  <li>Ingreso libre de snacks y tortas</li>
+                  <li>Misma tarifa incluso en feriados</li>
+                  <li>Descorche opcional (S/ 35)</li>
+                  <li>Barra con y sin alcohol</li>
+                </ul>
               </div>
+            </div>
+
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 border-t border-[#2A2A32] pt-6 text-[10px] uppercase tracking-[0.14em] text-[#9A9AA3]"
+              style={{ fontFamily: 'var(--font-mono), monospace' }}
+            >
+              <span>Boxiss Karaoke Miraflores · Código {BOOKING_CODE_BASE}</span>
+              <span>-42 dB · 2–22 personas · Desde S/ 25 / 30 min</span>
             </div>
           </div>
         </footer>

@@ -128,15 +128,15 @@ export function PortfolioHero() {
           >
             <Link
               href="/proyectos/alore-diseno-floral"
-              className="group block overflow-hidden border border-white/20 bg-[#F5F0E8] shadow-[0_24px_60px_rgba(0,0,0,0.55)] transition-transform duration-300 md:hover:rotate-[2.5deg] hover:-translate-y-2.5"
+              className="group block overflow-hidden border border-white/20 bg-[#233329] shadow-[0_24px_60px_rgba(0,0,0,0.55)] transition-transform duration-300 md:hover:rotate-[2.5deg] hover:-translate-y-2.5"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-[#2A241E]/15 bg-[#F5F0E8] px-3.5 py-2 text-[9px] font-mono tracking-[0.14em] uppercase text-[#2A241E]">
+              <div className="flex items-center justify-between gap-2 border-b border-white/15 bg-[#233329] px-3.5 py-2 text-[9px] font-mono tracking-[0.14em] uppercase text-[#F6F2EA]">
                 <span className="truncate">02 · Alore Diseño Floral</span>
                 <span className="shrink-0 group-hover:translate-x-0.5 transition">
                   Abrir ↗
                 </span>
               </div>
-              <div className="aspect-[16/10] w-full overflow-hidden bg-[#EDE6DA]">
+              <div className="aspect-[16/10] w-full overflow-hidden bg-[#233329]">
                 <img
                   src="/images/previews/alore-diseno-floral.webp"
                   alt="Vista previa funcional de Alore Diseño Floral"
@@ -156,18 +156,18 @@ export function PortfolioHero() {
           >
             <Link
               href="/proyectos/cirujanos-barber-studio"
-              className="group block overflow-hidden border border-white/30 bg-[#0A0A0A] shadow-[0_32px_80px_rgba(0,0,0,0.75)] transition-transform duration-300 hover:-translate-y-3"
+              className="group block overflow-hidden border border-white/30 bg-[#161513] shadow-[0_32px_80px_rgba(0,0,0,0.75)] transition-transform duration-300 hover:-translate-y-3"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-white/15 bg-[#111111] px-4 py-2.5 text-[9px] font-mono tracking-[0.14em] uppercase text-white">
+              <div className="flex items-center justify-between gap-2 border-b border-white/15 bg-[#5C1D24] px-4 py-2.5 text-[9px] font-mono tracking-[0.14em] uppercase text-[#F3EFE7]">
                 <span className="truncate">
                   01 · Cirujanos Barber Studio{" "}
                   <span className="hidden sm:inline">· Lince</span>
                 </span>
-                <span className="shrink-0 text-white/80 group-hover:translate-x-0.5 transition">
+                <span className="shrink-0 text-[#F3EFE7]/85 group-hover:translate-x-0.5 transition">
                   Ver en vivo ↗
                 </span>
               </div>
-              <div className="aspect-[16/10] w-full overflow-hidden bg-[#FFFFFF]">
+              <div className="aspect-[16/10] w-full overflow-hidden bg-[#F3EFE7]">
                 <img
                   src="/images/previews/cirujanos-barber-studio.webp"
                   alt="Vista previa funcional de Cirujanos Barber Studio"

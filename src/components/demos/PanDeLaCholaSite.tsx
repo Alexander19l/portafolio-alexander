@@ -5,18 +5,20 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import {
   ArrowRight,
   ArrowUpRight,
+  Building2,
   Check,
+  ChevronDown,
   Clock,
   Coffee,
   Copy,
   Flame,
   Leaf,
+  Mail,
   MapPin,
   Menu,
   Minus,
   Plus,
   ShoppingBag,
-  Sparkles,
   Trash2,
   Wheat,
   X,
@@ -24,9 +26,10 @@ import {
 
 type FilterCategory = 'Todo' | 'Masa Madre' | 'Bollería' | 'Integral' | 'Vegano';
 type BakeSlotTime = '07:00' | '09:30' | '11:30' | '14:00' | '16:30';
-type BranchName = 'Miraflores' | 'San Isidro' | 'Surco' | 'La Molina';
+type BranchName = 'Miraflores' | 'San Isidro' | 'Surco' | 'Barranco';
 type PickupTimeSlot = '07:30' | '10:00' | '12:00' | '14:30' | '17:00';
 type AllergenTag = 'Gluten' | 'Lácteos' | 'Huevo' | 'Sésamo' | 'Frutos secos';
+type CorporateProgramId = 'cafeterias' | 'oficinas';
 
 interface BakeryItem {
   id: string;
@@ -60,8 +63,11 @@ interface BakeBatch {
 interface BranchInfo {
   name: BranchName;
   code: string;
+  districtTag: string;
   address: string;
   hours: string;
+  seatingNote: string;
+  pickupNote: string;
   feature: string;
 }
 
@@ -79,6 +85,30 @@ interface OrderConfirmation {
   total: number;
 }
 
+interface IngredientSource {
+  ingredient: string;
+  origin: string;
+  process: string;
+  usedIn: string;
+}
+
+interface FaqEntry {
+  id: string;
+  question: string;
+  answer: string;
+  tag: string;
+}
+
+interface CorporateProgram {
+  id: CorporateProgramId;
+  label: string;
+  summary: string;
+  minimum: string;
+  dispatch: string;
+  leadTime: string;
+  formats: string[];
+}
+
 const SERIF_STYLE: React.CSSProperties = {
   fontFamily: 'var(--font-newsreader), Georgia, serif',
 };
@@ -91,12 +121,22 @@ const MONO_STYLE: React.CSSProperties = {
   fontFamily: 'var(--font-mono), monospace',
 };
 
+const WHOLESALE_EMAIL = 'pedidos@elpandelachola.pe';
+
 const FILTER_OPTIONS: { value: FilterCategory; label: string }[] = [
   { value: 'Todo', label: 'Todos' },
   { value: 'Masa Madre', label: 'Masa madre' },
   { value: 'Vegano', label: 'Vegano' },
   { value: 'Integral', label: 'Integral' },
   { value: 'Bollería', label: 'Bollería' },
+];
+
+const ALLERGEN_EXCLUSION_OPTIONS: AllergenTag[] = [
+  'Lácteos',
+  'Huevo',
+  'Sésamo',
+  'Frutos secos',
+  'Gluten',
 ];
 
 const PICKUP_TIME_SLOTS: PickupTimeSlot[] = [
@@ -111,30 +151,42 @@ const BRANCHES: BranchInfo[] = [
   {
     name: 'Miraflores',
     code: 'MIR',
+    districtTag: 'Taller central',
     address: 'Av. Mariscal La Mar 918',
     hours: 'Lun–Dom · 07:00–20:00',
-    feature: 'Horno de piso central y barra de filtrados',
+    seatingNote: 'Barra interior para 24 personas y mesas en vereda.',
+    pickupNote: 'Ventana expresa de hogazas y filtrados desde las 07:30.',
+    feature: 'Horno de piso central y barra de café de especialidad',
   },
   {
     name: 'San Isidro',
     code: 'SIS',
+    districtTag: 'Vitrina financiera',
     address: 'Av. Miguel Dasso 113',
     hours: 'Lun–Dom · 07:00–20:00',
-    feature: 'Vitrina de fermentación y café de especialidad',
+    seatingNote: 'Salón tranquilo para 18 personas con mesas de madera.',
+    pickupNote: 'Recojo rápido junto a la vitrina de fermentación.',
+    feature: 'Vitrina de panes enteros y espressos calibrados al día',
   },
   {
     name: 'Surco',
     code: 'SUR',
+    districtTag: 'Terraza y tostadero',
     address: 'Av. El Polo 405',
     hours: 'Lun–Dom · 07:30–19:30',
-    feature: 'Terraza, tostadero aliado y pan caliente',
+    seatingNote: 'Terraza techada para 30 personas y mesones compartidos.',
+    pickupNote: 'Parada breve para recojo en bolsa sellada frente al mostrador.',
+    feature: 'Tostadero aliado, pan caliente y desayunos de mesa',
   },
   {
-    name: 'La Molina',
-    code: 'LMO',
-    address: 'Av. La Fontana 740',
-    hours: 'Lun–Dom · 07:30–19:30',
-    feature: 'Recojo rápido de hogazas y bollería diaria',
+    name: 'Barranco',
+    code: 'BAR',
+    districtTag: 'Casona restaurada',
+    address: 'Av. Almirante Miguel Grau 308',
+    hours: 'Lun–Dom · 07:30–20:00',
+    seatingNote: 'Patio abierto y barra alta para 22 personas.',
+    pickupNote: 'Acceso peatonal directo para recoger sin hacer fila.',
+    feature: 'Bollería laminada tibia y tandas reducidas de tarde',
   },
 ];
 
@@ -481,21 +533,151 @@ const BAKE_SCHEDULE: BakeBatch[] = [
 const CRAFT_PILLARS = [
   {
     number: '01',
-    title: 'Molienda en piedra',
-    body: 'Trabajamos con trigos orgánicos y centeno de altura molidos a baja temperatura para conservar el germen, el color crema y el aroma del cereal.',
-    icon: Wheat,
-  },
-  {
-    number: '02',
-    title: 'Fermentación lenta',
-    body: 'Cada hogaza descansa entre 24 y 48 horas en cámaras frías con nuestro fermento natural de centeno, logrando corteza profunda y mejor digestibilidad.',
+    spec: '24–48 h · 4 °C',
+    title: 'Fermentación en frío 48 h',
+    body: 'Trabajamos con masa madre viva de centeno alimentada a diario. El reposo prolongado en cámara fría desarrolla acidez limpia, miga húmeda y conservación natural sin levadura comercial añadida.',
     icon: Clock,
   },
   {
+    number: '02',
+    spec: '78–82% hidratación',
+    title: 'Harinas molidas en piedra',
+    body: 'Nuestros trigos y centenos de altura pasan por molino de piedra a baja temperatura para preservar el germen, el aroma a cereal y la coloración crema sin blanqueadores ni bromato.',
+    icon: Wheat,
+  },
+  {
     number: '03',
-    title: 'Café de especialidad',
-    body: 'En las cuatro sedes servimos espresso, flat white y filtrados V60 de origen peruano pensados para acompañar bollería laminada recién horneada.',
+    spec: '0% aditivos · Origen PE',
+    title: 'Sal de Maras y despensa peruana',
+    body: 'Sazonamos cada amasado con sal rosada de Maras, aceite de oliva prensado en frío de Tacna, cacao amazónico 70% y café filtrado de fincas peruanas servido en las cuatro sedes.',
     icon: Coffee,
+  },
+];
+
+const INGREDIENT_SOURCES: IngredientSource[] = [
+  {
+    ingredient: 'Harina de trigo orgánica',
+    origin: 'Cusco y Huancavelica',
+    process: 'Molienda lenta en piedra · Sin blanquear',
+    usedIn: 'Campesino, Baguette, Focaccia, Ciabatta',
+  },
+  {
+    ingredient: 'Centeno integral de altura',
+    origin: 'Sierra sur (3,400 m s. n. m.)',
+    process: 'Grano entero molido semanalmente',
+    usedIn: 'Hogaza de Centeno, masa madre base',
+  },
+  {
+    ingredient: 'Sal de Maras en escama y fina',
+    origin: 'Salineras de Maras, Urubamba',
+    process: 'Cristalización solar y cosecha manual',
+    usedIn: 'Todas las hogazas y Kouign-Amann',
+  },
+  {
+    ingredient: 'Mantequilla fermentada 82%',
+    origin: 'Oxapampa y Cajamarca',
+    process: 'Cultivada 24 h para laminado de 3 vueltas',
+    usedIn: 'Croissant, Pain au Chocolat, Rollo',
+  },
+  {
+    ingredient: 'Cacao amazónico 70%',
+    origin: 'Cooperativas de Amazonas',
+    process: 'Barra doble de tostado medio para horno',
+    usedIn: 'Pain au Chocolat, Galleta de Avena',
+  },
+  {
+    ingredient: 'Quinua roja y granos enteros',
+    origin: 'Altiplano de Puno',
+    process: 'Lavada y cocida al dente antes del amasado',
+    usedIn: 'Pan de Quinua Roja, Molde Multigrano',
+  },
+  {
+    ingredient: 'Aceite de oliva extra virgen',
+    origin: 'Valles de Tacna',
+    process: 'Primera prensada en frío, baja acidez',
+    usedIn: 'Focaccia de Romero, Molde Multigrano',
+  },
+  {
+    ingredient: 'Chancaca y pecanas tostadas',
+    origin: 'Piura e Ica',
+    process: 'Miel de caña reducida y tueste diario',
+    usedIn: 'Galleta de Avena, Pecana & Cacao',
+  },
+];
+
+const CORPORATE_PROGRAMS: CorporateProgram[] = [
+  {
+    id: 'cafeterias',
+    label: 'Cafeterías y restaurantes',
+    summary:
+      'Suministro diario de panadería de masa madre calibrada para tostadas, sándwiches calientes y servicio de mesa en Lima Metropolitana.',
+    minimum: '15 piezas por despacho',
+    dispatch: 'Reparto 06:30 · Lun–Dom',
+    leadTime: '48 h de anticipación',
+    formats: [
+      'Ciabatta de 160 g y focaccia entera en bandeja',
+      'Pan de molde multigrano rebanado a 16 mm',
+      'Hogaza campesina y baguettes de tradición',
+    ],
+  },
+  {
+    id: 'oficinas',
+    label: 'Oficinas y reuniones',
+    summary:
+      'Cajas de desayuno y sobremesa listas para servir en directorios, talleres y lanzamientos internos con factura electrónica.',
+    minimum: '20 piezas por caja',
+    dispatch: 'Ventanas 08:00 o 15:00',
+    leadTime: '48 h hábiles',
+    formats: [
+      'Croissants, pain au chocolat y rollos de cardamomo',
+      'Focaccia de romero cortada en porciones individuales',
+      'Opción de termos de café filtrado de origen peruano',
+    ],
+  },
+];
+
+const FAQ_ITEMS: FaqEntry[] = [
+  {
+    id: 'conservacion',
+    tag: 'En casa',
+    question: '¿Cómo debo conservar mi hogaza de masa madre en casa?',
+    answer:
+      'Durante las primeras 24 horas deja la hogaza entera apoyada sobre el corte en una tabla de madera. Después guárdala en una bolsa de tela o lino a temperatura ambiente: se conserva fresca entre 3 y 4 días. Evita la refrigeradora, porque acelera el secado de la miga.',
+  },
+  {
+    id: 'congelado',
+    tag: 'Congelado',
+    question: '¿Se pueden congelar las hogazas y cómo se regeneran?',
+    answer:
+      'Sí. Espera a que el pan esté completamente frío, rebánalo y congélalo en bolsa hermética hasta por 30 días. Las rebanadas pasan directo a la tostadora. Si congelaste media hogaza, humedece ligeramente la corteza y hornea 8 a 10 minutos a 180 °C.',
+  },
+  {
+    id: 'alergenos',
+    tag: 'Alérgenos',
+    question: '¿Tienen opciones sin gluten o para intolerancias alimentarias?',
+    answer:
+      'La fermentación lenta de 24 a 48 horas hace el pan más digerible que una pieza industrial, pero todas las masas se elaboran en el mismo obrador con trigo y centeno, por lo que no son aptas para enfermedad celíaca. Sí contamos con panes veganos y piezas sin lácteos ni huevo señaladas en la carta.',
+  },
+  {
+    id: 'corporativo',
+    tag: 'Mayorista',
+    question: '¿Atienden pedidos recurrentes para cafeterías, hoteles u oficinas?',
+    answer:
+      'Sí. Atendemos cuentas mayoristas y desayunos corporativos desde 15 hogazas o 20 piezas de bollería con 48 horas de anticipación. Emitimos factura electrónica con RUC y despachamos desde las 06:30 en distritos céntricos de Lima Metropolitana.',
+  },
+  {
+    id: 'recojo',
+    tag: 'Mostrador',
+    question: '¿Cuánto tiempo reservan mi pre-pedido en la sede elegida?',
+    answer:
+      'Guardamos tu bolsa etiquetada por 30 minutos desde el horario de recojo elegido. El pago se realiza directamente en tienda (efectivo, tarjeta, Yape o Plin) y podemos rebanar cualquier hogaza que ya haya enfriado.',
+  },
+  {
+    id: 'fines-de-semana',
+    tag: 'Ediciones',
+    question: '¿Cómo asegurar ediciones limitadas de fin de semana?',
+    answer:
+      'Piezas como la Hogaza de Higos & Nueces y el Kouign-Amann salen en tirajes cortos. Recomendamos hacer tu pre-pedido de sábado o domingo antes del viernes a las 15:00 para asegurar disponibilidad en tu sede preferida.',
   },
 ];
 
@@ -523,10 +705,10 @@ function buildDeterministicPickupCode(
 export function PanDeLaCholaSite() {
   const [activeSlot, setActiveSlot] = useState<BakeSlotTime>('09:30');
   const [activeFilter, setActiveFilter] = useState<FilterCategory>('Todo');
+  const [excludedAllergens, setExcludedAllergens] = useState<AllergenTag[]>([]);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [isBagOpen, setIsBagOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState<BranchName>('Miraflores');
   const [pickupTime, setPickupTime] = useState<PickupTimeSlot>('10:00');
   const [customerName, setCustomerName] = useState('');
@@ -534,6 +716,9 @@ export function PanDeLaCholaSite() {
   const [orderCounter, setOrderCounter] = useState(1);
   const [confirmation, setConfirmation] = useState<OrderConfirmation | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [activeProgramId, setActiveProgramId] = useState<CorporateProgramId>('cafeterias');
+  const [openFaqId, setOpenFaqId] = useState<string | null>('conservacion');
+  const [copiedEmail, setCopiedEmail] = useState(false);
 
   const itemsById = useMemo(() => {
     const map = new Map<string, BakeryItem>();
@@ -555,11 +740,15 @@ export function PanDeLaCholaSite() {
   }, [activeSlot]);
 
   const filteredItems = useMemo(() => {
-    if (activeFilter === 'Todo') {
-      return BAKERY_ITEMS;
-    }
-    return BAKERY_ITEMS.filter((item) => item.categories.includes(activeFilter));
-  }, [activeFilter]);
+    return BAKERY_ITEMS.filter((item) => {
+      const matchesCategory =
+        activeFilter === 'Todo' || item.categories.includes(activeFilter);
+      const matchesAllergens = excludedAllergens.every(
+        (allergen) => !item.allergens.includes(allergen)
+      );
+      return matchesCategory && matchesAllergens;
+    });
+  }, [activeFilter, excludedAllergens]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<FilterCategory, number> = {
@@ -602,14 +791,12 @@ export function PanDeLaCholaSite() {
     return BRANCHES.find((b) => b.name === selectedBranch) ?? BRANCHES[0];
   }, [selectedBranch]);
 
-  useEffect(() => {
-    const onScroll = () => {
-      setIsScrolled(window.scrollY > 36);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  const activeCorporateProgram = useMemo(() => {
+    return (
+      CORPORATE_PROGRAMS.find((program) => program.id === activeProgramId) ??
+      CORPORATE_PROGRAMS[0]
+    );
+  }, [activeProgramId]);
 
   useEffect(() => {
     if (!isBagOpen && !isMobileMenuOpen) {
@@ -655,6 +842,19 @@ export function PanDeLaCholaSite() {
       delete next[id];
       return next;
     });
+  };
+
+  const toggleAllergenExclusion = (allergen: AllergenTag) => {
+    setExcludedAllergens((prev) =>
+      prev.includes(allergen)
+        ? prev.filter((item) => item !== allergen)
+        : [...prev, allergen]
+    );
+  };
+
+  const resetMenuFilters = () => {
+    setActiveFilter('Todo');
+    setExcludedAllergens([]);
   };
 
   const handleConfirmOrder = (event: React.FormEvent<HTMLFormElement>) => {
@@ -709,6 +909,17 @@ export function PanDeLaCholaSite() {
     }
   };
 
+  const handleCopyWholesaleEmail = async () => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(WHOLESALE_EMAIL);
+        setCopiedEmail(true);
+      }
+    } catch {
+      setCopiedEmail(false);
+    }
+  };
+
   const jumpToBakeSlot = (slot: BakeSlotTime) => {
     setActiveSlot(slot);
     const target = document.getElementById('horneado');
@@ -732,14 +943,8 @@ export function PanDeLaCholaSite() {
         className="min-h-screen w-full overflow-x-clip bg-[#1D1511] text-[#FFF9F0]"
         style={SANS_STYLE}
       >
-        {/* 1. NAVBAR OVERLAY — TRANSPARENTE / GLASS -> SOLIDO #1D1511 AL HACER SCROLL */}
-        <header
-          className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
-            isScrolled || isMobileMenuOpen
-              ? 'border-b border-[#F6D88C]/25 bg-[#1D1511] shadow-[0_12px_36px_rgba(0,0,0,0.34)]'
-              : 'border-b border-[#FFF9F0]/15 bg-[#1D1511]/35 backdrop-blur-md'
-          }`}
-        >
+        {/* NAVBAR SÓLIDA PLANA #1D1511 */}
+        <header className="fixed inset-x-0 top-0 z-40 border-b border-[#F6D88C]/30 bg-[#1D1511]">
           <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-[72px] sm:px-6 lg:px-10">
             <a
               href="#inicio"
@@ -758,28 +963,42 @@ export function PanDeLaCholaSite() {
 
             <nav
               aria-label="Navegación principal"
-              className="hidden items-center gap-8 md:flex"
+              className="hidden items-center gap-6 md:flex lg:gap-8"
             >
               <a
                 href="#horneado"
-                className="text-xs font-medium uppercase tracking-[0.16em] text-[#FFF9F0]/85 transition-colors hover:text-[#F6D88C]"
+                className="whitespace-nowrap text-xs font-medium uppercase tracking-[0.15em] text-[#FFF9F0]/85 transition-colors hover:text-[#F6D88C]"
                 style={MONO_STYLE}
               >
                 Horneado
               </a>
               <a
                 href="#carta"
-                className="text-xs font-medium uppercase tracking-[0.16em] text-[#FFF9F0]/85 transition-colors hover:text-[#F6D88C]"
+                className="whitespace-nowrap text-xs font-medium uppercase tracking-[0.15em] text-[#FFF9F0]/85 transition-colors hover:text-[#F6D88C]"
                 style={MONO_STYLE}
               >
                 Carta
               </a>
               <a
+                href="#oficio"
+                className="whitespace-nowrap text-xs font-medium uppercase tracking-[0.15em] text-[#FFF9F0]/85 transition-colors hover:text-[#F6D88C]"
+                style={MONO_STYLE}
+              >
+                Oficio
+              </a>
+              <a
                 href="#sedes"
-                className="text-xs font-medium uppercase tracking-[0.16em] text-[#FFF9F0]/85 transition-colors hover:text-[#F6D88C]"
+                className="whitespace-nowrap text-xs font-medium uppercase tracking-[0.15em] text-[#FFF9F0]/85 transition-colors hover:text-[#F6D88C]"
                 style={MONO_STYLE}
               >
                 Sedes
+              </a>
+              <a
+                href="#pedidos"
+                className="whitespace-nowrap text-xs font-medium uppercase tracking-[0.15em] text-[#FFF9F0]/85 transition-colors hover:text-[#F6D88C]"
+                style={MONO_STYLE}
+              >
+                Pedidos
               </a>
             </nav>
 
@@ -787,10 +1006,10 @@ export function PanDeLaCholaSite() {
               <button
                 type="button"
                 onClick={() => setIsBagOpen(true)}
-                className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.1em] transition-all sm:px-4 sm:py-2.5 sm:text-xs ${
+                className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors sm:px-4 sm:py-2.5 sm:text-xs ${
                   totalItems > 0
                     ? 'bg-[#F6D88C] text-[#1D1511] hover:bg-[#FBE5AB]'
-                    : 'border border-[#FFF9F0]/35 bg-[#1D1511]/45 text-[#FFF9F0] hover:border-[#F6D88C] hover:text-[#F6D88C]'
+                    : 'border border-[#F6D88C]/50 bg-[#2A1E18] text-[#FFF9F0] hover:border-[#F6D88C] hover:text-[#F6D88C]'
                 }`}
                 aria-label={`Abrir canasta con ${totalItems} ${totalItems === 1 ? 'producto' : 'productos'}`}
                 style={MONO_STYLE}
@@ -811,7 +1030,7 @@ export function PanDeLaCholaSite() {
               <button
                 type="button"
                 onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#FFF9F0]/30 bg-[#1D1511]/40 text-[#FFF9F0] transition-colors hover:border-[#F6D88C] hover:text-[#F6D88C] md:hidden"
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#F6D88C]/40 bg-[#2A1E18] text-[#FFF9F0] transition-colors hover:border-[#F6D88C] hover:text-[#F6D88C] md:hidden"
                 aria-expanded={isMobileMenuOpen}
                 aria-label={isMobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
               >
@@ -831,67 +1050,48 @@ export function PanDeLaCholaSite() {
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: 0.22, ease: 'easeOut' }}
-                className="overflow-hidden border-t border-[#F6D88C]/20 bg-[#1D1511] md:hidden"
+                className="overflow-hidden border-t border-[#F6D88C]/25 bg-[#1D1511] md:hidden"
               >
                 <nav
                   aria-label="Navegación móvil"
                   className="mx-auto flex max-w-7xl flex-col px-4 py-4"
                 >
-                  <a
-                    href="#horneado"
-                    onClick={closeMenu}
-                    className="flex items-center justify-between border-b border-[#FFF9F0]/12 py-3.5 text-[#FFF9F0] transition-colors hover:text-[#F6D88C]"
-                  >
-                    <span className="text-2xl italic" style={SERIF_STYLE}>
-                      Horneado del día
-                    </span>
-                    <span
-                      className="text-[11px] uppercase tracking-[0.16em] text-[#F6D88C]"
-                      style={MONO_STYLE}
+                  {[
+                    { href: '#horneado', label: 'Horneado del día', index: '01' },
+                    { href: '#carta', label: 'Carta y bollería', index: '02' },
+                    { href: '#oficio', label: 'Fermentación y harinas', index: '03' },
+                    { href: '#sedes', label: 'Cuatro sedes en Lima', index: '04' },
+                    { href: '#pedidos', label: 'Pedidos y preguntas', index: '05' },
+                  ].map((link, idx) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      onClick={closeMenu}
+                      className={`flex items-center justify-between py-3 text-[#FFF9F0] transition-colors hover:text-[#F6D88C] ${
+                        idx < 4 ? 'border-b border-[#FFF9F0]/12' : ''
+                      }`}
                     >
-                      01
-                    </span>
-                  </a>
-                  <a
-                    href="#carta"
-                    onClick={closeMenu}
-                    className="flex items-center justify-between border-b border-[#FFF9F0]/12 py-3.5 text-[#FFF9F0] transition-colors hover:text-[#F6D88C]"
-                  >
-                    <span className="text-2xl italic" style={SERIF_STYLE}>
-                      Carta y bollería
-                    </span>
-                    <span
-                      className="text-[11px] uppercase tracking-[0.16em] text-[#F6D88C]"
-                      style={MONO_STYLE}
-                    >
-                      02
-                    </span>
-                  </a>
-                  <a
-                    href="#sedes"
-                    onClick={closeMenu}
-                    className="flex items-center justify-between py-3.5 text-[#FFF9F0] transition-colors hover:text-[#F6D88C]"
-                  >
-                    <span className="text-2xl italic" style={SERIF_STYLE}>
-                      Cuatro sedes en Lima
-                    </span>
-                    <span
-                      className="text-[11px] uppercase tracking-[0.16em] text-[#F6D88C]"
-                      style={MONO_STYLE}
-                    >
-                      03
-                    </span>
-                  </a>
+                      <span className="text-xl italic" style={SERIF_STYLE}>
+                        {link.label}
+                      </span>
+                      <span
+                        className="text-[11px] uppercase tracking-[0.16em] text-[#F6D88C]"
+                        style={MONO_STYLE}
+                      >
+                        {link.index}
+                      </span>
+                    </a>
+                  ))}
 
-                  <div className="mt-3 rounded-xl border border-[#F6D88C]/25 bg-[#2A1D16] px-4 py-3">
+                  <div className="mt-3 rounded-xl border border-[#F6D88C]/30 bg-[#2A1D16] px-4 py-3">
                     <p
                       className="text-[10px] uppercase tracking-[0.18em] text-[#F6D88C]"
                       style={MONO_STYLE}
                     >
                       Horno continuo · 4 sedes
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-[#FFF9F0]/75">
-                      Miraflores · San Isidro · Surco · La Molina. Tandas frescas de 07:00 a 17:00.
+                    <p className="mt-1 text-xs leading-relaxed text-[#FFF9F0]/80">
+                      Miraflores · San Isidro · Surco · Barranco. Tandas frescas de 07:00 a 17:00.
                     </p>
                   </div>
                 </nav>
@@ -901,78 +1101,49 @@ export function PanDeLaCholaSite() {
         </header>
 
         <main>
-          {/* 2. HERO POSTER FULL-BLEED 92VH */}
-          <section
-            id="inicio"
-            className="relative flex min-h-[92svh] w-full flex-col justify-end overflow-hidden bg-[#1D1511]"
-          >
-            {/* Fotografía full-bleed con zoom suave de entrada */}
-            <motion.img
-              src="/images/projects/el-pan-de-la-chola.webp"
-              alt="Hogaza de masa madre y croissants laminados recién salidos del horno sobre mesa de piedra en El Pan de la Chola"
-              initial={{ scale: 1.07 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute inset-0 h-full w-full object-cover object-[50%_58%]"
-            />
+          {/* 1. HERO POSTER PLANO: BANDA TERRACOTA #8E3B23 + FOTO FULL-BLEED LIMPIA + DOCK SÓLIDO #1D1511 */}
+          <section id="inicio" className="w-full bg-[#8E3B23] pt-16 sm:pt-[72px]">
+            {/* Banda superior sólida del póster */}
+            <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-10 lg:py-14">
+              <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                <div className="min-w-0 max-w-4xl">
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.45 }}
+                    className="inline-flex max-w-full items-center gap-2 rounded-full bg-[#F6D88C] px-3.5 py-1.5 text-[#1D1511]"
+                  >
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#8E3B23]" />
+                    <span
+                      className="truncate text-[10px] font-bold uppercase tracking-[0.16em] sm:text-[11px]"
+                      style={MONO_STYLE}
+                    >
+                      Horno activo · Masa madre 48 h · Lima
+                    </span>
+                  </motion.div>
 
-            {/* Viñeta editorial caramelo-espresso + calidez terracota */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(180deg, rgba(29,21,17,0.72) 0%, rgba(29,21,17,0.18) 36%, rgba(44,19,12,0.46) 66%, rgba(29,21,17,0.94) 100%)',
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(96deg, rgba(29,21,17,0.82) 0%, rgba(142,59,35,0.28) 46%, rgba(29,21,17,0.14) 100%)',
-              }}
-            />
+                  <motion.h1
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                    className="mt-5 font-normal leading-[0.94] tracking-[-0.03em] text-[#FFF9F0]"
+                    style={{
+                      ...SERIF_STYLE,
+                      fontSize: 'clamp(2.85rem, 8.2vw, 6.4rem)',
+                    }}
+                  >
+                    Harina, agua, sal{' '}
+                    <span className="italic text-[#F6D88C]">y tiempo.</span>
+                  </motion.h1>
+                </div>
 
-            {/* Contenido del póster */}
-            <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-4 pt-28 pb-6 sm:px-6 sm:pt-32 sm:pb-8 lg:px-10 lg:pb-10">
-              <div className="max-w-5xl">
                 <motion.div
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.55, delay: 0.1 }}
-                  className="inline-flex max-w-full items-center gap-2 rounded-full bg-[#F6D88C] px-3.5 py-1.5 text-[#1D1511] shadow-[0_8px_24px_rgba(29,21,17,0.32)]"
+                  transition={{ duration: 0.55, delay: 0.18 }}
+                  className="max-w-md space-y-5 lg:pb-1"
                 >
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-[#8E3B23] motion-safe:animate-pulse" />
-                  <span
-                    className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] sm:text-[11px]"
-                    style={MONO_STYLE}
-                  >
-                    Horno activo · Masa madre 48 h
-                  </span>
-                </motion.div>
-
-                <motion.h1
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.72, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="mt-5 font-normal leading-[0.93] tracking-[-0.03em] text-[#FFF9F0] drop-shadow-[0_4px_24px_rgba(29,21,17,0.45)]"
-                  style={{
-                    ...SERIF_STYLE,
-                    fontSize: 'clamp(3rem, 8vw, 6.8rem)',
-                  }}
-                >
-                  Harina, agua, sal{' '}
-                  <span className="italic text-[#F6D88C]">y tiempo.</span>
-                </motion.h1>
-
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.65, delay: 0.3 }}
-                  className="mt-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between"
-                >
-                  <p className="max-w-xl text-sm leading-relaxed text-[#FFF9F0]/90 sm:text-base lg:text-[17px]">
+                  <p className="text-sm leading-relaxed text-[#FFF9F0]/92 sm:text-base">
                     Obrador artesanal de Lima con harinas orgánicas molidas en
                     piedra, sal de Maras y fermentación natural en frío. Bollería
                     laminada a mano y café peruano en cuatro barrios.
@@ -981,7 +1152,7 @@ export function PanDeLaCholaSite() {
                   <div className="flex flex-wrap items-center gap-3">
                     <a
                       href="#horneado"
-                      className="inline-flex items-center gap-2 rounded-full bg-[#8E3B23] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FFF9F0] transition-colors hover:bg-[#A6482B]"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#1D1511] px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#F6D88C] transition-colors hover:bg-[#2F221C]"
                       style={MONO_STYLE}
                     >
                       <Flame className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
@@ -989,7 +1160,7 @@ export function PanDeLaCholaSite() {
                     </a>
                     <a
                       href="#carta"
-                      className="inline-flex items-center gap-2 rounded-full border border-[#FFF9F0]/45 bg-[#1D1511]/45 px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FFF9F0] backdrop-blur-sm transition-colors hover:border-[#F6D88C] hover:text-[#F6D88C]"
+                      className="inline-flex items-center gap-2 rounded-full border-2 border-[#FFF9F0] bg-[#8E3B23] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#FFF9F0] transition-colors hover:bg-[#FFF9F0] hover:text-[#1D1511]"
                       style={MONO_STYLE}
                     >
                       Explorar carta
@@ -998,38 +1169,44 @@ export function PanDeLaCholaSite() {
                   </div>
                 </motion.div>
               </div>
+            </div>
 
-              {/* Dock flotante inferior dentro del póster */}
-              <motion.div
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.65, delay: 0.42 }}
-                className="mt-8 w-full overflow-hidden rounded-2xl border border-[#F6D88C]/35 bg-[#1D1511]/88 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.42)] lg:mt-10"
-              >
-                <div className="flex flex-col divide-y divide-[#FFF9F0]/12 sm:flex-row sm:items-center sm:justify-between sm:divide-x sm:divide-y-0">
-                  <div className="grid flex-1 grid-cols-2 divide-x divide-[#FFF9F0]/12 sm:flex sm:items-center">
+            {/* Fotografía full-bleed completamente limpia y sin capas superpuestas */}
+            <div className="w-full overflow-hidden border-y-2 border-[#1D1511] bg-[#1D1511]">
+              <img
+                src="/images/projects/el-pan-de-la-chola.webp"
+                alt="Hogazas de masa madre y bollería laminada recién salidas del horno sobre mesa de piedra en El Pan de la Chola"
+                className="block h-[270px] w-full object-cover object-[50%_58%] sm:h-[410px] lg:h-[520px]"
+              />
+            </div>
+
+            {/* Dock sólido inferior de estado del horno */}
+            <div className="w-full border-b-2 border-[#1D1511] bg-[#1D1511]">
+              <div className="mx-auto max-w-7xl">
+                <div className="flex flex-col divide-y divide-[#FFF9F0]/14 sm:flex-row sm:items-stretch sm:justify-between sm:divide-x sm:divide-y-0">
+                  <div className="grid flex-1 grid-cols-2 divide-x divide-[#FFF9F0]/14 lg:grid-cols-3">
                     <a
                       href="#sedes"
-                      className="flex min-w-0 items-center gap-2.5 px-4 py-3.5 transition-colors hover:bg-[#FFF9F0]/6 sm:px-5 sm:py-4"
+                      className="flex min-w-0 items-center gap-2.5 px-4 py-4 transition-colors hover:bg-[#2A1E18] sm:px-6"
                     >
                       <MapPin
                         className="h-4 w-4 shrink-0 text-[#F6D88C]"
-                        strokeWidth={1.8}
+                        strokeWidth={1.85}
                       />
                       <span
                         className="truncate text-[11px] uppercase tracking-[0.13em] text-[#FFF9F0] sm:text-xs"
                         style={MONO_STYLE}
                       >
-                        4 sedes
+                        4 sedes en Lima
                       </span>
                     </a>
                     <a
                       href="#horneado"
-                      className="flex min-w-0 items-center gap-2.5 px-4 py-3.5 transition-colors hover:bg-[#FFF9F0]/6 sm:px-5 sm:py-4"
+                      className="flex min-w-0 items-center gap-2.5 px-4 py-4 transition-colors hover:bg-[#2A1E18] sm:px-6"
                     >
                       <Clock
                         className="h-4 w-4 shrink-0 text-[#F6D88C]"
-                        strokeWidth={1.8}
+                        strokeWidth={1.85}
                       />
                       <span
                         className="truncate text-[11px] uppercase tracking-[0.13em] tabular-nums text-[#FFF9F0] sm:text-xs"
@@ -1038,13 +1215,13 @@ export function PanDeLaCholaSite() {
                         Tandas 07:00–17:00
                       </span>
                     </a>
-                    <div className="hidden items-center gap-2.5 px-5 py-4 lg:flex">
-                      <Sparkles
+                    <div className="hidden items-center gap-2.5 px-6 py-4 lg:flex">
+                      <Wheat
                         className="h-4 w-4 shrink-0 text-[#F6D88C]"
-                        strokeWidth={1.8}
+                        strokeWidth={1.85}
                       />
                       <span
-                        className="text-xs uppercase tracking-[0.13em] text-[#FFF9F0]/80"
+                        className="text-xs uppercase tracking-[0.13em] text-[#FFF9F0]/85"
                         style={MONO_STYLE}
                       >
                         Sin mejorantes · Sal de Maras
@@ -1055,7 +1232,7 @@ export function PanDeLaCholaSite() {
                   <button
                     type="button"
                     onClick={() => setIsBagOpen(true)}
-                    className="flex w-full shrink-0 cursor-pointer items-center justify-between gap-4 bg-[#F6D88C] px-5 py-3.5 text-[#1D1511] transition-colors hover:bg-[#FBE5AB] sm:w-auto sm:justify-center sm:py-4"
+                    className="flex w-full shrink-0 cursor-pointer items-center justify-between gap-5 bg-[#F6D88C] px-6 py-4 text-[#1D1511] transition-colors hover:bg-[#FBE5AB] sm:w-auto sm:justify-center"
                   >
                     <span
                       className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.15em] sm:text-xs"
@@ -1064,7 +1241,7 @@ export function PanDeLaCholaSite() {
                       <ShoppingBag className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                       {totalItems > 0
                         ? `Ir a canasta (${totalItems})`
-                        : 'Ir a canasta'}
+                        : `Recojo: ${selectedBranch}`}
                     </span>
                     <span
                       className="text-xs font-bold tabular-nums"
@@ -1074,17 +1251,16 @@ export function PanDeLaCholaSite() {
                     </span>
                   </button>
                 </div>
-              </motion.div>
+              </div>
             </div>
           </section>
 
-          {/* 3. #horneado — BANDA COMPLETA MANTEQUILLA #F6D88C */}
+          {/* 2. #horneado — BANDA MANTEQUILLA #F6D88C */}
           <section
             id="horneado"
             className="scroll-mt-16 w-full bg-[#F6D88C] py-16 text-[#1D1511] sm:py-24"
           >
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-              {/* Encabezado editorial */}
               <div className="flex flex-col justify-between gap-6 border-b-2 border-[#1D1511] pb-8 lg:flex-row lg:items-end">
                 <div className="min-w-0">
                   <p
@@ -1116,9 +1292,8 @@ export function PanDeLaCholaSite() {
                 </div>
               </div>
 
-              {/* Línea de tiempo interactiva 07:00 -> 17:00 */}
               <div className="mt-10">
-                <div className="mb-3 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.16em] text-[#1D1511]/70">
+                <div className="mb-3 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.16em] text-[#1D1511]/75">
                   <span style={MONO_STYLE}>Apertura 07:00</span>
                   <span className="tabular-nums" style={MONO_STYLE}>
                     Tanda activa: {currentBatch.time}
@@ -1126,8 +1301,7 @@ export function PanDeLaCholaSite() {
                   <span style={MONO_STYLE}>Cierre 17:00</span>
                 </div>
 
-                {/* Pista visual de progreso del horno */}
-                <div className="relative mb-5 h-2 w-full overflow-hidden rounded-full bg-[#1D1511]/15">
+                <div className="relative mb-5 h-2 w-full overflow-hidden rounded-full bg-[#1D1511]/20">
                   <motion.div
                     className="h-full rounded-full bg-[#8E3B23]"
                     initial={false}
@@ -1138,7 +1312,6 @@ export function PanDeLaCholaSite() {
                   />
                 </div>
 
-                {/* Botones de franjas horarias */}
                 <div
                   role="tablist"
                   aria-label="Franjas horarias de horneado"
@@ -1156,7 +1329,7 @@ export function PanDeLaCholaSite() {
                         className={`relative min-w-0 cursor-pointer overflow-hidden rounded-xl border-2 px-1 py-3 text-left transition-colors sm:px-4 sm:py-4 ${
                           isActive
                             ? 'border-[#1D1511] text-[#F6D88C]'
-                            : 'border-[#1D1511]/25 bg-[#FFF9F0]/55 text-[#1D1511] hover:border-[#8E3B23] hover:bg-[#FFF9F0]'
+                            : 'border-[#1D1511]/30 bg-[#FFF9F0] text-[#1D1511] hover:border-[#8E3B23]'
                         }`}
                       >
                         {isActive && (
@@ -1175,7 +1348,7 @@ export function PanDeLaCholaSite() {
                           </span>
                           <span
                             className={`mt-1 hidden truncate text-[10px] font-semibold uppercase tracking-[0.14em] sm:block ${
-                              isActive ? 'text-[#F6D88C]/85' : 'text-[#8E3B23]'
+                              isActive ? 'text-[#F6D88C]/90' : 'text-[#8E3B23]'
                             }`}
                             style={MONO_STYLE}
                           >
@@ -1196,7 +1369,6 @@ export function PanDeLaCholaSite() {
                 </div>
               </div>
 
-              {/* Tarjeta contraste de la tanda seleccionada */}
               <AnimatePresence mode="wait">
                 <motion.div
                   key={currentBatch.time}
@@ -1204,9 +1376,8 @@ export function PanDeLaCholaSite() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.28, ease: 'easeOut' }}
-                  className="mt-6 grid grid-cols-1 overflow-hidden rounded-2xl border-2 border-[#1D1511] shadow-[0_18px_40px_rgba(29,21,17,0.16)] lg:grid-cols-12"
+                  className="mt-6 grid grid-cols-1 overflow-hidden rounded-2xl border-2 border-[#1D1511] lg:grid-cols-12"
                 >
-                  {/* Panel izquierdo oscuro #1D1511 */}
                   <div className="flex flex-col justify-between bg-[#1D1511] p-6 text-[#FFF9F0] sm:p-8 lg:col-span-5">
                     <div>
                       <div className="flex items-center justify-between gap-2">
@@ -1237,7 +1408,7 @@ export function PanDeLaCholaSite() {
                       >
                         {currentBatch.label}
                       </h3>
-                      <p className="mt-4 text-sm leading-relaxed text-[#FFF9F0]/80 sm:text-[15px]">
+                      <p className="mt-4 text-sm leading-relaxed text-[#FFF9F0]/82 sm:text-[15px]">
                         {currentBatch.description}
                       </p>
                     </div>
@@ -1245,7 +1416,7 @@ export function PanDeLaCholaSite() {
                     <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[#FFF9F0]/15 pt-5">
                       <div>
                         <p
-                          className="text-[10px] uppercase tracking-[0.16em] text-[#F6D88C]/80"
+                          className="text-[10px] uppercase tracking-[0.16em] text-[#F6D88C]/85"
                           style={MONO_STYLE}
                         >
                           Fermentación
@@ -1259,7 +1430,7 @@ export function PanDeLaCholaSite() {
                       </div>
                       <div>
                         <p
-                          className="text-[10px] uppercase tracking-[0.16em] text-[#F6D88C]/80"
+                          className="text-[10px] uppercase tracking-[0.16em] text-[#F6D88C]/85"
                           style={MONO_STYLE}
                         >
                           Punto de vitrina
@@ -1274,7 +1445,6 @@ export function PanDeLaCholaSite() {
                     </div>
                   </div>
 
-                  {/* Panel derecho crema cálida de alto contraste #FFF9F0 */}
                   <ul className="divide-y divide-[#1D1511]/12 bg-[#FFF9F0] text-[#1D1511] lg:col-span-7">
                     {currentBatch.items.map((slotEntry) => {
                       const item = itemsById.get(slotEntry.itemId);
@@ -1286,7 +1456,7 @@ export function PanDeLaCholaSite() {
                       return (
                         <li
                           key={`${currentBatch.time}-${item.id}`}
-                          className="flex flex-col gap-3 p-5 transition-colors hover:bg-[#F6D88C]/20 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:p-6"
+                          className="flex flex-col gap-3 p-5 transition-colors hover:bg-[#F4EBD9] sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:p-6"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
@@ -1297,24 +1467,24 @@ export function PanDeLaCholaSite() {
                                 {item.name}
                               </h4>
                               <span
-                                className="text-[11px] font-medium tabular-nums text-[#1D1511]/55"
+                                className="text-[11px] font-medium tabular-nums text-[#1D1511]/60"
                                 style={MONO_STYLE}
                               >
                                 {item.weightLabel}
                               </span>
                             </div>
-                            <p className="mt-1 text-sm leading-relaxed text-[#1D1511]/75">
+                            <p className="mt-1 text-sm leading-relaxed text-[#1D1511]/78">
                               {slotEntry.tastingNote}
                             </p>
                             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                               <span
-                                className="rounded-full bg-[#8E3B23]/12 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8E3B23]"
+                                className="rounded-full bg-[#8E3B23] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#FFF9F0]"
                                 style={MONO_STYLE}
                               >
                                 {item.fermentation} ferm.
                               </span>
                               <span
-                                className="rounded-full border border-[#1D1511]/20 px-2.5 py-0.5 text-[10px] font-medium tabular-nums text-[#1D1511]/80"
+                                className="rounded-full border border-[#1D1511]/25 px-2.5 py-0.5 text-[10px] font-medium tabular-nums text-[#1D1511]"
                                 style={MONO_STYLE}
                               >
                                 {slotEntry.ovenTempC} °C
@@ -1331,7 +1501,7 @@ export function PanDeLaCholaSite() {
                             </div>
                           </div>
 
-                          <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[#1D1511]/10 pt-3 sm:flex-col sm:items-end sm:gap-2 sm:border-t-0 sm:pt-0">
+                          <div className="flex shrink-0 items-center justify-between gap-4 border-t border-[#1D1511]/12 pt-3 sm:flex-col sm:items-end sm:gap-2 sm:border-t-0 sm:pt-0">
                             <span
                               className="text-base font-bold tabular-nums text-[#1D1511]"
                               style={MONO_STYLE}
@@ -1358,62 +1528,22 @@ export function PanDeLaCholaSite() {
                   </ul>
                 </motion.div>
               </AnimatePresence>
-
-              {/* Pilares del oficio */}
-              <div
-                id="oficio"
-                className="mt-14 scroll-mt-24 grid grid-cols-1 gap-6 border-t-2 border-[#1D1511] pt-10 md:grid-cols-3 md:gap-8"
-              >
-                {CRAFT_PILLARS.map((pillar) => {
-                  const Icon = pillar.icon;
-                  return (
-                    <div
-                      key={pillar.number}
-                      className="flex flex-col border-b border-[#1D1511]/20 pb-6 md:border-b-0 md:pb-0"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#1D1511] text-[#F6D88C]"
-                        >
-                          <Icon className="h-4 w-4" strokeWidth={1.85} />
-                        </span>
-                        <span
-                          className="text-xs font-bold tracking-[0.16em] text-[#8E3B23]"
-                          style={MONO_STYLE}
-                        >
-                          {pillar.number}
-                        </span>
-                      </div>
-                      <h3
-                        className="mt-4 text-2xl italic text-[#1D1511]"
-                        style={SERIF_STYLE}
-                      >
-                        {pillar.title}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-[#1D1511]/82">
-                        {pillar.body}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
             </div>
           </section>
 
-          {/* 4. #carta — SECCIÓN DE CONTRASTE TERRACOTA #8E3B23 & CARBÓN #1D1511 */}
+          {/* 3. #carta — BANDA TERRACOTA #8E3B23 */}
           <section
             id="carta"
-            className="scroll-mt-16 w-full bg-[#8E3B23] py-16 text-[#FFF9F0] sm:py-24"
+            className="scroll-mt-16 w-full border-t-2 border-[#1D1511] bg-[#8E3B23] py-16 text-[#FFF9F0] sm:py-24"
           >
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-              {/* Encabezado */}
-              <div className="flex flex-col justify-between gap-6 border-b border-[#F6D88C]/35 pb-8 lg:flex-row lg:items-end">
+              <div className="flex flex-col justify-between gap-6 border-b border-[#F6D88C]/40 pb-8 lg:flex-row lg:items-end">
                 <div className="min-w-0">
                   <p
                     className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F6D88C]"
                     style={MONO_STYLE}
                   >
-                    02 · Carta del obrador
+                    02 · Carta de masa madre y bollería
                   </p>
                   <h2
                     className="mt-3 text-4xl italic leading-[0.98] tracking-[-0.025em] text-[#FFF9F0] sm:text-6xl lg:text-[4.25rem]"
@@ -1429,14 +1559,14 @@ export function PanDeLaCholaSite() {
                   >
                     Mostrando {filteredItems.length} de {BAKERY_ITEMS.length} piezas
                   </p>
-                  <p className="max-w-sm text-sm text-[#FFF9F0]/85 lg:text-right">
-                    Filtra por masa o dieta, consulta alérgenos y pulsa cualquier
-                    hora para ubicarla en el horno.
+                  <p className="max-w-sm text-sm text-[#FFF9F0]/90 lg:text-right">
+                    Filtra por categoría o excluye alérgenos, y pulsa cualquier
+                    hora para ver cuándo sale del horno.
                   </p>
                 </div>
               </div>
 
-              {/* Filtros interactivos */}
+              {/* Filtros por categoría */}
               <div
                 role="tablist"
                 aria-label="Filtrar carta de panadería"
@@ -1451,10 +1581,10 @@ export function PanDeLaCholaSite() {
                       role="tab"
                       aria-selected={isSelected}
                       onClick={() => setActiveFilter(filter.value)}
-                      className={`relative inline-flex cursor-pointer items-center gap-2 overflow-hidden rounded-full border px-4 py-2.5 text-xs font-semibold transition-colors ${
+                      className={`relative inline-flex cursor-pointer items-center gap-2 overflow-hidden rounded-full border-2 px-4 py-2 text-xs font-semibold transition-colors ${
                         isSelected
-                          ? 'border-[#F6D88C] text-[#1D1511]'
-                          : 'border-[#FFF9F0]/35 bg-[#1D1511]/25 text-[#FFF9F0] hover:border-[#F6D88C] hover:text-[#F6D88C]'
+                          ? 'border-[#1D1511] text-[#1D1511]'
+                          : 'border-[#FFF9F0]/45 bg-[#6E2C19] text-[#FFF9F0] hover:border-[#F6D88C] hover:text-[#F6D88C]'
                       }`}
                     >
                       {isSelected && (
@@ -1469,7 +1599,7 @@ export function PanDeLaCholaSite() {
                         className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                           isSelected
                             ? 'bg-[#8E3B23] text-[#FFF9F0]'
-                            : 'bg-[#FFF9F0]/15 text-[#FFF9F0]/90'
+                            : 'bg-[#1D1511] text-[#F6D88C]'
                         }`}
                         style={MONO_STYLE}
                       >
@@ -1480,177 +1610,237 @@ export function PanDeLaCholaSite() {
                 })}
               </div>
 
-              {/* Contenedor de contraste #1D1511 para las piezas filtrables */}
-              <div className="mt-8 rounded-2xl border border-[#F6D88C]/25 bg-[#1D1511] p-4 shadow-[0_24px_60px_rgba(29,21,17,0.38)] sm:p-6 lg:p-8">
-                <motion.ul
-                  layout
-                  className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5"
+              {/* Filtro de exclusión de alérgenos */}
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <span
+                  className="mr-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#F6D88C]"
+                  style={MONO_STYLE}
                 >
-                  <AnimatePresence mode="popLayout">
-                    {filteredItems.map((item) => {
-                      const qty = cart[item.id] ?? 0;
-                      const isVegan = item.categories.includes('Vegano');
-                      const isIntegral = item.categories.includes('Integral');
-                      const isPastry = item.categories.includes('Bollería');
+                  Excluir alérgenos:
+                </span>
+                {ALLERGEN_EXCLUSION_OPTIONS.map((allergen) => {
+                  const isExcluded = excludedAllergens.includes(allergen);
+                  return (
+                    <button
+                      key={allergen}
+                      type="button"
+                      onClick={() => toggleAllergenExclusion(allergen)}
+                      aria-pressed={isExcluded}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors ${
+                        isExcluded
+                          ? 'border-[#1D1511] bg-[#1D1511] text-[#F6D88C]'
+                          : 'border-[#FFF9F0]/35 bg-[#7B321D] text-[#FFF9F0] hover:border-[#F6D88C]'
+                      }`}
+                      style={MONO_STYLE}
+                    >
+                      {isExcluded && <Check className="h-3 w-3 shrink-0" strokeWidth={2.5} />}
+                      Sin {allergen.toLowerCase()}
+                    </button>
+                  );
+                })}
+                {(activeFilter !== 'Todo' || excludedAllergens.length > 0) && (
+                  <button
+                    type="button"
+                    onClick={resetMenuFilters}
+                    className="ml-1 cursor-pointer text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F6D88C] underline underline-offset-4 hover:text-[#FFF9F0]"
+                    style={MONO_STYLE}
+                  >
+                    Limpiar filtros
+                  </button>
+                )}
+              </div>
 
-                      return (
-                        <motion.li
-                          key={item.id}
-                          layout
-                          initial={{ opacity: 0, scale: 0.98 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.97 }}
-                          transition={{ duration: 0.2 }}
-                          className={`flex flex-col justify-between rounded-xl border p-5 transition-colors sm:p-6 ${
-                            qty > 0
-                              ? 'border-[#F6D88C] bg-[#2B1F19]'
-                              : 'border-[#FFF9F0]/14 bg-[#251A15] hover:border-[#F6D88C]/50'
-                          }`}
-                        >
-                          <div>
-                            {/* Título, peso y precio */}
-                            <div className="flex items-start justify-between gap-4">
-                              <div className="min-w-0">
-                                <h3
-                                  className="text-2xl leading-tight text-[#FFF9F0]"
-                                  style={SERIF_STYLE}
+              {/* Contenedor sólido #1D1511 */}
+              <div className="mt-8 rounded-2xl border-2 border-[#1D1511] bg-[#1D1511] p-4 sm:p-6 lg:p-8">
+                {filteredItems.length === 0 ? (
+                  <div className="rounded-xl border-2 border-dashed border-[#F6D88C]/35 bg-[#2A1E18] px-6 py-14 text-center">
+                    <p
+                      className="text-2xl italic text-[#F6D88C]"
+                      style={SERIF_STYLE}
+                    >
+                      Ninguna pieza cumple con esos filtros
+                    </p>
+                    <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#FFF9F0]/80">
+                      {excludedAllergens.includes('Gluten')
+                        ? 'Todas nuestras hogazas y piezas de bollería se hornean en un solo taller con trigo y centeno, por lo que no ofrecemos opciones libres de gluten certificadas.'
+                        : 'Prueba desactivando alguno de los filtros de categoría o alérgenos para volver a ver la carta completa.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={resetMenuFilters}
+                      className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#F6D88C] px-5 py-2.5 text-xs font-bold uppercase tracking-[0.14em] text-[#1D1511] transition-colors hover:bg-[#FBE5AB]"
+                      style={MONO_STYLE}
+                    >
+                      Mostrar toda la carta
+                    </button>
+                  </div>
+                ) : (
+                  <motion.ul
+                    layout
+                    className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-5"
+                  >
+                    <AnimatePresence mode="popLayout">
+                      {filteredItems.map((item) => {
+                        const qty = cart[item.id] ?? 0;
+                        const isVegan = item.categories.includes('Vegano');
+                        const isIntegral = item.categories.includes('Integral');
+                        const isPastry = item.categories.includes('Bollería');
+
+                        return (
+                          <motion.li
+                            key={item.id}
+                            layout
+                            initial={{ opacity: 0, scale: 0.98 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.97 }}
+                            transition={{ duration: 0.2 }}
+                            className={`flex flex-col justify-between rounded-xl border-2 p-5 transition-colors sm:p-6 ${
+                              qty > 0
+                                ? 'border-[#F6D88C] bg-[#2D201A]'
+                                : 'border-[#3B2B23] bg-[#261B16] hover:border-[#F6D88C]/60'
+                            }`}
+                          >
+                            <div>
+                              <div className="flex items-start justify-between gap-4">
+                                <div className="min-w-0">
+                                  <h3
+                                    className="text-2xl leading-tight text-[#FFF9F0]"
+                                    style={SERIF_STYLE}
+                                  >
+                                    {item.name}
+                                  </h3>
+                                  <p
+                                    className="mt-1 text-xs italic text-[#F6D88C]"
+                                    style={SERIF_STYLE}
+                                  >
+                                    {item.originNote} · {item.weightLabel}
+                                  </p>
+                                </div>
+                                <span
+                                  className="shrink-0 text-lg font-bold tabular-nums text-[#F6D88C]"
+                                  style={MONO_STYLE}
                                 >
-                                  {item.name}
-                                </h3>
-                                <p
-                                  className="mt-1 text-xs italic text-[#F6D88C]"
-                                  style={SERIF_STYLE}
-                                >
-                                  {item.originNote} · {item.weightLabel}
-                                </p>
+                                  {formatSoles(item.price)}
+                                </span>
                               </div>
-                              <span
-                                className="shrink-0 text-lg font-bold tabular-nums text-[#F6D88C]"
-                                style={MONO_STYLE}
-                              >
-                                {formatSoles(item.price)}
-                              </span>
+
+                              <p className="mt-3 text-sm leading-relaxed text-[#FFF9F0]/80">
+                                {item.ingredients}
+                              </p>
+
+                              <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className="rounded-full bg-[#8E3B23] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#FFF9F0]"
+                                  style={MONO_STYLE}
+                                >
+                                  {item.fermentation} ferm.
+                                </span>
+                                {isVegan && (
+                                  <span
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#F6D88C] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#1D1511]"
+                                    style={MONO_STYLE}
+                                  >
+                                    <Leaf className="h-2.5 w-2.5" strokeWidth={2.2} />
+                                    Vegano
+                                  </span>
+                                )}
+                                {isIntegral && (
+                                  <span
+                                    className="rounded-full border border-[#F6D88C]/50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#F6D88C]"
+                                    style={MONO_STYLE}
+                                  >
+                                    Integral
+                                  </span>
+                                )}
+                                {!isVegan && isPastry && (
+                                  <span
+                                    className="rounded-full border border-[#FFF9F0]/30 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#FFF9F0]/85"
+                                    style={MONO_STYLE}
+                                  >
+                                    Laminado
+                                  </span>
+                                )}
+                                {item.allergens.map((allergen) => (
+                                  <span
+                                    key={`${item.id}-${allergen}`}
+                                    className="rounded-full bg-[#1D1511] px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-[#FFF9F0]/70"
+                                    style={MONO_STYLE}
+                                  >
+                                    {allergen}
+                                  </span>
+                                ))}
+                              </div>
                             </div>
 
-                            {/* Ingredientes */}
-                            <p className="mt-3 text-sm leading-relaxed text-[#FFF9F0]/75">
-                              {item.ingredients}
-                            </p>
+                            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#FFF9F0]/12 pt-4">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className="text-[10px] uppercase tracking-[0.12em] text-[#FFF9F0]/55"
+                                  style={MONO_STYLE}
+                                >
+                                  Sale:
+                                </span>
+                                {item.bakeSlots.map((slot) => (
+                                  <button
+                                    key={`${item.id}-${slot}`}
+                                    type="button"
+                                    onClick={() => jumpToBakeSlot(slot)}
+                                    className="cursor-pointer rounded-md border border-[#F6D88C]/35 bg-[#1D1511] px-2 py-0.5 text-[10px] font-medium tabular-nums text-[#F6D88C] transition-colors hover:border-[#F6D88C] hover:bg-[#F6D88C] hover:text-[#1D1511]"
+                                    style={MONO_STYLE}
+                                    title={`Ver tanda de las ${slot}`}
+                                  >
+                                    {slot}
+                                  </button>
+                                ))}
+                              </div>
 
-                            {/* Badges de dieta / fermentación */}
-                            <div className="mt-4 flex flex-wrap items-center gap-1.5">
-                              <span
-                                className="rounded-full bg-[#8E3B23] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#FFF9F0]"
-                                style={MONO_STYLE}
-                              >
-                                {item.fermentation} ferm.
-                              </span>
-                              {isVegan && (
-                                <span
-                                  className="inline-flex items-center gap-1 rounded-full bg-[#F6D88C] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#1D1511]"
-                                  style={MONO_STYLE}
-                                >
-                                  <Leaf className="h-2.5 w-2.5" strokeWidth={2.2} />
-                                  Vegano
-                                </span>
-                              )}
-                              {isIntegral && (
-                                <span
-                                  className="rounded-full border border-[#F6D88C]/40 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#F6D88C]"
-                                  style={MONO_STYLE}
-                                >
-                                  Integral
-                                </span>
-                              )}
-                              {!isVegan && isPastry && (
-                                <span
-                                  className="rounded-full border border-[#FFF9F0]/25 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#FFF9F0]/80"
-                                  style={MONO_STYLE}
-                                >
-                                  Laminado
-                                </span>
-                              )}
-                              {item.allergens.map((allergen) => (
-                                <span
-                                  key={`${item.id}-${allergen}`}
-                                  className="rounded-full bg-[#FFF9F0]/8 px-2 py-0.5 text-[10px] uppercase tracking-[0.08em] text-[#FFF9F0]/60"
-                                  style={MONO_STYLE}
-                                >
-                                  {allergen}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Pie de tarjeta: horarios + botón + / stepper */}
-                          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#FFF9F0]/12 pt-4">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className="text-[10px] uppercase tracking-[0.12em] text-[#FFF9F0]/50"
-                                style={MONO_STYLE}
-                              >
-                                Sale:
-                              </span>
-                              {item.bakeSlots.map((slot) => (
-                                <button
-                                  key={`${item.id}-${slot}`}
-                                  type="button"
-                                  onClick={() => jumpToBakeSlot(slot)}
-                                  className="cursor-pointer rounded-md border border-[#F6D88C]/25 bg-[#1D1511] px-2 py-0.5 text-[10px] font-medium tabular-nums text-[#F6D88C] transition-colors hover:border-[#F6D88C] hover:bg-[#F6D88C] hover:text-[#1D1511]"
-                                  style={MONO_STYLE}
-                                  title={`Ver tanda de las ${slot}`}
-                                >
-                                  {slot}
-                                </button>
-                              ))}
-                            </div>
-
-                            {qty === 0 ? (
-                              <button
-                                type="button"
-                                onClick={() => addItem(item.id)}
-                                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#F6D88C] px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-[#1D1511] transition-colors hover:bg-[#FBE5AB]"
-                                style={MONO_STYLE}
-                                aria-label={`Agregar ${item.name} a la canasta`}
-                              >
-                                <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
-                                <span>Agregar</span>
-                              </button>
-                            ) : (
-                              <div className="inline-flex items-center overflow-hidden rounded-full border border-[#F6D88C] bg-[#1D1511]">
-                                <button
-                                  type="button"
-                                  onClick={() => decrementItem(item.id)}
-                                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center text-[#F6D88C] transition-colors hover:bg-[#8E3B23] hover:text-[#FFF9F0]"
-                                  aria-label={`Quitar una unidad de ${item.name}`}
-                                >
-                                  <Minus className="h-3.5 w-3.5" strokeWidth={2} />
-                                </button>
-                                <span
-                                  className="min-w-8 px-1 text-center text-xs font-bold tabular-nums text-[#FFF9F0]"
-                                  style={MONO_STYLE}
-                                >
-                                  {qty}
-                                </span>
+                              {qty === 0 ? (
                                 <button
                                   type="button"
                                   onClick={() => addItem(item.id)}
-                                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center bg-[#F6D88C] text-[#1D1511] transition-colors hover:bg-[#FBE5AB]"
-                                  aria-label={`Añadir otra unidad de ${item.name}`}
+                                  className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#F6D88C] px-4 text-[11px] font-bold uppercase tracking-[0.1em] text-[#1D1511] transition-colors hover:bg-[#FBE5AB]"
+                                  style={MONO_STYLE}
+                                  aria-label={`Agregar ${item.name} a la canasta`}
                                 >
-                                  <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+                                  <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                                  <span>Agregar</span>
                                 </button>
-                              </div>
-                            )}
-                          </div>
-                        </motion.li>
-                      );
-                    })}
-                  </AnimatePresence>
-                </motion.ul>
+                              ) : (
+                                <div className="inline-flex items-center overflow-hidden rounded-full border border-[#F6D88C] bg-[#1D1511]">
+                                  <button
+                                    type="button"
+                                    onClick={() => decrementItem(item.id)}
+                                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center text-[#F6D88C] transition-colors hover:bg-[#8E3B23] hover:text-[#FFF9F0]"
+                                    aria-label={`Quitar una unidad de ${item.name}`}
+                                  >
+                                    <Minus className="h-3.5 w-3.5" strokeWidth={2} />
+                                  </button>
+                                  <span
+                                    className="min-w-8 px-1 text-center text-xs font-bold tabular-nums text-[#FFF9F0]"
+                                    style={MONO_STYLE}
+                                  >
+                                    {qty}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => addItem(item.id)}
+                                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center bg-[#F6D88C] text-[#1D1511] transition-colors hover:bg-[#FBE5AB]"
+                                    aria-label={`Añadir otra unidad de ${item.name}`}
+                                  >
+                                    <Plus className="h-3.5 w-3.5" strokeWidth={2.2} />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </motion.li>
+                        );
+                      })}
+                    </AnimatePresence>
+                  </motion.ul>
+                )}
               </div>
 
-              <div className="mt-6 flex flex-col justify-between gap-2 text-xs text-[#FFF9F0]/85 sm:flex-row sm:items-center">
+              <div className="mt-6 flex flex-col justify-between gap-2 text-xs text-[#FFF9F0]/90 sm:flex-row sm:items-center">
                 <p className="italic" style={SERIF_STYLE}>
                   Todos los panes pueden pedirse enteros o rebanados en mostrador
                   una vez enfriados.
@@ -1658,6 +1848,562 @@ export function PanDeLaCholaSite() {
                 <span className="tabular-nums" style={MONO_STYLE}>
                   Precios en Soles (PEN) · Incluye IGV
                 </span>
+              </div>
+            </div>
+          </section>
+
+          {/* 4. #oficio — BANDA HARINA CREMA #FFF9F0: FERMENTACIÓN 48 H, HARINAS EN PIEDRA & SAL DE MARAS */}
+          <section
+            id="oficio"
+            className="scroll-mt-16 w-full border-t-2 border-[#1D1511] bg-[#FFF9F0] py-16 text-[#1D1511] sm:py-24"
+          >
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+              <div className="flex flex-col justify-between gap-6 border-b-2 border-[#1D1511] pb-8 lg:flex-row lg:items-end">
+                <div className="min-w-0 max-w-3xl">
+                  <p
+                    className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8E3B23]"
+                    style={MONO_STYLE}
+                  >
+                    03 · Proceso y trazabilidad
+                  </p>
+                  <h2
+                    className="mt-3 text-4xl italic leading-[0.98] tracking-[-0.025em] text-[#1D1511] sm:text-5xl lg:text-[3.75rem]"
+                    style={SERIF_STYLE}
+                  >
+                    Fermentación 48 h, harinas en piedra y sal de Maras
+                  </h2>
+                </div>
+                <p className="max-w-md text-sm leading-relaxed text-[#1D1511]/80 sm:text-[15px]">
+                  Sin premezclas ni aceleradores. Cada hogaza responde a tres
+                  decisiones simples: tiempo en frío, molienda íntegra y materia
+                  prima peruana con origen conocido.
+                </p>
+              </div>
+
+              {/* 3 pilares concretos del oficio */}
+              <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+                {CRAFT_PILLARS.map((pillar) => {
+                  const Icon = pillar.icon;
+                  return (
+                    <article
+                      key={pillar.number}
+                      className="flex flex-col justify-between rounded-2xl border-2 border-[#1D1511] bg-[#F4EBD9] p-6"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1D1511] text-[#F6D88C]">
+                            <Icon className="h-4 w-4" strokeWidth={1.85} />
+                          </span>
+                          <span
+                            className="rounded-full bg-[#8E3B23] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#FFF9F0]"
+                            style={MONO_STYLE}
+                          >
+                            {pillar.spec}
+                          </span>
+                        </div>
+                        <h3
+                          className="mt-5 text-2xl italic leading-tight text-[#1D1511]"
+                          style={SERIF_STYLE}
+                        >
+                          {pillar.title}
+                        </h3>
+                        <p className="mt-3 text-sm leading-relaxed text-[#1D1511]/82">
+                          {pillar.body}
+                        </p>
+                      </div>
+                      <p
+                        className="mt-6 border-t border-[#1D1511]/18 pt-3 text-[11px] font-bold uppercase tracking-[0.16em] text-[#8E3B23]"
+                        style={MONO_STYLE}
+                      >
+                        Pilar {pillar.number} / 03
+                      </p>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {/* Tabla de origen de ingredientes */}
+              <div className="mt-12 overflow-hidden rounded-2xl border-2 border-[#1D1511] bg-[#FFF9F0]">
+                <div className="flex flex-col justify-between gap-2 border-b-2 border-[#1D1511] bg-[#1D1511] px-5 py-4 text-[#FFF9F0] sm:flex-row sm:items-center sm:px-6">
+                  <p
+                    className="text-xs font-bold uppercase tracking-[0.18em] text-[#F6D88C]"
+                    style={MONO_STYLE}
+                  >
+                    Despensa del obrador · Origen de insumos
+                  </p>
+                  <span
+                    className="text-[11px] tabular-nums text-[#FFF9F0]/80"
+                    style={MONO_STYLE}
+                  >
+                    8 insumos base · Cosecha nacional
+                  </span>
+                </div>
+
+                {/* Vista móvil apilada sin scroll horizontal */}
+                <div className="divide-y divide-[#1D1511]/15 md:hidden">
+                  {INGREDIENT_SOURCES.map((row) => (
+                    <div key={row.ingredient} className="space-y-1.5 p-5">
+                      <h3 className="text-xl italic text-[#1D1511]" style={SERIF_STYLE}>
+                        {row.ingredient}
+                      </h3>
+                      <p
+                        className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#8E3B23]"
+                        style={MONO_STYLE}
+                      >
+                        {row.origin}
+                      </p>
+                      <p className="text-sm text-[#1D1511]/82">{row.process}</p>
+                      <p className="text-xs text-[#1D1511]/65">
+                        <span className="font-semibold text-[#1D1511]">En carta:</span>{' '}
+                        {row.usedIn}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Tabla de escritorio */}
+                <div className="hidden md:block">
+                  <table className="w-full border-collapse text-left">
+                    <thead>
+                      <tr className="border-b-2 border-[#1D1511] bg-[#F6D88C] text-[#1D1511]">
+                        <th
+                          className="px-6 py-3.5 text-[11px] font-bold uppercase tracking-[0.14em]"
+                          style={MONO_STYLE}
+                        >
+                          Insumo
+                        </th>
+                        <th
+                          className="px-6 py-3.5 text-[11px] font-bold uppercase tracking-[0.14em]"
+                          style={MONO_STYLE}
+                        >
+                          Origen
+                        </th>
+                        <th
+                          className="px-6 py-3.5 text-[11px] font-bold uppercase tracking-[0.14em]"
+                          style={MONO_STYLE}
+                        >
+                          Proceso
+                        </th>
+                        <th
+                          className="px-6 py-3.5 text-[11px] font-bold uppercase tracking-[0.14em]"
+                          style={MONO_STYLE}
+                        >
+                          Presentación en carta
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#1D1511]/15">
+                      {INGREDIENT_SOURCES.map((row) => (
+                        <tr
+                          key={row.ingredient}
+                          className="transition-colors hover:bg-[#F4EBD9]"
+                        >
+                          <td
+                            className="px-6 py-4 text-lg italic text-[#1D1511]"
+                            style={SERIF_STYLE}
+                          >
+                            {row.ingredient}
+                          </td>
+                          <td
+                            className="px-6 py-4 text-xs font-bold uppercase tracking-[0.08em] text-[#8E3B23]"
+                            style={MONO_STYLE}
+                          >
+                            {row.origin}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-[#1D1511]/82">
+                            {row.process}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-[#1D1511]/75">
+                            {row.usedIn}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* 5. #sedes — BANDA MANTEQUILLA #F6D88C: NUESTRAS 4 SEDES EN LIMA */}
+          <section
+            id="sedes"
+            className="scroll-mt-16 w-full border-t-2 border-[#1D1511] bg-[#F6D88C] py-16 text-[#1D1511] sm:py-24"
+          >
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+              <div className="flex flex-col justify-between gap-6 border-b-2 border-[#1D1511] pb-8 lg:flex-row lg:items-end">
+                <div className="min-w-0">
+                  <p
+                    className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8E3B23]"
+                    style={MONO_STYLE}
+                  >
+                    <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                    04 · Horno, mesa y recojo
+                  </p>
+                  <h2
+                    className="mt-3 text-4xl italic leading-[0.98] tracking-[-0.025em] text-[#1D1511] sm:text-6xl lg:text-[4.25rem]"
+                    style={SERIF_STYLE}
+                  >
+                    Nuestras 4 sedes en Lima
+                  </h2>
+                </div>
+                <div className="max-w-md space-y-2 lg:text-right">
+                  <p
+                    className="inline-flex items-center gap-2 rounded-full bg-[#1D1511] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#F6D88C]"
+                    style={MONO_STYLE}
+                  >
+                    Sede activa: {selectedBranch}
+                  </p>
+                  <p className="text-sm leading-relaxed text-[#1D1511]/85">
+                    Elige tu sede preferida para vincularla directamente a tu
+                    canasta de pre-pedido y pasar por mostrador sin filas.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {BRANCHES.map((branch, idx) => {
+                  const isActiveBranch = branch.name === selectedBranch;
+                  return (
+                    <article
+                      key={branch.name}
+                      className={`flex flex-col justify-between rounded-2xl border-2 p-6 transition-colors ${
+                        isActiveBranch
+                          ? 'border-[#1D1511] bg-[#1D1511] text-[#FFF9F0]'
+                          : 'border-[#1D1511] bg-[#FFF9F0] text-[#1D1511]'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`text-[10px] font-bold uppercase tracking-[0.18em] ${
+                              isActiveBranch ? 'text-[#F6D88C]' : 'text-[#8E3B23]'
+                            }`}
+                            style={MONO_STYLE}
+                          >
+                            Sede 0{idx + 1} · {branch.districtTag}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold tracking-[0.12em] ${
+                              isActiveBranch
+                                ? 'bg-[#F6D88C] text-[#1D1511]'
+                                : 'bg-[#8E3B23] text-[#FFF9F0]'
+                            }`}
+                            style={MONO_STYLE}
+                          >
+                            {branch.code}
+                          </span>
+                        </div>
+
+                        <h3
+                          className={`mt-4 text-3xl italic leading-none ${
+                            isActiveBranch ? 'text-[#FFF9F0]' : 'text-[#1D1511]'
+                          }`}
+                          style={SERIF_STYLE}
+                        >
+                          {branch.name}
+                        </h3>
+                        <p
+                          className={`mt-2 text-sm font-semibold ${
+                            isActiveBranch ? 'text-[#F6D88C]' : 'text-[#1D1511]'
+                          }`}
+                        >
+                          {branch.address}
+                        </p>
+                        <p
+                          className={`mt-1 text-[11px] font-medium tabular-nums ${
+                            isActiveBranch ? 'text-[#FFF9F0]/80' : 'text-[#8E3B23]'
+                          }`}
+                          style={MONO_STYLE}
+                        >
+                          {branch.hours}
+                        </p>
+
+                        <dl
+                          className={`mt-5 space-y-3 border-t pt-4 text-xs leading-relaxed ${
+                            isActiveBranch
+                              ? 'border-[#FFF9F0]/15 text-[#FFF9F0]/82'
+                              : 'border-[#1D1511]/15 text-[#1D1511]/80'
+                          }`}
+                        >
+                          <div>
+                            <dt
+                              className={`text-[10px] font-bold uppercase tracking-[0.14em] ${
+                                isActiveBranch ? 'text-[#F6D88C]' : 'text-[#8E3B23]'
+                              }`}
+                              style={MONO_STYLE}
+                            >
+                              Salón y mesas
+                            </dt>
+                            <dd className="mt-0.5">{branch.seatingNote}</dd>
+                          </div>
+                          <div>
+                            <dt
+                              className={`text-[10px] font-bold uppercase tracking-[0.14em] ${
+                                isActiveBranch ? 'text-[#F6D88C]' : 'text-[#8E3B23]'
+                              }`}
+                              style={MONO_STYLE}
+                            >
+                              Recojo en tienda
+                            </dt>
+                            <dd className="mt-0.5">{branch.pickupNote}</dd>
+                          </div>
+                        </dl>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => chooseBranchAndOpenBag(branch.name)}
+                        className={`mt-6 inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-full px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                          isActiveBranch
+                            ? 'bg-[#F6D88C] text-[#1D1511] hover:bg-[#FBE5AB]'
+                            : 'bg-[#1D1511] text-[#F6D88C] hover:bg-[#8E3B23] hover:text-[#FFF9F0]'
+                        }`}
+                        style={MONO_STYLE}
+                      >
+                        <span className="truncate">
+                          {isActiveBranch
+                            ? 'Sede elegida · Abrir canasta'
+                            : 'Elegir esta sede para recojo'}
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* 6. #pedidos — BANDA TERRACOTA #8E3B23: PEDIDOS CORPORATIVOS & PREGUNTAS FRECUENTES */}
+          <section
+            id="pedidos"
+            className="scroll-mt-16 w-full border-t-2 border-[#1D1511] bg-[#8E3B23] py-16 text-[#FFF9F0] sm:py-24"
+          >
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+              <div className="flex flex-col justify-between gap-6 border-b border-[#F6D88C]/40 pb-8 lg:flex-row lg:items-end">
+                <div className="min-w-0 max-w-3xl">
+                  <p
+                    className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F6D88C]"
+                    style={MONO_STYLE}
+                  >
+                    05 · Cuentas mayoristas y guía de compra
+                  </p>
+                  <h2
+                    className="mt-3 text-4xl italic leading-[0.98] tracking-[-0.025em] text-[#FFF9F0] sm:text-6xl lg:text-[3.9rem]"
+                    style={SERIF_STYLE}
+                  >
+                    Pedidos corporativos y preguntas frecuentes
+                  </h2>
+                </div>
+                <p className="max-w-sm text-sm leading-relaxed text-[#FFF9F0]/90 lg:text-right">
+                  Programas de panadería para cafeterías y oficinas en Lima, más
+                  todo lo que necesitas saber sobre conservación y alérgenos.
+                </p>
+              </div>
+
+              <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+                {/* Tarjeta corporativa */}
+                <div className="rounded-2xl border-2 border-[#1D1511] bg-[#1D1511] p-6 text-[#FFF9F0] sm:p-8 lg:col-span-5">
+                  <div className="flex items-center gap-2 text-[#F6D88C]">
+                    <Building2 className="h-4 w-4 shrink-0" strokeWidth={1.9} />
+                    <span
+                      className="text-[11px] font-bold uppercase tracking-[0.18em]"
+                      style={MONO_STYLE}
+                    >
+                      Mayorista y oficinas
+                    </span>
+                  </div>
+                  <h3
+                    className="mt-3 text-3xl italic leading-tight text-[#FFF9F0]"
+                    style={SERIF_STYLE}
+                  >
+                    Abastecimiento diario directo del horno
+                  </h3>
+
+                  <div
+                    role="tablist"
+                    aria-label="Tipo de programa corporativo"
+                    className="mt-5 grid grid-cols-2 gap-2"
+                  >
+                    {CORPORATE_PROGRAMS.map((program) => {
+                      const isSelected = program.id === activeProgramId;
+                      return (
+                        <button
+                          key={program.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSelected}
+                          onClick={() => setActiveProgramId(program.id)}
+                          className={`cursor-pointer rounded-xl border px-3 py-2.5 text-center text-[11px] font-bold uppercase tracking-[0.08em] transition-colors ${
+                            isSelected
+                              ? 'border-[#F6D88C] bg-[#F6D88C] text-[#1D1511]'
+                              : 'border-[#FFF9F0]/25 bg-[#2A1E18] text-[#FFF9F0] hover:border-[#F6D88C]'
+                          }`}
+                          style={MONO_STYLE}
+                        >
+                          {program.id === 'cafeterias' ? 'Cafeterías' : 'Oficinas'}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-5 rounded-xl border border-[#FFF9F0]/15 bg-[#261B16] p-5">
+                    <p
+                      className="text-lg italic text-[#F6D88C]"
+                      style={SERIF_STYLE}
+                    >
+                      {activeCorporateProgram.label}
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-[#FFF9F0]/82">
+                      {activeCorporateProgram.summary}
+                    </p>
+
+                    <dl className="mt-4 grid grid-cols-1 gap-2 border-t border-[#FFF9F0]/12 pt-4 text-xs sm:grid-cols-2">
+                      <div>
+                        <dt
+                          className="text-[10px] uppercase tracking-[0.14em] text-[#F6D88C]"
+                          style={MONO_STYLE}
+                        >
+                          Pedido mínimo
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-[#FFF9F0]">
+                          {activeCorporateProgram.minimum}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt
+                          className="text-[10px] uppercase tracking-[0.14em] text-[#F6D88C]"
+                          style={MONO_STYLE}
+                        >
+                          Despacho
+                        </dt>
+                        <dd className="mt-0.5 font-medium text-[#FFF9F0]">
+                          {activeCorporateProgram.dispatch}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    <ul className="mt-4 space-y-2 border-t border-[#FFF9F0]/12 pt-4 text-sm text-[#FFF9F0]/85">
+                      {activeCorporateProgram.formats.map((formatLine) => (
+                        <li key={formatLine} className="flex items-start gap-2.5">
+                          <Check
+                            className="mt-1 h-3.5 w-3.5 shrink-0 text-[#F6D88C]"
+                            strokeWidth={2.4}
+                          />
+                          <span>{formatLine}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mt-5 flex flex-col gap-3 border-t border-[#FFF9F0]/15 pt-5">
+                    <p className="text-xs text-[#FFF9F0]/75">
+                      Anticipación mínima: <strong className="text-[#FFF9F0]">{activeCorporateProgram.leadTime}</strong>. Emitimos factura electrónica con RUC.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={handleCopyWholesaleEmail}
+                      className="inline-flex w-full cursor-pointer items-center justify-between gap-3 rounded-full bg-[#F6D88C] px-4 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-[#1D1511] transition-colors hover:bg-[#FBE5AB]"
+                      style={MONO_STYLE}
+                    >
+                      <span className="inline-flex min-w-0 items-center gap-2 truncate">
+                        <Mail className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                        <span className="truncate lowercase tracking-[0.02em]">
+                          {WHOLESALE_EMAIL}
+                        </span>
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1">
+                        {copiedEmail ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                            Copiado
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" strokeWidth={2} />
+                            Copiar
+                          </>
+                        )}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Acordeón de preguntas frecuentes */}
+                <div className="overflow-hidden rounded-2xl border-2 border-[#1D1511] bg-[#FFF9F0] text-[#1D1511] lg:col-span-7">
+                  <div className="border-b-2 border-[#1D1511] bg-[#F6D88C] px-5 py-4 sm:px-6">
+                    <p
+                      className="text-xs font-bold uppercase tracking-[0.16em] text-[#1D1511]"
+                      style={MONO_STYLE}
+                    >
+                      Preguntas frecuentes · 6 respuestas rápidas
+                    </p>
+                  </div>
+
+                  <div className="divide-y divide-[#1D1511]/15">
+                    {FAQ_ITEMS.map((faq) => {
+                      const isOpen = openFaqId === faq.id;
+                      return (
+                        <div key={faq.id}>
+                          <button
+                            type="button"
+                            onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                            aria-expanded={isOpen}
+                            aria-controls={`faq-panel-${faq.id}`}
+                            className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[#F4EBD9] sm:px-6"
+                          >
+                            <div className="min-w-0">
+                              <span
+                                className="inline-block rounded-full bg-[#8E3B23]/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#8E3B23]"
+                                style={MONO_STYLE}
+                              >
+                                {faq.tag}
+                              </span>
+                              <span
+                                className="mt-2 block text-xl italic leading-snug text-[#1D1511] sm:text-[1.4rem]"
+                                style={SERIF_STYLE}
+                              >
+                                {faq.question}
+                              </span>
+                            </div>
+                            <span
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#1D1511] transition-colors ${
+                                isOpen
+                                  ? 'bg-[#1D1511] text-[#F6D88C]'
+                                  : 'bg-[#FFF9F0] text-[#1D1511]'
+                              }`}
+                            >
+                              <ChevronDown
+                                className={`h-4 w-4 transition-transform duration-200 ${
+                                  isOpen ? 'rotate-180' : ''
+                                }`}
+                                strokeWidth={2.2}
+                              />
+                            </span>
+                          </button>
+
+                          <AnimatePresence initial={false}>
+                            {isOpen && (
+                              <motion.div
+                                id={`faq-panel-${faq.id}`}
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                exit={{ opacity: 0, height: 0 }}
+                                transition={{ duration: 0.22, ease: 'easeOut' }}
+                                className="overflow-hidden"
+                              >
+                                <p className="px-5 pb-5 text-sm leading-relaxed text-[#1D1511]/82 sm:px-6 sm:pb-6 sm:text-[15px]">
+                                  {faq.answer}
+                                </p>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -1676,7 +2422,7 @@ export function PanDeLaCholaSite() {
               <button
                 type="button"
                 onClick={() => setIsBagOpen(true)}
-                className="flex cursor-pointer items-center gap-3 rounded-full border-2 border-[#1D1511] bg-[#F6D88C] px-4 py-3 text-[#1D1511] shadow-[0_14px_34px_rgba(0,0,0,0.38)] transition-colors hover:bg-[#FBE5AB]"
+                className="flex cursor-pointer items-center gap-3 rounded-full border-2 border-[#1D1511] bg-[#F6D88C] px-4 py-3 text-[#1D1511] transition-colors hover:bg-[#FBE5AB]"
               >
                 <ShoppingBag className="h-4 w-4 shrink-0" strokeWidth={2} />
                 <span
@@ -1691,7 +2437,7 @@ export function PanDeLaCholaSite() {
           )}
         </AnimatePresence>
 
-        {/* 5. CANASTA DESLIZABLE (PRE-PEDIDO, SEDE, HORARIO Y TICKET) */}
+        {/* CANASTA DESLIZABLE (PRE-PEDIDO, SEDE, HORARIO Y TICKET) */}
         <AnimatePresence>
           {isBagOpen && (
             <div
@@ -1707,7 +2453,7 @@ export function PanDeLaCholaSite() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
                 onClick={() => setIsBagOpen(false)}
-                className="absolute inset-0 cursor-pointer bg-[#1D1511]/65 backdrop-blur-[2px]"
+                className="absolute inset-0 cursor-pointer bg-[#1D1511]/75"
                 aria-label="Cerrar canasta"
               />
 
@@ -1716,16 +2462,15 @@ export function PanDeLaCholaSite() {
                 animate={{ x: 0 }}
                 exit={{ x: '100%' }}
                 transition={{ type: 'spring', stiffness: 320, damping: 34 }}
-                className="relative z-10 flex h-full w-full max-w-md flex-col border-l-2 border-[#F6D88C]/40 bg-[#FFF9F0] text-[#1D1511] shadow-2xl"
+                className="relative z-10 flex h-full w-full max-w-md flex-col border-l-2 border-[#1D1511] bg-[#FFF9F0] text-[#1D1511]"
               >
-                {/* Header del drawer en carbón #1D1511 */}
                 <div className="flex items-center justify-between bg-[#1D1511] px-5 py-4 text-[#FFF9F0] sm:px-6 sm:py-5">
                   <div>
                     <p
                       className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F6D88C]"
                       style={MONO_STYLE}
                     >
-                      Pre-pedido de mostrador
+                      Pre-pedido de mostrador · {selectedBranch}
                     </p>
                     <h2
                       className="mt-0.5 text-2xl italic text-[#FFF9F0]"
@@ -1737,18 +2482,16 @@ export function PanDeLaCholaSite() {
                   <button
                     type="button"
                     onClick={() => setIsBagOpen(false)}
-                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#FFF9F0]/25 text-[#FFF9F0] transition-colors hover:border-[#F6D88C] hover:text-[#F6D88C]"
+                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#FFF9F0]/30 text-[#FFF9F0] transition-colors hover:border-[#F6D88C] hover:text-[#F6D88C]"
                     aria-label="Cerrar panel de canasta"
                   >
                     <X className="h-4 w-4" strokeWidth={1.85} />
                   </button>
                 </div>
 
-                {/* Cuerpo */}
                 <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
                   {confirmation ? (
-                    <div className="overflow-hidden rounded-2xl border-2 border-[#1D1511] bg-[#FFF9F0] shadow-[0_12px_28px_rgba(29,21,17,0.14)]">
-                      {/* Cabecera del ticket */}
+                    <div className="overflow-hidden rounded-2xl border-2 border-[#1D1511] bg-[#FFF9F0]">
                       <div className="bg-[#F6D88C] px-5 py-5 text-[#1D1511]">
                         <div className="flex items-center gap-2 text-[#8E3B23]">
                           <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} />
@@ -1774,12 +2517,11 @@ export function PanDeLaCholaSite() {
                         </p>
                       </div>
 
-                      {/* Línea punteada de ticket */}
                       <div className="border-t-2 border-dashed border-[#1D1511]/30 bg-[#1D1511] px-5 py-4 text-[#FFF9F0]">
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0">
                             <p
-                              className="text-[10px] uppercase tracking-[0.16em] text-[#F6D88C]/80"
+                              className="text-[10px] uppercase tracking-[0.16em] text-[#F6D88C]/85"
                               style={MONO_STYLE}
                             >
                               Código de recojo
@@ -1872,7 +2614,7 @@ export function PanDeLaCholaSite() {
                       </div>
                     </div>
                   ) : cartEntries.length === 0 ? (
-                    <div className="rounded-2xl border-2 border-dashed border-[#1D1511]/20 bg-[#F6D88C]/25 px-5 py-12 text-center">
+                    <div className="rounded-2xl border-2 border-dashed border-[#1D1511]/25 bg-[#F4EBD9] px-5 py-12 text-center">
                       <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#8E3B23] text-[#FFF9F0]">
                         <ShoppingBag className="h-5 w-5" strokeWidth={1.85} />
                       </span>
@@ -1882,9 +2624,10 @@ export function PanDeLaCholaSite() {
                       >
                         Tu canasta aún está vacía
                       </p>
-                      <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#1D1511]/70">
+                      <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-[#1D1511]/75">
                         Elige tus hogazas o bollería en el cronograma del horno
-                        o en la carta filtrable para separar tu bolsa.
+                        o en la carta filtrable para separar tu bolsa en{' '}
+                        <strong className="text-[#1D1511]">{selectedBranch}</strong>.
                       </p>
                       <button
                         type="button"
@@ -1903,8 +2646,7 @@ export function PanDeLaCholaSite() {
                       className="space-y-6"
                       noValidate
                     >
-                      {/* Lista de productos */}
-                      <ul className="divide-y divide-[#1D1511]/12 rounded-xl border border-[#1D1511]/18 bg-[#F6D88C]/18 px-4">
+                      <ul className="divide-y divide-[#1D1511]/12 rounded-xl border-2 border-[#1D1511]/20 bg-[#F4EBD9] px-4">
                         {cartEntries.map(({ item, quantity }) => (
                           <li key={item.id} className="flex flex-col gap-2.5 py-3.5">
                             <div className="flex items-start justify-between gap-3">
@@ -1925,7 +2667,7 @@ export function PanDeLaCholaSite() {
                               <button
                                 type="button"
                                 onClick={() => removeItem(item.id)}
-                                className="shrink-0 cursor-pointer rounded-full p-1.5 text-[#1D1511]/45 transition-colors hover:bg-[#8E3B23]/10 hover:text-[#8E3B23]"
+                                className="shrink-0 cursor-pointer rounded-full p-1.5 text-[#1D1511]/55 transition-colors hover:bg-[#8E3B23]/12 hover:text-[#8E3B23]"
                                 aria-label={`Eliminar ${item.name} de la canasta`}
                               >
                                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
@@ -1933,7 +2675,7 @@ export function PanDeLaCholaSite() {
                             </div>
 
                             <div className="flex items-center justify-between">
-                              <div className="inline-flex items-center overflow-hidden rounded-full border border-[#1D1511]/25 bg-[#FFF9F0]">
+                              <div className="inline-flex items-center overflow-hidden rounded-full border border-[#1D1511]/30 bg-[#FFF9F0]">
                                 <button
                                   type="button"
                                   onClick={() => decrementItem(item.id)}
@@ -1969,7 +2711,6 @@ export function PanDeLaCholaSite() {
                         ))}
                       </ul>
 
-                      {/* Sede */}
                       <fieldset>
                         <legend
                           className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8E3B23]"
@@ -1985,10 +2726,10 @@ export function PanDeLaCholaSite() {
                                 key={branch.name}
                                 type="button"
                                 onClick={() => setSelectedBranch(branch.name)}
-                                className={`cursor-pointer rounded-xl border p-3 text-left transition-colors ${
+                                className={`cursor-pointer rounded-xl border-2 p-3 text-left transition-colors ${
                                   isSelected
                                     ? 'border-[#1D1511] bg-[#1D1511] text-[#FFF9F0]'
-                                    : 'border-[#1D1511]/20 bg-[#F6D88C]/14 text-[#1D1511] hover:border-[#8E3B23]'
+                                    : 'border-[#1D1511]/20 bg-[#F4EBD9] text-[#1D1511] hover:border-[#8E3B23]'
                                 }`}
                               >
                                 <span
@@ -2001,8 +2742,8 @@ export function PanDeLaCholaSite() {
                                 <span
                                   className={`mt-0.5 block text-[10px] ${
                                     isSelected
-                                      ? 'text-[#FFF9F0]/75'
-                                      : 'text-[#1D1511]/60'
+                                      ? 'text-[#FFF9F0]/80'
+                                      : 'text-[#1D1511]/65'
                                   }`}
                                 >
                                   {branch.address}
@@ -2013,7 +2754,6 @@ export function PanDeLaCholaSite() {
                         </div>
                       </fieldset>
 
-                      {/* Horario */}
                       <fieldset>
                         <legend
                           className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8E3B23]"
@@ -2029,10 +2769,10 @@ export function PanDeLaCholaSite() {
                                 key={slot}
                                 type="button"
                                 onClick={() => setPickupTime(slot)}
-                                className={`cursor-pointer rounded-lg border py-2 text-center text-[11px] font-bold tabular-nums transition-colors ${
+                                className={`cursor-pointer rounded-lg border-2 py-2 text-center text-[11px] font-bold tabular-nums transition-colors ${
                                   isSelected
                                     ? 'border-[#8E3B23] bg-[#8E3B23] text-[#FFF9F0]'
-                                    : 'border-[#1D1511]/20 bg-[#F6D88C]/14 text-[#1D1511] hover:border-[#1D1511]'
+                                    : 'border-[#1D1511]/20 bg-[#F4EBD9] text-[#1D1511] hover:border-[#1D1511]'
                                 }`}
                                 style={MONO_STYLE}
                               >
@@ -2043,7 +2783,6 @@ export function PanDeLaCholaSite() {
                         </div>
                       </fieldset>
 
-                      {/* Nombre */}
                       <div>
                         <label
                           htmlFor="chola-customer-name"
@@ -2064,7 +2803,7 @@ export function PanDeLaCholaSite() {
                           }}
                           placeholder="Ej. Lucía Paredes"
                           autoComplete="name"
-                          className="mt-2 w-full rounded-xl border border-[#1D1511]/25 bg-[#F6D88C]/16 px-3.5 py-2.5 text-sm text-[#1D1511] placeholder:text-[#1D1511]/45 focus:border-[#8E3B23] focus:bg-[#FFF9F0] focus:outline-none"
+                          className="mt-2 w-full rounded-xl border-2 border-[#1D1511]/25 bg-[#F4EBD9] px-3.5 py-2.5 text-sm text-[#1D1511] placeholder:text-[#1D1511]/45 focus:border-[#8E3B23] focus:bg-[#FFF9F0] focus:outline-none"
                         />
                         {formError && (
                           <p
@@ -2079,7 +2818,6 @@ export function PanDeLaCholaSite() {
                   )}
                 </div>
 
-                {/* Footer fijo del drawer */}
                 {!confirmation && cartEntries.length > 0 && (
                   <div className="bg-[#1D1511] px-5 py-4 text-[#FFF9F0] sm:px-6 sm:py-5">
                     <div className="flex items-baseline justify-between">
@@ -2093,7 +2831,7 @@ export function PanDeLaCholaSite() {
                         {formatSoles(totalPrice)}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-[#FFF9F0]/65">
+                    <p className="mt-1 text-[11px] text-[#FFF9F0]/70">
                       Recojo en {selectedBranch} a las {pickupTime} · Pago al recoger.
                     </p>
                     <button
@@ -2111,113 +2849,115 @@ export function PanDeLaCholaSite() {
           )}
         </AnimatePresence>
 
-        {/* 6. #sedes — FOOTER PROFUNDO #1D1511 CON DESPEJE pb-24 */}
-        <footer
-          id="sedes"
-          className="scroll-mt-16 w-full bg-[#1D1511] pt-16 pb-24 text-[#FFF9F0] sm:pt-24"
-        >
+        {/* FOOTER SÓLIDO #1D1511 CON DESPEJE pb-24 PARA ShowcaseFloatingBar */}
+        <footer className="w-full border-t-2 border-[#1D1511] bg-[#1D1511] pt-14 pb-24 text-[#FFF9F0] sm:pt-20">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-            <div className="grid grid-cols-1 gap-8 border-b border-[#FFF9F0]/15 pb-12 lg:grid-cols-12 lg:items-end">
-              <div className="min-w-0 lg:col-span-7">
+            <div className="grid grid-cols-1 gap-10 border-b border-[#FFF9F0]/15 pb-12 lg:grid-cols-12">
+              <div className="min-w-0 lg:col-span-5">
                 <p
                   className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F6D88C]"
                   style={MONO_STYLE}
                 >
-                  03 · Cuatro hornos y vitrinas en Lima
+                  Obrador artesanal · Lima, Perú
                 </p>
                 <p
                   className="mt-3 italic leading-[0.95] tracking-[-0.025em] text-[#FFF9F0]"
                   style={{
                     ...SERIF_STYLE,
-                    fontSize: 'clamp(2.5rem, 6vw, 4.75rem)',
+                    fontSize: 'clamp(2.35rem, 5vw, 3.9rem)',
                   }}
                 >
                   El Pan de la Chola
                 </p>
-                <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#FFF9F0]/75 sm:text-[15px]">
+                <p className="mt-4 max-w-md text-sm leading-relaxed text-[#FFF9F0]/75">
                   Masa madre de fermentación lenta, harinas molidas en piedra,
                   bollería laminada a mano y café de especialidad de origen
-                  peruano servido todos los días.
+                  peruano en cuatro barrios de Lima.
                 </p>
               </div>
 
-              <div className="min-w-0 lg:col-span-5 lg:flex lg:justify-end">
-                <div className="rounded-2xl border border-[#F6D88C]/30 bg-[#251A15] p-5 lg:text-right">
+              <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
+                <div>
                   <p
                     className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F6D88C]"
                     style={MONO_STYLE}
                   >
-                    Tandas del horno central
+                    Secciones
                   </p>
+                  <ul className="mt-3 space-y-2 text-sm text-[#FFF9F0]/80">
+                    <li>
+                      <a href="#horneado" className="hover:text-[#F6D88C]">
+                        Horneado del día
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#carta" className="hover:text-[#F6D88C]">
+                        Carta y bollería
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#oficio" className="hover:text-[#F6D88C]">
+                        Oficio e insumos
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#sedes" className="hover:text-[#F6D88C]">
+                        4 sedes en Lima
+                      </a>
+                    </li>
+                    <li>
+                      <a href="#pedidos" className="hover:text-[#F6D88C]">
+                        Pedidos y FAQ
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+
+                <div>
                   <p
-                    className="mt-2 text-sm font-semibold tabular-nums text-[#FFF9F0] sm:text-base"
+                    className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F6D88C]"
                     style={MONO_STYLE}
                   >
-                    07:00 · 09:30 · 11:30 · 14:00 · 16:30
+                    Sedes
                   </p>
-                  <p className="mt-1.5 text-xs text-[#FFF9F0]/60">
-                    Reservas de recojo abiertas hasta las 17:00
+                  <ul className="mt-3 space-y-2 text-sm text-[#FFF9F0]/80">
+                    {BRANCHES.map((branch) => (
+                      <li key={branch.name}>
+                        <button
+                          type="button"
+                          onClick={() => chooseBranchAndOpenBag(branch.name)}
+                          className="cursor-pointer text-left hover:text-[#F6D88C]"
+                        >
+                          {branch.name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="col-span-2 sm:col-span-1">
+                  <p
+                    className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#F6D88C]"
+                    style={MONO_STYLE}
+                  >
+                    Horno central
+                  </p>
+                  <p
+                    className="mt-3 text-xs font-semibold tabular-nums leading-relaxed text-[#FFF9F0]"
+                    style={MONO_STYLE}
+                  >
+                    07:00 · 09:30 · 11:30
+                    <br />
+                    14:00 · 16:30
+                  </p>
+                  <p className="mt-3 text-xs text-[#FFF9F0]/70">
+                    Mayorista: {WHOLESALE_EMAIL}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Tarjetas de las 4 sedes */}
-            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {BRANCHES.map((branch, idx) => (
-                <div
-                  key={branch.name}
-                  className="flex flex-col justify-between rounded-2xl border border-[#FFF9F0]/14 bg-[#251A15] p-5 transition-colors hover:border-[#F6D88C]/45"
-                >
-                  <div>
-                    <div className="flex items-center justify-between text-[#F6D88C]">
-                      <span
-                        className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em]"
-                        style={MONO_STYLE}
-                      >
-                        <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
-                        Sede 0{idx + 1}
-                      </span>
-                      <span
-                        className="rounded-full bg-[#8E3B23]/40 px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] text-[#F6D88C]"
-                        style={MONO_STYLE}
-                      >
-                        {branch.code}
-                      </span>
-                    </div>
-
-                    <h3
-                      className="mt-3 text-2xl italic text-[#FFF9F0]"
-                      style={SERIF_STYLE}
-                    >
-                      {branch.name}
-                    </h3>
-                    <p className="mt-1 text-sm text-[#FFF9F0]/85">{branch.address}</p>
-                    <p
-                      className="mt-2 text-[11px] tabular-nums text-[#F6D88C]/85"
-                      style={MONO_STYLE}
-                    >
-                      {branch.hours}
-                    </p>
-                    <p className="mt-2 text-xs leading-relaxed text-[#FFF9F0]/62">
-                      {branch.feature}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => chooseBranchAndOpenBag(branch.name)}
-                    className="mt-5 inline-flex w-full cursor-pointer items-center justify-between rounded-full border border-[#FFF9F0]/20 px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#FFF9F0] transition-colors hover:border-[#F6D88C] hover:bg-[#F6D88C] hover:text-[#1D1511]"
-                    style={MONO_STYLE}
-                  >
-                    <span>Recoger aquí</span>
-                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-12 flex flex-col justify-between gap-2 border-t border-[#FFF9F0]/12 pt-6 text-xs text-[#FFF9F0]/58 sm:flex-row sm:items-center">
+            <div className="mt-8 flex flex-col justify-between gap-2 text-xs text-[#FFF9F0]/60 sm:flex-row sm:items-center">
               <span style={MONO_STYLE}>El Pan de la Chola · Lima, Perú</span>
               <span className="italic" style={SERIF_STYLE}>
                 Concepto de rediseño funcional — Caso de estudio de portafolio

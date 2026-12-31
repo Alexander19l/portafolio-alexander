@@ -62,47 +62,47 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Estudio privado cerca al Parque Castilla enfocado en visagismo y cita previa.",
     summary:
       "Rediseño editorial oscuro de alto contraste para una barbería privada en Lince. Permite explorar servicios de visagismo, rituales de barba y agendar una cita real por barbero, fecha y horario con ticket de confirmación inmediato.",
-    designStyle: "Minimalismo Monocromático de Galería",
+    designStyle: "Club Clásico Burdeos & Visagismo Quirúrgico",
     designChoice:
-      "Eliminé dorados, degradados y penumbras artificiales para tratar el estudio como una galería fotográfica en blanco y negro estricto (#FFFFFF, #F4F4F2, #0A0A0A). La tipografía grotesca ligera, las láminas de visagismo monocromáticas y la inversión total B&N en botones transmiten silencio y precisión.",
+      "Alejé la barbería de un minimalismo neutro para darle carácter de club masculino limeño: burdeos profundo (#5C1D24), papel hueso cálido (#F3EFE7), tinta obsidiana (#161513) y Playfair Display recta. Una portada con monograma geométrico y tríptico de 3 columnas incluye tablero en vivo de disponibilidad por sillón.",
     planning: [
       {
         phase: "01",
         title: "Diagnóstico",
-        detail: "Una barbería privada compite por confianza y experiencia, no por volumen. Un sitio saturado espanta al cliente ejecutivo y de visagismo.",
+        detail: "Una barbería privada compite por confianza, oficio y puntualidad. El cliente quiere ver barberos, disponibilidad y tarifas sin ruido visual.",
       },
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Portada asimétrica de galería con fotografía limpia sin velos, carta tabular de rituales con acordeones, láminas de proporción en B&N y reserva paso a paso.",
+        detail: "Cabecera de club con tríptico inicial, fundamentos técnicos, carta de servicios, perfiles de los 3 barberos, láminas de proporción, membresías y FAQ.",
       },
       {
         phase: "03",
         title: "Interacción",
-        detail: "Selector de servicio + asesoría de visagismo, filtro de estilos (Clásico / Fade / Barba), elección de barbero y ticket digital con código de barras monocromático.",
+        detail: "Tablero de disponibilidad diaria conectado a la reserva, perfiles con preselección de barbero, lookbook filtrable y ticket digital con código de barras.",
       },
       {
         phase: "04",
         title: "Conversión",
-        detail: "Reserva clara en menos de 40 segundos con resumen de duración, inversión en soles y dirección exacta junto al Parque Castilla.",
+        detail: "Reserva clara en menos de 40 segundos con duración, tarifa en soles, membresías mensuales y dirección exacta junto al Parque Castilla.",
       },
     ],
     palette: [
-      { name: "Blanco Galería", hex: "#FFFFFF" },
-      { name: "Piedra Plinto", hex: "#F4F4F2" },
-      { name: "Carbón Puro", hex: "#0A0A0A" },
-      { name: "Grafito Medio", hex: "#666662" },
+      { name: "Burdeos Club", hex: "#5C1D24" },
+      { name: "Hueso Cálido", hex: "#F3EFE7" },
+      { name: "Obsidiana", hex: "#161513" },
+      { name: "Acero Cepillado", hex: "#8A8D8F" },
     ],
-    fonts: { display: "Plus Jakarta Sans", body: "DM Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Playfair Display", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
-      "Selector de servicio y cálculo de duración/tarifa",
-      "Agenda por barbero, fecha y bloque horario con ticket de confirmación",
-      "Galería filtrable por tipo de corte y ritual de barba",
+      "Tablero en vivo de disponibilidad por sillón y reserva directa con cada barbero",
+      "Carta filtrable de rituales, láminas de proporción y planes de membresía",
+      "Ticket de confirmación con código de barras monocromático y copiado rápido",
     ],
     heroImage: "/images/projects/cirujanos-barber-studio.webp",
     previewImage: "/images/previews/cirujanos-barber-studio.webp",
     featuredInHero: "center",
-    designTags: ["Monocromo B&N", "Galería Plana", "Cero Degradados"],
+    designTags: ["Club Burdeos", "Tríptico Editorial", "7 Secciones"],
   },
   {
     slug: "alore-diseno-floral",
@@ -114,9 +114,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Florería limeña orientada a arreglos botánicos contemporáneos, bodas y delivery express.",
     summary:
       "Experiencia botánica táctil inspirada en papel de algodón y catálogos de jardín. Incluye un configurador funcional de ramos por ocasión, tamaño y paleta cromática, guía de cuidado por flor y pedido express con cálculo en soles.",
-    designStyle: "Editorial Botánico Táctil",
+    designStyle: "Lookbook Botánico 50/50 Verde Ciprés",
     designChoice:
-      "Evité el rosa pastel genérico y los corazones de plantilla. Partí de un lino cálido (#F5F0E8), verde salvia apagado y terracota natural con Fraunces en titulares para evocar la textura del papel impreso y la fragilidad real de los pétalos.",
+      "Portada editorial dividida 50/50 a sangre: mitad izquierda en verde ciprés sólido (#233329) con Fraunces sobre lino (#F6F2EA) y mitad derecha con fotografía botánica limpia de borde a borde. Cero degradados ni marcos recargados para que el color real de cada flor mande.",
     planning: [
       {
         phase: "01",
@@ -126,35 +126,35 @@ export const PROJECTS: ProjectItem[] = [
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Composición asimétrica tipo revista botánica, taller de armado interactivo al centro, catálogo de temporadas y pestañas de cuidado post-entrega.",
+        detail: "Portada 50/50 de libro botánico, colección de estación filtrable, taller de armado interactivo, eventos/suscripciones, manual de cuidado y FAQ.",
       },
       {
         phase: "03",
         title: "Interacción",
-        detail: "Configurador en vivo (ocasión, tamaño, paleta floral, tarjeta dedicatoria), pestañas de conservación y confirmación de despacho distrital.",
+        detail: "Configurador en vivo (ocasión, tamaño, paleta floral plana, tarjeta dedicatoria), carga rápida desde colección y confirmación de despacho por distrito.",
       },
       {
         phase: "04",
         title: "Conversión",
-        detail: "Tarifa transparente en soles según distrito de entrega y franja horaria, reduciendo la ida y vuelta eterna por mensajes.",
+        detail: "Tarifa transparente en soles para 8 distritos de Lima, reduciendo mensajes de ida y vuelta para entregas express y bodas íntimas.",
       },
     ],
     palette: [
-      { name: "Lino Crudo", hex: "#F5F0E8" },
-      { name: "Salvia Profunda", hex: "#3F4E42" },
-      { name: "Arcilla Rosa", hex: "#C87D6F" },
-      { name: "Tierra Umbra", hex: "#2A241E" },
+      { name: "Ciprés Profundo", hex: "#233329" },
+      { name: "Lino Cálido", hex: "#F6F2EA" },
+      { name: "Rosa Seca", hex: "#B36A5E" },
+      { name: "Tinta Umbra", hex: "#26211C" },
     ],
-    fonts: { display: "Fraunces", body: "Plus Jakarta Sans" },
+    fonts: { display: "Fraunces", body: "Plus Jakarta Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
-      "Configurador de ramos con cálculo en vivo en S/",
-      "Selector de paleta botánica con vista de composición cromática",
-      "Guía de cuidado por pestañas y orden express por distrito",
+      "Configurador de ramos con vista plana de pigmentos y cálculo en S/",
+      "Colección filtrable que carga paletas directo al taller",
+      "Eventos/suscripciones, guía de cuidado y despacho en 8 distritos",
     ],
     heroImage: "/images/projects/alore-diseno-floral.webp",
     previewImage: "/images/previews/alore-diseno-floral.webp",
     featuredInHero: "left",
-    designTags: ["Papel Lino", "Editorial Botánico", "Asimetría"],
+    designTags: ["Portada 50/50", "Verde Ciprés", "Lookbook Floral"],
   },
   {
     slug: "altamar-ceramics",
@@ -220,7 +220,7 @@ export const PROJECTS: ProjectItem[] = [
       "Sitio con alma de prensa tostadora clásica para un ícono de Barranco. Incluye explorador sensorial de orígenes peruanos (Cajamarca, Junín, Villa Rica), un temporizador y calculadora real de extracción (V60, Chemex, AeroPress) y selector de bolsas.",
     designStyle: "Minimalismo Japonés Ma (Papel Washi)",
     designChoice:
-      "Descarté el tablero oscuro con brillos y tarjetas redondeadas para adoptar la quietud del papel washi (#FAF8F4), arena seca (#F1EDE5), tinta sumi (#231F1D) y arcilla tostada (#8B4A2B). El espacio negativo asimétrico, la fotografía sin textos encima y la curva de tueste sobre papel plano devuelven protagonismo al ritual del café.",
+      "Portada contemplativa centrada con espacio negativo generoso, papel washi (#FAF8F4), arena seca (#F1EDE5), tinta sumi (#231F1D) y arcilla tostada (#8B4A2B). Un filete vertical guía la mirada a la panorámica limpia de barra y luego a la historia de 1958, la curva de tueste, el laboratorio y la suscripción.",
     planning: [
       {
         phase: "01",
@@ -322,7 +322,7 @@ export const PROJECTS: ProjectItem[] = [
       "Archivo literario vivo con catálogo buscable y filtrable por género, un recomendador de lecturas según estado de ánimo e interés, y calendario de conversatorios y presentaciones en Barranco con registro de asistencia.",
     designStyle: "Minimalismo Tipográfico Suizo (Archivo)",
     designChoice:
-      "Reemplacé los bloques rojos y amarillos por una retícula matemática suiza de 12 columnas sobre papel de archivo (#F8F8F6), tinta objetiva (#121212) y filetes de 1px (#DCDCD8). Un punto rojo señalizador (#B91C1C) marca únicamente folios y filtros activos para que cada libro y título respiren con rigor catalográfico.",
+      "Cabecera de póster tipográfico a ancho completo seguida de una retícula de 3 columnas sobre papel archivo (#F8F8F6) con filetes de 1px (#DCDCD8) y un único punto rojo señalizador (#B91C1C). Integra libro destacado en mesa ('Canto villano'), catálogo curado, recomendador, directorio de sellos independientes y agenda.",
     planning: [
       {
         phase: "01",
@@ -577,7 +577,7 @@ export const PROJECTS: ProjectItem[] = [
       "Landing neo-brutalista utilitaria llena de tensión física. Incluye explorador interactivo de sectores y grados de bloque (Placa, 15°, 30°, Desplome · V0–V8), horario semanal filtrable con reserva de clase y calculadora de pases/membresías.",
     designStyle: "Neo-Brutalismo Utilitario",
     designChoice:
-      "Bordes sólidos negros de 2px, concreto magnesia (#EAEAE6), amarillo seguridad de presa (#E4FF1A) en dosis controladas y tipografía Syne + JetBrains Mono. Transmite la honestidad física del muro, el magnesio y la fricción real.",
+      "Bordes sólidos negros de 2px, concreto magnesia (#F0EFEA), amarillo seguridad de presa (#E1FA38) en dosis controladas y tipografía Archivo Black + Space Grotesk + JetBrains Mono para un impacto muscular y legible.",
     planning: [
       {
         phase: "01",
@@ -587,7 +587,7 @@ export const PROJECTS: ProjectItem[] = [
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Titular de impacto con acceso al Campo de Marte, mapa interactivo de inclinaciones del muro, grilla semanal de clases y calculador de pases.",
+        detail: "Titular de impacto con acceso al Campo de Marte, mapa interactivo de inclinaciones, horario semanal, guía de primera visita, FAQ y calculador de pases.",
       },
       {
         phase: "03",
@@ -601,12 +601,12 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Magnesia Concreto", hex: "#EAEAE6" },
-      { name: "Tinta Presa", hex: "#0F0F0F" },
-      { name: "Verde Presa", hex: "#D9F93B" },
+      { name: "Concreto Magnesia", hex: "#F0EFEA" },
+      { name: "Tinta Presa", hex: "#111111" },
+      { name: "Volt Presa", hex: "#E1FA38" },
       { name: "Naranja Bloque", hex: "#FF5A1F" },
     ],
-    fonts: { display: "Syne", body: "DM Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Archivo Black", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
       "Explorador interactivo de inclinaciones y grados V0–V8",
       "Horario semanal filtrable con reserva rápida de clase",
@@ -626,9 +626,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Sello barranquino dedicado a reediciones de rock peruano, psicodelia, post-punk y cultura analógica.",
     summary:
       "Fanzine digital de estética analógica. Cuenta con batea buscable de vinilos peruanos, un reproductor de tornamesa funcional con audio sintetizado en vivo mediante Web Audio API (disco girando, progreso y pistas) y carrito de ediciones.",
-    designStyle: "Zine Analógico de Funda de Vinilo",
+    designStyle: "Sello Analógico de Funda Kraft",
     designChoice:
-      "Inspirado en catálogos de sellos independientes de los años 70/80: negro vinilo (#11100E), papel kraft de funda, naranja ámbar de válvula y tipografía Syne + JetBrains Mono con números de catálogo (DE-001).",
+      "Inspirado en catálogos y contraportadas de vinilos independientes: cartón kraft crema (#ECE7DC), papel funda (#F7F4EE), negro vinilo (#111111), naranja señal (#D94E1F) y tipografía Archivo Black + Space Grotesk con códigos DE-001.",
     planning: [
       {
         phase: "01",
@@ -638,34 +638,34 @@ export const PROJECTS: ProjectItem[] = [
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Escaparate de tornamesa activo desde el inicio, batea catalogada con filtros de época y género, y carrito lateral de discos.",
+        detail: "Portada de funda kraft con fotografía limpia, cabina de escucha 33⅓ RPM, batea catalogada, proceso de prensado 180g, tasación de colecciones y mostrador.",
       },
       {
         phase: "03",
         title: "Interacción",
-        detail: "Reproductor funcional (Web Audio API sin archivos pesados) con vinilo giratorio, cambio de pista, barra de progreso y filtros de catálogo.",
+        detail: "Tornamesa funcional (Web Audio API) con vinilo giratorio, cambio de pista, filtros de catálogo, tasador de discos usados y carrito deslizable.",
       },
       {
         phase: "04",
         title: "Conversión",
-        detail: "Reserva de tirajes numerados con aviso claro de stock limitado y entrega en Barranco o envíos nacionales.",
+        detail: "Reserva de tirajes numerados con aviso claro de stock limitado y entrega en Jr. Domeyer 248, Barranco o envíos nacionales.",
       },
     ],
     palette: [
-      { name: "Vinilo Negro", hex: "#11100E" },
-      { name: "Cartón Kraft", hex: "#E6DAC3" },
-      { name: "Ámbar Válvula", hex: "#D96B27" },
-      { name: "Oxido Disco", hex: "#2A2622" },
+      { name: "Cartón Kraft", hex: "#ECE7DC" },
+      { name: "Negro Vinilo", hex: "#111111" },
+      { name: "Naranja Señal", hex: "#D94E1F" },
+      { name: "Papel Funda", hex: "#F7F4EE" },
     ],
-    fonts: { display: "Syne", body: "Plus Jakarta Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Archivo Black", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
       "Tornamesa interactiva con audio lo-fi real (Web Audio API)",
-      "Batea filtrable y buscable por género y edición peruana",
+      "Batea filtrable, proceso de prensado 180g y tasador de colecciones",
       "Carrito deslizable de LPs con cálculo de envío",
     ],
     heroImage: "/images/projects/discos-eternos.webp",
     previewImage: "/images/previews/discos-eternos.webp",
-    designTags: ["Zine Analógico", "Web Audio Real", "Cultura Vinyl"],
+    designTags: ["Funda Kraft", "Web Audio Real", "Archivo Vinyl"],
   },
   {
     slug: "ocuvet-oftalmologia",
@@ -677,9 +677,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Servicio médico hiperespecializado en diagnóstico, córnea, párpados y cirugía ocular de mascotas.",
     summary:
       "Plataforma médica de altísima claridad y confianza suiza. Integra una guía interactiva de triaje ocular (urgencia inmediata vs consulta programada + pasos previos), acordeón de procedimientos especializados y reserva por especie.",
-    designStyle: "Spatial Glass & Medical Bento OS",
+    designStyle: "Diario Clínico Veterinario (Foto Izquierda)",
     designChoice:
-      "Interfaz espacial luminosa con gradiente ártico (#EAF4F7 → #D6EBF0), tarjetas esmeriladas con blur real, dock flotante superior en cápsula y chips de estado clínico en menta (#10B981) y teal (#0B6E7D). Transmite precisión moderna sin frialdad hospitalaria.",
+      "Cero cápsulas esmeriladas ni degradados irreales: papel salvia suave (#EEF3F0), blanco puro (#FFFFFF), verde petróleo profundo (#0F3D3E), terracota puntual (#C2593F) para urgencias y retrato limpio a la izquierda con Newsreader.",
     planning: [
       {
         phase: "01",
@@ -689,12 +689,12 @@ export const PROJECTS: ProjectItem[] = [
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Apertura tranquila con foto cálida, asistente de triaje ocular inmediato, ficha clara de especialidades y formulario médico por especie.",
+        detail: "Franja superior de urgencias, portada foto-izquierda limpia, asistente de triaje ocular, procedimientos, salas por especie, derivaciones y FAQ.",
       },
       {
         phase: "03",
         title: "Interacción",
-        detail: "Triaje guiado por síntoma (opacidad, enrojecimiento, parpadeo, golpe) con recomendación clínica y preparación de visita, más acordeones.",
+        detail: "Triaje guiado por especie y síntoma con recomendación clínica, qué hacer/evitar y transferencia directa al formulario de evaluación.",
       },
       {
         phase: "04",
@@ -703,20 +703,20 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Cielo Ártico", hex: "#EAF4F7" },
-      { name: "Teal Clínico", hex: "#0B6E7D" },
-      { name: "Menta Activa", hex: "#10B981" },
-      { name: "Ámbar Triaje", hex: "#D97706" },
+      { name: "Salvia Suave", hex: "#EEF3F0" },
+      { name: "Petróleo Bosque", hex: "#0F3D3E" },
+      { name: "Terracota Triaje", hex: "#C2593F" },
+      { name: "Filete Clínico", hex: "#CEDAD3" },
     ],
-    fonts: { display: "DM Sans", body: "Plus Jakarta Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Newsreader", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
-      "Guía interactiva de triaje ocular (urgencia vs consulta)",
-      "Acordeón claro de cirugías y estudios diagnósticos",
-      "Solicitud de evaluación según especie (perro / gato / exótico)",
+      "Guía interactiva de triaje ocular por especie (urgencia vs consulta)",
+      "Ledger de cirugías, salas de bajo estrés y protocolo de derivación",
+      "Solicitud de evaluación con código OC y checklist pre-visita",
     ],
     heroImage: "/images/projects/ocuvet-oftalmologia.webp",
     previewImage: "/images/previews/ocuvet-oftalmologia.webp",
-    designTags: ["Spatial Glass", "Medical Bento", "Dock Flotante"],
+    designTags: ["Diario Clínico", "Foto Izquierda", "Triaje Real"],
   },
   {
     slug: "dentive-dental-boutique",
@@ -728,9 +728,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Clínica boutique enfocada en diseño de sonrisa digital, ortodoncia invisible y carillas.",
     summary:
       "Editorial de lujo silencioso que reduce la ansiedad dental. Ofrece un explorador interactivo de línea de tiempo de tratamientos (fases, sesiones y duración), selector de preferencias de comodidad del paciente y reserva de diagnóstico 3D.",
-    designStyle: "Dark Obsidian & Chrome 3D Clinical Tech",
+    designStyle: "Clínica Escandinava Travertino & Porcelana",
     designChoice:
-      "Reinterpreté la odontología digital 3D como una consola de alta precisión en pizarra nocturna (#090E14), vidrio oscuro, cromo satinado y acento láser cian-hielo (#5CE1E6), con línea de escaneo 3D animada y riel luminoso de fases clínicas.",
+      "Descarté el HUD oscuro y el cian neón para diseñar un entorno de calma arquitectónica real: travertino cálido (#EDEAE4), porcelana (#FFFFFF), carbón pizarra (#1E252B), salvia titanio (#4A6B65) y fotografía amplia de sala sin artificios.",
     planning: [
       {
         phase: "01",
@@ -740,34 +740,34 @@ export const PROJECTS: ProjectItem[] = [
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Espacio sereno con fotografía arquitectónica de sala, selector de tratamiento con cronograma real, preferencias de calma y agenda 3D.",
+        detail: "Declaración editorial centrada sobre sala panorámica, recorrido de primera visita, especialidades por pestaña, protocolo de confort, equipo, FAQ y agenda.",
       },
       {
         phase: "03",
         title: "Interacción",
-        detail: "Selector de plan (Diseño Digital / Ortodoncia Invisible / Carillas) con pasos y tiempos reales, más perfil de comodidad personalizable.",
+        detail: "Selector de 5 especialidades que prellena la agenda, perfil de comodidad personalizable para pacientes ansiosos y cita confirmada por sede.",
       },
       {
         phase: "04",
         title: "Conversión",
-        detail: "La cita llega al equipo clínico con las preferencias de confort del paciente ya registradas desde la web.",
+        detail: "La cita llega al equipo clínico de Miraflores o San Isidro con las preferencias de confort del paciente ya registradas desde la web.",
       },
     ],
     palette: [
-      { name: "Pizarra Nocturna", hex: "#090E14" },
-      { name: "Consola Oscura", hex: "#111923" },
-      { name: "Cian Láser", hex: "#5CE1E6" },
-      { name: "Plata Cromo", hex: "#E8F0F7" },
+      { name: "Travertino Cálido", hex: "#EDEAE4" },
+      { name: "Porcelana", hex: "#FFFFFF" },
+      { name: "Pizarra Carbón", hex: "#1E252B" },
+      { name: "Salvia Titanio", hex: "#4A6B65" },
     ],
-    fonts: { display: "Space Grotesk", body: "DM Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Instrument Serif", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
-      "Cronograma interactivo de tratamientos (sesiones y fases)",
+      "Recorrido de primera visita y 5 especialidades clínicas interactivas",
       "Selector de preferencias de comodidad para pacientes ansiosos",
-      "Agenda de evaluación digital 3D con resumen personalizado",
+      "Agenda de diagnóstico 3D para Miraflores y San Isidro",
     ],
     heroImage: "/images/projects/dentive-dental-boutique.webp",
     previewImage: "/images/previews/dentive-dental-boutique.webp",
-    designTags: ["Dark 3D Tech", "Escaneo Cian", "Consola UI"],
+    designTags: ["Travertino Cálido", "Porcelana Plana", "Baja Ansiedad"],
   },
   {
     slug: "ebanisteria-el-arte",
@@ -779,9 +779,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Taller tradicional dedicado al diseño de muebles a medida, tallado fino y restauración en madera maciza.",
     summary:
       "Monografía de oficio en madera peruana. Integra un cotizador real de mobiliario a medida (tipo de mueble, especie de madera como Nogal/Cedro/Shihuahuaco/Tornillo, acabado y dimensiones) y comparador interactivo de restauración.",
-    designStyle: "Atelier Museográfico Esmeralda & Nogal",
+    designStyle: "Atelier de Dibujo Técnico & Maderas Peruanas",
     designChoice:
-      "Llevé el taller a una galería oscura en verde bosque profundo (#16261F), paneles de nogal oscuro (#261810) y filetes de latón champán (#D4B07A). El plano CAD técnico SVG y el comparador fotográfico antes/después destacan como piezas de exposición.",
+      "Separé el taller de las estéticas oscuras usando papel lino de plano (#F2ECE1), nogal crudo (#2B1D14), cedro terracota (#9A4B2A) y un muestrario interactivo de 4 maderas peruanas junto al banco de trabajo.",
     planning: [
       {
         phase: "01",
@@ -791,12 +791,12 @@ export const PROJECTS: ProjectItem[] = [
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Presentación de taller en Barranco, especificador interactivo con maderas peruanas reales, módulo de restauración antes/después y agenda.",
+        detail: "Masthead en nogal + banco 8/4 con muestrario vivo, láminas de ensamble, plano técnico configurador, restauración antes/después, proceso y showroom.",
       },
       {
         phase: "03",
         title: "Interacción",
-        detail: "Cotizador por mueble/especie/acabado + control deslizante de largo en cm (calcula S/ y semanas) y deslizador interactivo de restauración.",
+        detail: "Selector de 4 maderas peruanas conectado al cotizador, plano SVG en tinta técnica y deslizador fotográfico real de restauración.",
       },
       {
         phase: "04",
@@ -805,20 +805,20 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Verde Bosque", hex: "#16261F" },
-      { name: "Nogal Oscuro", hex: "#261810" },
-      { name: "Latón Champán", hex: "#D4B07A" },
-      { name: "Marfil Galería", hex: "#F3EFE6" },
+      { name: "Lino Técnico", hex: "#F2ECE1" },
+      { name: "Nogal Crudo", hex: "#2B1D14" },
+      { name: "Cedro Terracota", hex: "#9A4B2A" },
+      { name: "Tinta Técnica", hex: "#1C1815" },
     ],
-    fonts: { display: "Cormorant Garamond", body: "DM Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Fraunces", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
-      "Especificador y cotizador de muebles en maderas peruanas reales",
-      "Control deslizante de dimensiones con cálculo de S/ y semanas",
-      "Comparador interactivo de restauración (Antes / Después)",
+      "Muestrario vivo de 4 maderas peruanas conectado al cotizador",
+      "Plano técnico SVG con control deslizante de dimensiones en cm",
+      "Comparador fotográfico real de restauración (Antes / Después)",
     ],
     heroImage: "/images/projects/ebanisteria-el-arte.webp",
     previewImage: "/images/previews/ebanisteria-el-arte.webp",
-    designTags: ["Esmeralda Oscuro", "Latón Fino", "Antes / Después"],
+    designTags: ["Lino Técnico", "Maderas Peruanas", "Antes / Después"],
   },
   {
     slug: "connect-barranco-edifica",
@@ -830,9 +830,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Proyecto residencial real de Edifica con unidades de 1 a 3 dormitorios desde 36 m² y 7 áreas comunes.",
     summary:
       "Experiencia inmobiliaria interactiva inspirada en lusion.co con menú dinámico a pantalla completa, vista previa viva por sección, torre 3D proyectada en canvas reactiva al piso seleccionado, simulador hipotecario en soles/dólares y agenda de visita.",
-    designStyle: "Interactivo Espacial 3D (estilo Lusion)",
+    designStyle: "Interactivo Espacial 3D (Piedra Caliza)",
     designChoice:
-      "Tomé la gramática cinética de lusion.co: cabecera flotante en cápsula con pulso de audio opcional, botón morfológico MENÚ ↔ CERRAR con vista previa interactiva en vivo, apertura en alabastro-lavanda (#EAEBF2) con cobalto eléctrico (#1D39F6) y canvas espacial 60fps.",
+      "Conservo la navegación cinética y el menú fullscreen morfológico, ahora sobre piedra caliza arquitectónica plana (#F2F3F5), blanco puro (#FFFFFF), cobalto estructural (#1D39F6) y Plus Jakarta Sans limpia — cero brillos ni degradados.",
     planning: [
       {
         phase: "01",
@@ -842,12 +842,12 @@ export const PROJECTS: ProjectItem[] = [
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Cabecera mínima tipo cápsula + menú overlay de pantalla completa + torre 3D interactiva por pisos + explorador de áreas comunes reales.",
+        detail: "Cabecera mínima en cápsula sólida + menú overlay de pantalla completa + torre 3D arquitectónica por pisos + explorador de áreas comunes reales.",
       },
       {
         phase: "03",
         title: "Interacción",
-        detail: "Canvas 3D reactivo al puntero/piso, selector de 1 a 3 dormitorios, simulador hipotecario (BCP, BBVA, Interbank, Scotiabank) y agenda de visita.",
+        detail: "Canvas 3D plano reactivo al puntero/piso, selector de 1 a 3 dormitorios, simulador hipotecario (BCP, BBVA, Interbank, Scotiabank) y agenda de visita.",
       },
       {
         phase: "04",
@@ -856,12 +856,12 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Alabastro Lavanda", hex: "#EAEBF2" },
-      { name: "Cobalto Eléctrico", hex: "#1D39F6" },
-      { name: "Obsidiana Torre", hex: "#0B0D14" },
-      { name: "Platino", hex: "#F4F5FA" },
+      { name: "Caliza Clara", hex: "#F2F3F5" },
+      { name: "Cobalto Sólido", hex: "#1D39F6" },
+      { name: "Obsidiana", hex: "#0E1117" },
+      { name: "Filete Técnico", hex: "#D8DCE3" },
     ],
-    fonts: { display: "Syne", body: "DM Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Plus Jakarta Sans", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
       "Menú dinámico pantalla completa con vista previa en vivo estilo Lusion",
       "Torre arquitectónica 3D en canvas reactiva al cursor y al piso",
@@ -881,9 +881,9 @@ export const PROJECTS: ProjectItem[] = [
     realContext: "Espacios acústicos privados en Miraflores alquilables por hora, con YouTube sin anuncios e ingreso de snacks.",
     summary:
       "Plataforma nocturna audio-visual inspirada en lusion.co con menú dinámico de pantalla completa, esfera/ondas acústicas 3D reactivas al cursor y al audio, selector de iluminación del box, cola interactiva de canciones y reserva por sede y duración.",
-    designStyle: "Nocturno Audio-Visual 3D (estilo Lusion)",
+    designStyle: "Estudio Nocturno Audio-Visual 3D (Plano)",
     designChoice:
-      "Inspirado en la energía interactiva de lusion.co: negro medianoche (#07070C), cromo líquido, índigo (#6346FF), magenta (#FF2E88) y cian (#00F0FF), con menú dinámico que cambia el mood lumínico en tiempo real y síntesis Web Audio opcional.",
+      "Eliminé el neón borroso y la tipografía comprimida para construir una cabina nocturna panorámica y legible: carbón mate (#0D0D0F), pizarra (#16161A), tiza (#F6F5F0), bermellón sólido (#FF3B30) y Space Grotesk ancha con esfera 3D vectorial plana.",
     planning: [
       {
         phase: "01",
@@ -893,12 +893,12 @@ export const PROJECTS: ProjectItem[] = [
       {
         phase: "02",
         title: "Arquitectura",
-        detail: "Escena nocturna reactiva con controles cápsula, menú fullscreen cinético, selector de 4 tamaños de box y pre-carga de playlist.",
+        detail: "Escena panorámica de ancho completo con cápsula sólida, menú fullscreen cinético, 4 formatos de box, 2 sedes, FAQ y reserva por hora.",
       },
       {
         phase: "03",
         title: "Interacción",
-        detail: "Canvas 3D acústico con 4 modos de luz (Neon Tokyo, Sunset, Velvet, K-Pop), audio opcional, cola de canciones y cotizador por sede/horas.",
+        detail: "Esfera acústica 3D vectorial con 4 acentos sólidos (Tokyo Red, Miraflores Amber, Studio Cobalt, Seoul Chalk), audio opcional, cola de canciones y cotizador.",
       },
       {
         phase: "04",
@@ -907,12 +907,12 @@ export const PROJECTS: ProjectItem[] = [
       },
     ],
     palette: [
-      { name: "Medianoche Stage", hex: "#07070C" },
-      { name: "Índigo Eléctrico", hex: "#6346FF" },
-      { name: "Magenta Láser", hex: "#FF2E88" },
-      { name: "Cian Acústico", hex: "#00F0FF" },
+      { name: "Carbón Mate", hex: "#0D0D0F" },
+      { name: "Pizarra Sala", hex: "#16161A" },
+      { name: "Bermellón Tokyo", hex: "#FF3B30" },
+      { name: "Tiza Pura", hex: "#F6F5F0" },
     ],
-    fonts: { display: "Syne", body: "DM Sans", mono: "JetBrains Mono" },
+    fonts: { display: "Space Grotesk", body: "DM Sans", mono: "JetBrains Mono" },
     interactiveHighlights: [
       "Menú dinámico Lusion con cambio de mood y ecualizador en vivo",
       "Canvas 3D de ondas acústicas reactivo al puntero y audio opcional",

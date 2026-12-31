@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 
 const FONT_DISPLAY: React.CSSProperties = {
-  fontFamily: "var(--font-jakarta), sans-serif",
+  fontFamily: "var(--font-playfair), Georgia, serif",
 };
 
 const FONT_BODY: React.CSSProperties = {
@@ -50,10 +50,15 @@ interface ServiceItem {
 interface BarberProfile {
   id: BarberId;
   name: string;
+  firstName: string;
   initials: string;
   role: string;
   chair: string;
+  experience: string;
   specialty: string;
+  quote: string;
+  nextSlots: readonly string[];
+  plateTone: "oxblood" | "obsidian";
 }
 
 interface LookbookItem {
@@ -72,6 +77,36 @@ interface LookbookItem {
   linkedServiceId: string;
   notes: readonly { label: string; value: string }[];
   summary: string;
+}
+
+interface CraftPillar {
+  index: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  specLabel: string;
+  specValue: string;
+  icon: "caliper" | "towel" | "blade";
+}
+
+interface MembershipTier {
+  id: string;
+  badge?: string;
+  name: string;
+  cadence: string;
+  price: string;
+  equivalent: string;
+  summary: string;
+  benefits: readonly string[];
+  linkedServiceId: string;
+  ctaLabel: string;
+  featured?: boolean;
+}
+
+interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
 }
 
 const HERO_IMAGE = "/images/projects/cirujanos-barber-studio.webp";
@@ -312,26 +347,77 @@ const BARBERS: readonly BarberProfile[] = [
   {
     id: "mateo",
     name: "Mateo Salazar",
+    firstName: "Mateo",
     initials: "MS",
     role: "Director de Estudio",
     chair: "Sillón 01",
+    experience: "14 años de oficio",
     specialty: "Tijera japonesa & visagismo",
+    quote:
+      "Un buen corte no llama la atención el primer día: se ordena solo a la tercera semana.",
+    nextSlots: ["11:30", "16:00"],
+    plateTone: "oxblood",
   },
   {
     id: "diego",
     name: "Diego Quispe",
+    firstName: "Diego",
     initials: "DQ",
     role: "Barbero Senior",
     chair: "Sillón 02",
+    experience: "9 años de oficio",
     specialty: "Fade arquitectónico & gradación",
+    quote:
+      "La transición se lee de perfil. Cada milímetro cerca de la sien debe obedecer al hueso.",
+    nextSlots: ["14:00", "17:30"],
+    plateTone: "obsidian",
   },
   {
     id: "renato",
     name: "Renato Huamán",
+    firstName: "Renato",
     initials: "RH",
     role: "Especialista en Navaja",
     chair: "Sillón 03",
+    experience: "11 años de oficio",
     specialty: "Barba, vapor & afeitado clásico",
+    quote:
+      "Toalla caliente, brocha firme y dos pasadas pacientes. La piel recuerda cómo se le trata.",
+    nextSlots: ["10:00", "19:00"],
+    plateTone: "oxblood",
+  },
+];
+
+const CRAFT_PILLARS: readonly CraftPillar[] = [
+  {
+    index: "01",
+    title: "Visagismo craneal",
+    subtitle: "Lectura geométrica previa",
+    description:
+      "Antes de mojar el cabello medimos tercios faciales, eje occipital y dirección de remolinos para fijar una silueta coherente con tu rutina real en Lima.",
+    specLabel: "Diagnóstico",
+    specValue: "10 min incluidos",
+    icon: "caliper",
+  },
+  {
+    index: "02",
+    title: "Toalla caliente & eucalipto",
+    subtitle: "Doble transición térmica",
+    description:
+      "Compresas gruesas de algodón tratadas al vapor con esencia natural de eucalipto preparan la fibra, abren el poro y rematan con cierre frío calmante.",
+    specLabel: "Protocolo",
+    specValue: "62 °C · Cierre frío",
+    icon: "towel",
+  },
+  {
+    index: "03",
+    title: "Acero japonés sellado",
+    subtitle: "Instrumento de corte limpio",
+    description:
+      "Tijeras de cobalto balanceadas a mano y hojas de afeitar selladas de un único uso abiertas frente a cada cliente, junto a desinfección clínica entre turnos.",
+    specLabel: "Higiene",
+    specValue: "Hoja nueva / 1 uso",
+    icon: "blade",
   },
 ];
 
@@ -438,6 +524,95 @@ const LOOKBOOK_ITEMS: readonly LookbookItem[] = [
   },
 ];
 
+const MEMBERSHIP_TIERS: readonly MembershipTier[] = [
+  {
+    id: "sillon-mensual",
+    name: "Sillón Mensual",
+    cadence: "Pase mensual · Sin permanencia",
+    price: "120",
+    equivalent: "S/ 120 / mes",
+    summary:
+      "Para mantener la silueta pulcra durante todo el mes con corte de tijera o fade y refresco de contornos.",
+    benefits: [
+      "1 corte completo (Clásico o Fade)",
+      "1 perfilado de contorno y cuello quincenal",
+      "Lavado tibio y bebida de cortesía",
+      "Reprogramación libre hasta 4 h antes",
+    ],
+    linkedServiceId: "corte-clasico",
+    ctaLabel: "Agendar con este pase",
+  },
+  {
+    id: "duo-corte-barba",
+    badge: "Más elegido",
+    name: "Dúo Corte & Barba",
+    cadence: "Pase mensual · Sillón asignado",
+    price: "210",
+    equivalent: "S/ 210 / mes · ahorra S/ 45",
+    summary:
+      "Nuestro ritmo completo para quienes cuidan cabello y barba bajo un mismo criterio de proporción.",
+    benefits: [
+      "1 Ritual Cirujanos Completo al mes",
+      "1 mantenimiento de barba, vapor y nuca",
+      "Sillón y barbero fijo con prioridad semanal",
+      "10% de descuento en bálsamos y aceites secos",
+    ],
+    linkedServiceId: "ritual-completo",
+    ctaLabel: "Reservar Dúo",
+    featured: true,
+  },
+  {
+    id: "socio-anual",
+    name: "Socio Anual",
+    cadence: "Membresía 12 meses · Cupos limitados",
+    price: "2,160",
+    equivalent: "Equivale a S/ 180 / mes",
+    summary:
+      "Atención preferente durante todo el año con ficha de visagismo archivada y una sesión privada.",
+    benefits: [
+      "12 Rituales Cirujanos Completos al año",
+      "12 mantenimientos de barba y contorno",
+      "1 Sesión Reserva Privada (90 min) incluida",
+      "Acceso a turnos tempranos y sábado prioritario",
+    ],
+    linkedServiceId: "sesion-privada",
+    ctaLabel: "Solicitar membresía",
+  },
+];
+
+const FAQ_ITEMS: readonly FaqItem[] = [
+  {
+    id: "cancelacion",
+    question: "¿Cuál es la política de cancelación o reprogramación?",
+    answer:
+      "Puedes cambiar o cancelar tu cita sin costo hasta 4 horas antes de la hora reservada. Como trabajamos únicamente con tres sillones y sin turnos encimados, avisar con tiempo permite liberar ese espacio a otro socio.",
+  },
+  {
+    id: "tolerancia",
+    question: "¿Qué tolerancia de espera manejan al llegar?",
+    answer:
+      "Ofrecemos una tolerancia máxima de 10 minutos sobre tu hora confirmada. Pasado ese margen ajustaremos el servicio al tiempo restante disponible o reprogramaremos tu turno para no retrasar al siguiente cliente.",
+  },
+  {
+    id: "primera-visita",
+    question: "¿Cómo funciona la primera visita con visagismo?",
+    answer:
+      "Dedicamos los primeros 10 minutos a conversar frente al espejo sobre tu rutina de peinado, crecimiento natural, remolinos y forma craneal. No empezamos a cortar hasta que la proporción y el mantenimiento queden claros.",
+  },
+  {
+    id: "estacionamiento",
+    question: "¿Dónde puedo estacionar cerca del Parque Castilla?",
+    answer:
+      "Estamos en Av. Gral. Trinidad Morán 498, a dos cuadras del Parque Castilla en Lince. Hay bahías de estacionamiento público en la misma avenida y cocheras vigiladas en Jr. Manuel Segura y Av. César Vallejo.",
+  },
+  {
+    id: "pagos",
+    question: "¿El pago se realiza en línea o en recepción?",
+    answer:
+      "No cobramos adelantos al reservar. Al terminar tu sesión puedes pagar en recepción con Yape, Plin, tarjeta de débito o crédito y efectivo, con boleta electrónica.",
+  },
+];
+
 function formatIsoDateEs(isoDate: string): string {
   const parts = isoDate.split("-");
   if (parts.length !== 3) return isoDate;
@@ -489,6 +664,127 @@ function buildBarcodeBars(
   return bars;
 }
 
+function ClubMonogram({ dark = false }: { dark?: boolean }) {
+  const strokeMain = dark ? "#F3EFE7" : "#161513";
+  const accent = dark ? "#D6CFC2" : "#5C1D24";
+  return (
+    <svg
+      viewBox="0 0 36 36"
+      className="h-9 w-9 shrink-0"
+      aria-hidden="true"
+      shapeRendering="geometricPrecision"
+    >
+      <rect
+        x="2"
+        y="2"
+        width="32"
+        height="32"
+        fill="none"
+        stroke={strokeMain}
+        strokeWidth="1.2"
+      />
+      <rect
+        x="5"
+        y="5"
+        width="26"
+        height="26"
+        fill="none"
+        stroke={accent}
+        strokeWidth="0.7"
+      />
+      {/* Caliper legs */}
+      <path
+        d="M18 8 L10.5 27 M18 8 L25.5 27"
+        fill="none"
+        stroke={strokeMain}
+        strokeWidth="1.35"
+        strokeLinecap="square"
+      />
+      {/* Straight razor bar crossing caliper */}
+      <line
+        x1="9"
+        y1="21.5"
+        x2="27"
+        y2="14.5"
+        stroke={accent}
+        strokeWidth="1.6"
+        strokeLinecap="square"
+      />
+      <circle cx="18" cy="18" r="1.9" fill={accent} />
+      <line
+        x1="12.5"
+        y1="25"
+        x2="23.5"
+        y2="25"
+        stroke={strokeMain}
+        strokeWidth="0.85"
+      />
+    </svg>
+  );
+}
+
+function CraftIcon({ variant }: { variant: CraftPillar["icon"] }) {
+  if (variant === "caliper") {
+    return (
+      <svg
+        viewBox="0 0 32 32"
+        className="h-7 w-7 text-[#5C1D24]"
+        aria-hidden="true"
+        fill="none"
+      >
+        <path d="M16 4 L7 28 M16 4 L25 28" stroke="#161513" strokeWidth="1.3" />
+        <path
+          d="M10.5 20 A8 8 0 0 1 21.5 20"
+          stroke="#5C1D24"
+          strokeWidth="1.2"
+        />
+        <circle cx="16" cy="5.5" r="1.6" fill="#5C1D24" />
+        <line x1="6" y1="28" x2="26" y2="28" stroke="#8A8D8F" strokeWidth="0.8" />
+      </svg>
+    );
+  }
+  if (variant === "towel") {
+    return (
+      <svg
+        viewBox="0 0 32 32"
+        className="h-7 w-7"
+        aria-hidden="true"
+        fill="none"
+      >
+        <rect
+          x="5"
+          y="15"
+          width="22"
+          height="11"
+          stroke="#161513"
+          strokeWidth="1.3"
+        />
+        <line x1="5" y1="19" x2="27" y2="19" stroke="#5C1D24" strokeWidth="1" />
+        <line x1="5" y1="22.5" x2="27" y2="22.5" stroke="#D6CFC2" strokeWidth="0.9" />
+        <path
+          d="M11 11 C11 9.2 12.2 8.2 12.2 6.5 M16 12 C16 9.6 17.3 8.4 17.3 5.8 M21 11 C21 9.2 22.2 8.2 22.2 6.5"
+          stroke="#5C1D24"
+          strokeWidth="1.15"
+          strokeLinecap="square"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      className="h-7 w-7"
+      aria-hidden="true"
+      fill="none"
+    >
+      <path d="M5 23 L19 9 L27 9 L11 25 Z" stroke="#161513" strokeWidth="1.25" />
+      <line x1="8.5" y1="21" x2="22" y2="7.5" stroke="#5C1D24" strokeWidth="1.2" />
+      <circle cx="8" cy="23.5" r="1.5" fill="#5C1D24" />
+      <line x1="4" y1="27" x2="28" y2="27" stroke="#8A8D8F" strokeWidth="0.8" />
+    </svg>
+  );
+}
+
 const DIAGRAM_META: Record<
   LookbookItem["diagram"],
   { index: string; axis: string; primaryMetric: string; metricLabel: string }
@@ -537,7 +833,7 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
   return (
     <svg
       viewBox="0 0 280 160"
-      className="block h-full w-full bg-[#FFFFFF]"
+      className="block h-full w-full bg-[#FAF8F4]"
       aria-hidden="true"
       shapeRendering="geometricPrecision"
     >
@@ -545,15 +841,15 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
       <path
         d="M8 14 V8 H14 M266 8 H272 V14 M8 146 V152 H14 M266 152 H272 V146"
         fill="none"
-        stroke="#737370"
-        strokeWidth="0.75"
+        stroke="#5C1D24"
+        strokeWidth="0.9"
       />
 
       {/* Top metadata header */}
       <text
         x="16"
         y="24"
-        fill="#737370"
+        fill="#161513" fillOpacity="0.62"
         fontSize="7.5"
         letterSpacing="1.6"
         style={FONT_MONO}
@@ -563,7 +859,7 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
       <text
         x="16"
         y="36"
-        fill="#0A0A0A"
+        fill="#161513"
         fontSize="8.5"
         letterSpacing="1.2"
         style={FONT_MONO}
@@ -574,10 +870,10 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
         x="264"
         y="27"
         textAnchor="end"
-        fill="#0A0A0A"
+        fill="#5C1D24"
         fontSize="15"
-        fontWeight="300"
-        letterSpacing="-0.5"
+        fontWeight="600"
+        letterSpacing="-0.4"
         style={FONT_DISPLAY}
       >
         {meta.primaryMetric}
@@ -586,7 +882,7 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
         x="264"
         y="37"
         textAnchor="end"
-        fill="#737370"
+        fill="#161513" fillOpacity="0.62"
         fontSize="6.8"
         letterSpacing="0.8"
         style={FONT_MONO}
@@ -594,7 +890,7 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
         {meta.metricLabel}
       </text>
 
-      <line x1="16" y1="44" x2="264" y2="44" stroke="#E5E5E2" strokeWidth="1" />
+      <line x1="16" y1="44" x2="264" y2="44" stroke="#D6CFC2" strokeWidth="1" />
 
       {/* Technical proportion geometry per variant */}
       {variant === "side-part" && (
@@ -605,7 +901,7 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             rx="56"
             ry="32"
             fill="none"
-            stroke="#737370"
+            stroke="#8A8D8F"
             strokeWidth="0.9"
           />
           <line
@@ -613,7 +909,7 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             y1="92"
             x2="206"
             y2="92"
-            stroke="#737370"
+            stroke="#8A8D8F"
             strokeWidth="0.75"
             strokeDasharray="2 3"
           />
@@ -622,44 +918,44 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             y1="56"
             x2="120"
             y2="128"
-            stroke="#0A0A0A"
-            strokeWidth="1.4"
+            stroke="#5C1D24"
+            strokeWidth="1.5"
           />
           <line
             x1="120"
             y1="68"
             x2="184"
             y2="68"
-            stroke="#0A0A0A"
-            strokeWidth="0.75"
+            stroke="#161513"
+            strokeWidth="0.85"
           />
           <line
             x1="120"
             y1="64"
             x2="120"
             y2="72"
-            stroke="#0A0A0A"
-            strokeWidth="0.75"
+            stroke="#5C1D24"
+            strokeWidth="0.85"
           />
           <line
             x1="184"
             y1="64"
             x2="184"
             y2="72"
-            stroke="#0A0A0A"
-            strokeWidth="0.75"
+            stroke="#161513"
+            strokeWidth="0.85"
           />
-          <circle cx="120" cy="92" r="2.2" fill="#0A0A0A" />
-          <text x="16" y="74" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <circle cx="120" cy="92" r="2.4" fill="#5C1D24" />
+          <text x="16" y="74" fill="#161513" fillOpacity="0.62" fontSize="6.8" style={FONT_MONO}>
             NUCA 3 MM
           </text>
-          <text x="16" y="94" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <text x="16" y="94" fill="#161513" fillOpacity="0.62" fontSize="6.8" style={FONT_MONO}>
             LATERAL 9 MM
           </text>
-          <text x="192" y="71" fill="#0A0A0A" fontSize="6.8" style={FONT_MONO}>
+          <text x="192" y="71" fill="#161513" fontSize="6.8" style={FONT_MONO}>
             SUP. 18 MM
           </text>
-          <text x="108" y="135" fill="#0A0A0A" fontSize="6.5" style={FONT_MONO}>
+          <text x="108" y="135" fill="#5C1D24" fontSize="6.5" style={FONT_MONO}>
             70 / 30
           </text>
         </g>
@@ -670,16 +966,16 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
           <path
             d="M84 126 C84 102 88 78 106 65 C126 52 162 56 178 72 C192 86 192 108 184 126"
             fill="none"
-            stroke="#0A0A0A"
-            strokeWidth="1.35"
+            stroke="#161513"
+            strokeWidth="1.4"
           />
           <line
             x1="68"
             y1="112"
             x2="212"
             y2="112"
-            stroke="#0A0A0A"
-            strokeWidth="0.75"
+            stroke="#5C1D24"
+            strokeWidth="0.9"
             strokeDasharray="3 2"
           />
           <line
@@ -687,7 +983,7 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             y1="90"
             x2="212"
             y2="90"
-            stroke="#737370"
+            stroke="#8A8D8F"
             strokeWidth="0.75"
             strokeDasharray="2 3"
           />
@@ -696,22 +992,22 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             y1="68"
             x2="212"
             y2="68"
-            stroke="#737370"
+            stroke="#8A8D8F"
             strokeWidth="0.75"
             strokeDasharray="2 3"
           />
-          <circle cx="88" cy="112" r="2" fill="#0A0A0A" />
-          <circle cx="187" cy="112" r="2" fill="#0A0A0A" />
-          <text x="16" y="71" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <circle cx="88" cy="112" r="2.3" fill="#5C1D24" />
+          <circle cx="187" cy="112" r="2.3" fill="#5C1D24" />
+          <text x="16" y="71" fill="#161513" fillOpacity="0.62" fontSize="6.8" style={FONT_MONO}>
             VOL. 14 MM
           </text>
-          <text x="16" y="93" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <text x="16" y="93" fill="#161513" fillOpacity="0.62" fontSize="6.8" style={FONT_MONO}>
             TRANS. 3 MM
           </text>
-          <text x="16" y="115" fill="#0A0A0A" fontSize="6.8" style={FONT_MONO}>
+          <text x="16" y="115" fill="#5C1D24" fontSize="6.8" style={FONT_MONO}>
             SIEN 0.5 MM
           </text>
-          <text x="218" y="115" fill="#0A0A0A" fontSize="6.8" style={FONT_MONO}>
+          <text x="218" y="115" fill="#161513" fontSize="6.8" style={FONT_MONO}>
             NUCA
           </text>
         </g>
@@ -724,7 +1020,7 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             y1="116"
             x2="218"
             y2="116"
-            stroke="#737370"
+            stroke="#8A8D8F"
             strokeWidth="0.9"
           />
           <line
@@ -732,41 +1028,41 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             y1="116"
             x2="206"
             y2="66"
-            stroke="#0A0A0A"
-            strokeWidth="1.4"
+            stroke="#161513"
+            strokeWidth="1.45"
           />
           <path
             d="M126 116 A44 44 0 0 0 122 100"
             fill="none"
-            stroke="#0A0A0A"
-            strokeWidth="0.85"
+            stroke="#5C1D24"
+            strokeWidth="1.1"
           />
           <line
             x1="206"
             y1="66"
             x2="206"
             y2="116"
-            stroke="#737370"
-            strokeWidth="0.75"
+            stroke="#5C1D24"
+            strokeWidth="0.85"
             strokeDasharray="2 3"
           />
           <path
             d="M203 66 H209 M203 116 H209"
             fill="none"
-            stroke="#0A0A0A"
-            strokeWidth="0.85"
+            stroke="#161513"
+            strokeWidth="0.9"
           />
-          <circle cx="206" cy="66" r="2.2" fill="#0A0A0A" />
-          <text x="132" y="109" fill="#0A0A0A" fontSize="7.2" style={FONT_MONO}>
+          <circle cx="206" cy="66" r="2.4" fill="#5C1D24" />
+          <text x="132" y="109" fill="#5C1D24" fontSize="7.2" style={FONT_MONO}>
             22°
           </text>
-          <text x="214" y="93" fill="#0A0A0A" fontSize="6.8" style={FONT_MONO}>
+          <text x="214" y="93" fill="#161513" fontSize="6.8" style={FONT_MONO}>
             65 MM
           </text>
-          <text x="16" y="74" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <text x="16" y="74" fill="#161513" fillOpacity="0.62" fontSize="6.8" style={FONT_MONO}>
             ANCLAJE 22 MM
           </text>
-          <text x="16" y="118" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <text x="16" y="118" fill="#161513" fillOpacity="0.62" fontSize="6.8" style={FONT_MONO}>
             PERÍM. 4 MM
           </text>
         </g>
@@ -774,13 +1070,12 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
 
       {variant === "skin-fade" && (
         <g>
-          {/* Three calibrated hatch bands showing progressive density */}
           <line
             x1="48"
             y1="120"
             x2="232"
             y2="120"
-            stroke="#0A0A0A"
+            stroke="#161513"
             strokeWidth="1"
           />
           {[0, 1, 2, 3, 4].map((idx) => (
@@ -790,8 +1085,8 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
               y1="120"
               x2={60 + idx * 11}
               y2="112"
-              stroke="#737370"
-              strokeWidth="0.8"
+              stroke="#8A8D8F"
+              strokeWidth="0.85"
             />
           ))}
           {[0, 1, 2, 3, 4].map((idx) => (
@@ -801,8 +1096,8 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
               y1="120"
               x2={118 + idx * 11}
               y2={101 - idx * 3}
-              stroke="#737370"
-              strokeWidth="1.05"
+              stroke="#5C1D24"
+              strokeWidth="1.15"
             />
           ))}
           {[0, 1, 2, 3, 4].map((idx) => (
@@ -812,8 +1107,8 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
               y1="120"
               x2={176 + idx * 11}
               y2={84 - idx * 3}
-              stroke="#0A0A0A"
-              strokeWidth="1.35"
+              stroke="#161513"
+              strokeWidth="1.4"
             />
           ))}
           <line
@@ -821,8 +1116,8 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             y1="54"
             x2="111"
             y2="124"
-            stroke="#737370"
-            strokeWidth="0.7"
+            stroke="#D6CFC2"
+            strokeWidth="0.8"
             strokeDasharray="2 3"
           />
           <line
@@ -830,17 +1125,17 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             y1="54"
             x2="169"
             y2="124"
-            stroke="#737370"
-            strokeWidth="0.7"
+            stroke="#D6CFC2"
+            strokeWidth="0.8"
             strokeDasharray="2 3"
           />
-          <text x="58" y="61" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <text x="58" y="61" fill="#161513" fillOpacity="0.62" fontSize="6.8" style={FONT_MONO}>
             Z-1 · 0.0 MM
           </text>
-          <text x="116" y="61" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <text x="116" y="61" fill="#5C1D24" fontSize="6.8" style={FONT_MONO}>
             Z-2 · 1.5 MM
           </text>
-          <text x="174" y="61" fill="#0A0A0A" fontSize="6.8" style={FONT_MONO}>
+          <text x="174" y="61" fill="#161513" fontSize="6.8" style={FONT_MONO}>
             Z-3 · 6.0 MM
           </text>
         </g>
@@ -851,28 +1146,28 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
           <path
             d="M84 62 L84 114 L196 114 L196 74"
             fill="none"
-            stroke="#0A0A0A"
-            strokeWidth="1.35"
+            stroke="#161513"
+            strokeWidth="1.4"
           />
           <path
             d="M84 102 H96 V114"
             fill="none"
-            stroke="#0A0A0A"
-            strokeWidth="0.9"
+            stroke="#5C1D24"
+            strokeWidth="1"
           />
           <path
             d="M184 114 V102 H196"
             fill="none"
-            stroke="#0A0A0A"
-            strokeWidth="0.9"
+            stroke="#5C1D24"
+            strokeWidth="1"
           />
           <line
             x1="140"
             y1="56"
             x2="140"
             y2="126"
-            stroke="#737370"
-            strokeWidth="0.75"
+            stroke="#D6CFC2"
+            strokeWidth="0.85"
             strokeDasharray="2 3"
           />
           <line
@@ -880,21 +1175,21 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             y1="78"
             x2="196"
             y2="88"
-            stroke="#737370"
-            strokeWidth="0.9"
+            stroke="#5C1D24"
+            strokeWidth="1"
           />
-          <circle cx="84" cy="114" r="2.2" fill="#0A0A0A" />
-          <circle cx="196" cy="114" r="2.2" fill="#0A0A0A" />
-          <text x="16" y="79" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <circle cx="84" cy="114" r="2.3" fill="#5C1D24" />
+          <circle cx="196" cy="114" r="2.3" fill="#5C1D24" />
+          <text x="16" y="79" fill="#161513" fillOpacity="0.62" fontSize="6.8" style={FONT_MONO}>
             MEJ. 3 MM
           </text>
-          <text x="16" y="114" fill="#0A0A0A" fontSize="6.8" style={FONT_MONO}>
+          <text x="16" y="114" fill="#5C1D24" fontSize="6.8" style={FONT_MONO}>
             ÁNG. 90°
           </text>
-          <text x="204" y="88" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <text x="204" y="88" fill="#161513" fillOpacity="0.62" fontSize="6.8" style={FONT_MONO}>
             ÁNG. 9 MM
           </text>
-          <text x="122" y="132" fill="#0A0A0A" fontSize="6.8" style={FONT_MONO}>
+          <text x="122" y="132" fill="#161513" fontSize="6.8" style={FONT_MONO}>
             MENTÓN 12 MM
           </text>
         </g>
@@ -905,14 +1200,14 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
           <path
             d="M78 64 C84 96 108 118 148 118 C178 118 194 106 202 82"
             fill="none"
-            stroke="#0A0A0A"
-            strokeWidth="1.4"
+            stroke="#161513"
+            strokeWidth="1.45"
           />
           <path
             d="M90 64 C96 90 116 108 148 108 C172 108 184 98 191 80"
             fill="none"
-            stroke="#737370"
-            strokeWidth="0.85"
+            stroke="#5C1D24"
+            strokeWidth="0.95"
             strokeDasharray="3 2"
           />
           <line
@@ -920,20 +1215,20 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             y1="108"
             x2="148"
             y2="132"
-            stroke="#0A0A0A"
-            strokeWidth="0.8"
+            stroke="#5C1D24"
+            strokeWidth="0.9"
           />
-          <circle cx="148" cy="118" r="2.2" fill="#0A0A0A" />
-          <text x="16" y="75" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <circle cx="148" cy="118" r="2.3" fill="#5C1D24" />
+          <text x="16" y="75" fill="#161513" fillOpacity="0.62" fontSize="6.8" style={FONT_MONO}>
             CUELLO 0.5
           </text>
-          <text x="16" y="102" fill="#737370" fontSize="6.8" style={FONT_MONO}>
+          <text x="16" y="102" fill="#5C1D24" fontSize="6.8" style={FONT_MONO}>
             PL.1 · 4 MM
           </text>
-          <text x="204" y="102" fill="#0A0A0A" fontSize="6.8" style={FONT_MONO}>
+          <text x="204" y="102" fill="#161513" fontSize="6.8" style={FONT_MONO}>
             PL.2 · 8 MM
           </text>
-          <text x="155" y="131" fill="#0A0A0A" fontSize="6.8" style={FONT_MONO}>
+          <text x="155" y="131" fill="#5C1D24" fontSize="6.8" style={FONT_MONO}>
             +2 DEDOS
           </text>
         </g>
@@ -945,7 +1240,7 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
         y1="140"
         x2="264"
         y2="140"
-        stroke="#E5E5E2"
+        stroke="#D6CFC2"
         strokeWidth="0.75"
       />
       {Array.from({ length: 25 }).map((_, idx) => {
@@ -958,8 +1253,8 @@ function ProportionDiagram({ variant }: { variant: LookbookItem["diagram"] }) {
             y1={major ? 140 : 142}
             x2={x}
             y2={major ? 148 : 146}
-            stroke={major ? "#0A0A0A" : "#737370"}
-            strokeWidth={major ? "0.9" : "0.6"}
+            stroke={major ? "#5C1D24" : "#8A8D8F"}
+            strokeWidth={major ? "0.95" : "0.6"}
           />
         );
       })}
@@ -987,6 +1282,7 @@ export function CirujanosBarberSite() {
   const [selectedServiceId, setSelectedServiceId] =
     useState<string>("corte-clasico");
   const [lookbookFilter, setLookbookFilter] = useState<LookbookFilter>("Todos");
+  const [openFaqId, setOpenFaqId] = useState<string | null>("cancelacion");
 
   const [selectedBarberId, setSelectedBarberId] = useState<BarberId>("mateo");
   const [selectedDate, setSelectedDate] = useState<string>(DEFAULT_DATE);
@@ -1044,6 +1340,30 @@ export function CirujanosBarberSite() {
         setCopiedCode(false);
       }
     }
+    if (jumpToBooking) {
+      scrollToSection("reserva");
+    }
+  }
+
+  function handleSelectBarber(
+    barberId: BarberId,
+    slot?: string,
+    jumpToBooking = false,
+  ) {
+    setSelectedBarberId(barberId);
+    if (slot) {
+      setSelectedTime(slot);
+    } else {
+      const profile = BARBERS.find((b) => b.id === barberId);
+      if (profile && profile.nextSlots[0]) {
+        setSelectedTime(profile.nextSlots[0]);
+      }
+    }
+    if (ticket) {
+      setTicket(null);
+      setCopiedCode(false);
+    }
+    setFormError(null);
     if (jumpToBooking) {
       scrollToSection("reserva");
     }
@@ -1107,68 +1427,110 @@ export function CirujanosBarberSite() {
 
   return (
     <div
-      className="min-h-screen w-full overflow-x-clip bg-[#FFFFFF] text-[#0A0A0A] selection:bg-[#0A0A0A] selection:text-[#FFFFFF]"
+      className="min-h-screen w-full overflow-x-clip bg-[#F3EFE7] text-[#161513] selection:bg-[#5C1D24] selection:text-[#F3EFE7]"
       style={FONT_BODY}
     >
-      {/* Flat Monochrome Sticky Header */}
-      <header className="sticky top-0 z-30 border-b border-[#E5E5E2] bg-[#FFFFFF]">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
+      {/* Top Heritage Utility Strip */}
+      <div className="w-full border-b border-[#161513] bg-[#161513] text-[#F3EFE7]">
+        <div className="mx-auto flex max-w-7xl items-center justify-center px-4 py-2 text-center sm:px-8 lg:justify-between lg:px-12">
+          <p
+            className="text-[10px] tracking-[0.2em] text-[#D6CFC2] uppercase sm:text-[10.5px]"
+            style={FONT_MONO}
+          >
+            EST. LINCE · AV. TRINIDAD MORÁN 498 · SOLO CON CITA PREVIA
+          </p>
+          <p
+            className="hidden text-[10px] tabular-nums tracking-[0.18em] text-[#8A8D8F] uppercase lg:block"
+            style={FONT_MONO}
+          >
+            MAR – SÁB · 10:00 – 20:00 · +51 987 412 030
+          </p>
+        </div>
+      </div>
+
+      {/* Centered Flat Heritage Masthead */}
+      <header className="sticky top-0 z-30 border-b border-[#D6CFC2] bg-[#F3EFE7]">
+        <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center gap-4 px-5 sm:h-[72px] sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:px-12">
+          {/* Left Quiet Nav (Desktop) */}
+          <nav
+            aria-label="Navegación izquierda"
+            className="hidden items-center gap-7 lg:flex"
+          >
+            {[
+              { id: "club", label: "Club" },
+              { id: "servicios", label: "Servicios" },
+              { id: "barberos", label: "Barberos" },
+            ].map((link) => (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  scrollToSection(link.id);
+                }}
+                className="whitespace-nowrap text-[11px] tracking-[0.16em] text-[#161513]/75 uppercase transition-colors hover:text-[#5C1D24]"
+                style={FONT_MONO}
+              >
+                {link.label}
+              </a>
+            ))}
+          </nav>
+
+          {/* Center Brand Monogram & Wordmark */}
           <a
             href="#estudio"
             onClick={(e) => {
               e.preventDefault();
               scrollToSection("estudio");
             }}
-            className="whitespace-nowrap text-[15px] font-medium tracking-[0.28em] text-[#0A0A0A] uppercase focus:outline-none focus-visible:underline"
-            style={FONT_DISPLAY}
+            className="inline-flex min-w-0 items-center gap-3 justify-self-start focus:outline-none focus-visible:underline lg:justify-self-center"
           >
-            CIRUJANOS
+            <ClubMonogram />
+            <span className="flex flex-col leading-none">
+              <span
+                className="whitespace-nowrap text-[19px] font-bold tracking-[0.22em] text-[#161513] uppercase sm:text-[21px]"
+                style={FONT_DISPLAY}
+              >
+                CIRUJANOS
+              </span>
+              <span
+                className="mt-1 hidden text-[8.5px] tracking-[0.26em] text-[#5C1D24] uppercase sm:block"
+                style={FONT_MONO}
+              >
+                Club de Barbería · Lima
+              </span>
+            </span>
           </a>
 
-          <nav
-            aria-label="Navegación principal"
-            className="hidden items-center gap-10 md:flex"
-          >
-            <a
-              href="#estudio"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection("estudio");
-              }}
-              className="text-[11px] tracking-[0.18em] text-[#666662] uppercase transition-colors hover:text-[#0A0A0A]"
-              style={FONT_MONO}
+          {/* Right Quiet Nav + Solid Oxblood CTA */}
+          <div className="flex items-center justify-end gap-5 lg:gap-7">
+            <nav
+              aria-label="Navegación derecha"
+              className="hidden items-center gap-7 lg:flex"
             >
-              Estudio
-            </a>
-            <a
-              href="#servicios"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection("servicios");
-              }}
-              className="text-[11px] tracking-[0.18em] text-[#666662] uppercase transition-colors hover:text-[#0A0A0A]"
-              style={FONT_MONO}
-            >
-              Servicios
-            </a>
-            <a
-              href="#lookbook"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection("lookbook");
-              }}
-              className="text-[11px] tracking-[0.18em] text-[#666662] uppercase transition-colors hover:text-[#0A0A0A]"
-              style={FONT_MONO}
-            >
-              Lookbook
-            </a>
-          </nav>
+              {[
+                { id: "lookbook", label: "Lookbook" },
+                { id: "reserva", label: "Reserva" },
+              ].map((link) => (
+                <a
+                  key={link.id}
+                  href={`#${link.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection(link.id);
+                  }}
+                  className="whitespace-nowrap text-[11px] tracking-[0.16em] text-[#161513]/75 uppercase transition-colors hover:text-[#5C1D24]"
+                  style={FONT_MONO}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
 
-          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => scrollToSection("reserva")}
-              className="hidden cursor-pointer rounded-none border border-[#0A0A0A] bg-[#FFFFFF] px-5 py-2 text-[11px] tracking-[0.18em] text-[#0A0A0A] uppercase transition-colors hover:bg-[#0A0A0A] hover:text-white sm:inline-flex"
+              className="hidden cursor-pointer items-center justify-center rounded-none border border-[#5C1D24] bg-[#5C1D24] px-5 py-2.5 text-[10.5px] tracking-[0.18em] text-[#F3EFE7] uppercase transition-colors hover:bg-[#161513] hover:border-[#161513] sm:inline-flex"
               style={FONT_MONO}
             >
               Reservar
@@ -1180,7 +1542,7 @@ export function CirujanosBarberSite() {
               aria-expanded={mobileMenuOpen}
               aria-controls="cirujanos-mobile-menu"
               aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-none border border-[#E5E5E2] bg-[#FFFFFF] text-[#0A0A0A] transition-colors hover:border-[#0A0A0A] md:hidden"
+              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-none border border-[#D6CFC2] bg-[#FAF8F4] text-[#161513] transition-colors hover:border-[#5C1D24] lg:hidden"
             >
               {mobileMenuOpen ? (
                 <X className="h-4 w-4" />
@@ -1191,33 +1553,36 @@ export function CirujanosBarberSite() {
           </div>
         </div>
 
-        {/* Flat Monochrome Mobile Drawer */}
+        {/* Flat Warm Bone Mobile Drawer */}
         {mobileMenuOpen && (
           <div
             id="cirujanos-mobile-menu"
-            className="border-t border-[#E5E5E2] bg-[#FFFFFF] px-5 py-6 md:hidden"
+            className="border-t border-[#D6CFC2] bg-[#F3EFE7] px-5 py-6 lg:hidden"
           >
             <nav aria-label="Menú móvil" className="flex flex-col">
               {[
-                { id: "estudio", index: "01", label: "Estudio" },
+                { id: "estudio", index: "00", label: "Estudio" },
+                { id: "club", index: "01", label: "Club & Técnica" },
                 { id: "servicios", index: "02", label: "Servicios" },
-                { id: "lookbook", index: "03", label: "Lookbook" },
-                { id: "reserva", index: "04", label: "Reserva" },
+                { id: "barberos", index: "03", label: "Barberos" },
+                { id: "lookbook", index: "04", label: "Lookbook" },
+                { id: "membresia", index: "05", label: "Membresía & FAQ" },
+                { id: "reserva", index: "06", label: "Reserva" },
               ].map((link) => (
                 <button
                   key={link.id}
                   type="button"
                   onClick={() => scrollToSection(link.id)}
-                  className="flex cursor-pointer items-center justify-between border-b border-[#E5E5E2] py-4 text-left text-[#0A0A0A] transition-colors hover:text-[#666662]"
+                  className="flex cursor-pointer items-center justify-between border-b border-[#D6CFC2] py-3.5 text-left text-[#161513] transition-colors hover:text-[#5C1D24]"
                 >
                   <span
-                    className="text-2xl font-light tracking-[-0.03em]"
+                    className="text-xl font-semibold tracking-[-0.01em]"
                     style={FONT_DISPLAY}
                   >
                     {link.label}
                   </span>
                   <span
-                    className="text-[11px] tabular-nums tracking-[0.16em] text-[#666662]"
+                    className="text-[11px] tabular-nums tracking-[0.16em] text-[#161513]/65"
                     style={FONT_MONO}
                   >
                     {link.index}
@@ -1228,60 +1593,144 @@ export function CirujanosBarberSite() {
             <button
               type="button"
               onClick={() => scrollToSection("reserva")}
-              className="mt-6 w-full cursor-pointer rounded-none border border-[#0A0A0A] bg-[#0A0A0A] py-3.5 text-[11px] tracking-[0.2em] text-[#FFFFFF] uppercase transition-colors hover:bg-[#FFFFFF] hover:text-[#0A0A0A]"
+              className="mt-6 w-full cursor-pointer rounded-none border border-[#5C1D24] bg-[#5C1D24] py-3.5 text-[11px] tracking-[0.2em] text-[#F3EFE7] uppercase transition-colors hover:border-[#161513] hover:bg-[#161513]"
               style={FONT_MONO}
             >
-              Reservar cita
+              Reservar sillón
             </button>
             <p
-              className="mt-4 text-[11px] tracking-[0.08em] text-[#666662]"
+              className="mt-4 text-[10.5px] tracking-[0.08em] text-[#161513]/70"
               style={FONT_MONO}
             >
-              Av. Gral. Trinidad Morán 498, Lince
+              Av. Gral. Trinidad Morán 498, Lince · Mar–Sáb 10:00–20:00
             </p>
           </div>
         )}
       </header>
 
       <main>
-        {/* SECTION 1 — ASYMMETRIC GALLERY HERO (#estudio) */}
+        {/* SECTION 1 — ASYMMETRIC 3-COLUMN TRIPTYCH HERO (#estudio) */}
         <section
           id="estudio"
-          className="scroll-mt-16 border-b border-[#E5E5E2] bg-[#FFFFFF]"
+          className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#F3EFE7]"
         >
-          <div className="mx-auto max-w-7xl px-5 pb-16 pt-12 sm:px-8 sm:pb-24 sm:pt-16 lg:px-12 lg:pb-28 lg:pt-20">
-            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
-              {/* Left 5 Columns: Gallery Headline & Primary Actions */}
-              <div className="flex flex-col justify-between lg:col-span-5 lg:min-h-[420px] lg:pt-6">
+          <div className="mx-auto max-w-7xl px-5 pb-16 pt-10 sm:px-8 sm:pb-20 sm:pt-14 lg:px-12 lg:pb-24 lg:pt-16">
+            {/* Broadsheet Masthead Kicker */}
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 pb-5 text-[10.5px] tracking-[0.2em] text-[#5C1D24] uppercase"
+              style={FONT_MONO}
+            >
+              <span>Edición Lince · Parque Castilla</span>
+              <span className="text-[#161513]/65">
+                Tres sillones privados · Visagismo craneal
+              </span>
+            </div>
+
+            {/* Full-Width Commanding Roman Display Headline */}
+            <h1
+              className="max-w-5xl text-[2.65rem] leading-[1.02] font-bold tracking-[-0.025em] text-[#161513] sm:text-6xl lg:text-[4.85rem] xl:text-[5.35rem]"
+              style={FONT_DISPLAY}
+            >
+              Precisión quirúrgica en cada sillón.
+            </h1>
+
+            {/* 1px Rule Separating Headline from 3-Column Editorial Triptych */}
+            <div className="mt-9 grid grid-cols-1 items-stretch gap-8 border-t border-[#D6CFC2] pt-9 lg:grid-cols-12 lg:gap-8 xl:gap-10">
+              {/* Col 1 (5 cols): Unobstructed Warm Studio Frame (ZERO overlays) */}
+              <figure className="flex flex-col lg:col-span-5">
+                <div className="border border-[#D6CFC2] bg-[#FAF8F4] p-2.5">
+                  <img
+                    src={HERO_IMAGE}
+                    alt="Sillón de cuero oscuro, tijeras japonesas, navaja libre y brocha de afeitar en Cirujanos Barber Studio, Lince"
+                    className="block aspect-[4/3] w-full object-cover object-[56%_48%]"
+                  />
+                </div>
+                <figcaption
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] tracking-[0.14em] text-[#161513]/70 uppercase"
+                  style={FONT_MONO}
+                >
+                  <span>Sala principal · Lince</span>
+                  <span className="text-[#161513]/65">Fotografía de estudio</span>
+                </figcaption>
+              </figure>
+
+              {/* Col 2 (4 cols): Studio Manifesto & Actions */}
+              <div className="flex flex-col justify-between border-t border-[#D6CFC2] pt-6 lg:col-span-4 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
                 <div>
                   <p
-                    className="text-[11px] tracking-[0.22em] text-[#666662] uppercase"
+                    className="text-[10.5px] tracking-[0.2em] text-[#5C1D24] uppercase"
                     style={FONT_MONO}
                   >
-                    LINCE · PARQUE CASTILLA
+                    Manifiesto del Club
                   </p>
-
-                  <h1
-                    className="mt-6 text-[2.75rem] leading-[1.04] font-light tracking-[-0.015em] text-[#0A0A0A] sm:text-6xl lg:text-[4.25rem]"
+                  <h2
+                    className="mt-3 text-2xl leading-[1.2] font-semibold tracking-[-0.015em] text-[#161513] sm:text-[1.75rem]"
                     style={FONT_DISPLAY}
                   >
-                    Corte, proporción y silencio.
-                  </h1>
-
-                  <p className="mt-6 max-w-md text-[15px] leading-[1.65] text-[#666662]">
-                    Barbería boutique privada en Lima. Visagismo capilar, tijera
-                    japonesa y rituales de barba — una silla a la vez.
+                    Un sillón a la vez, a pasos del Parque Castilla.
+                  </h2>
+                  <p className="mt-4 text-[14.5px] leading-[1.7] text-[#161513]/80">
+                    Cirujanos nació para devolverle calma y rigor al oficio
+                    clásico de la barbería limeña. Sin filas, sin música
+                    estruendosa ni turnos encimados: tijera japonesa, toalla
+                    caliente con eucalipto y lectura geométrica antes del primer
+                    corte.
                   </p>
+
+                  <dl className="mt-6 grid grid-cols-3 gap-3 border-y border-[#D6CFC2] py-4">
+                    <div>
+                      <dt
+                        className="text-[9px] tracking-[0.14em] text-[#161513]/65 uppercase"
+                        style={FONT_MONO}
+                      >
+                        Capacidad
+                      </dt>
+                      <dd
+                        className="mt-1 text-base font-bold tabular-nums text-[#161513]"
+                        style={FONT_DISPLAY}
+                      >
+                        3 sillas
+                      </dd>
+                    </div>
+                    <div>
+                      <dt
+                        className="text-[9px] tracking-[0.14em] text-[#161513]/65 uppercase"
+                        style={FONT_MONO}
+                      >
+                        Sesión
+                      </dt>
+                      <dd
+                        className="mt-1 text-base font-bold tabular-nums text-[#161513]"
+                        style={FONT_DISPLAY}
+                      >
+                        45–90 m
+                      </dd>
+                    </div>
+                    <div>
+                      <dt
+                        className="text-[9px] tracking-[0.14em] text-[#161513]/65 uppercase"
+                        style={FONT_MONO}
+                      >
+                        Navaja
+                      </dt>
+                      <dd
+                        className="mt-1 text-base font-bold tabular-nums text-[#161513]"
+                        style={FONT_DISPLAY}
+                      >
+                        1 uso
+                      </dd>
+                    </div>
+                  </dl>
                 </div>
 
-                <div className="mt-10 flex flex-wrap items-center gap-6">
+                <div className="mt-7 flex flex-wrap items-center gap-5">
                   <button
                     type="button"
                     onClick={() => scrollToSection("reserva")}
-                    className="inline-flex cursor-pointer items-center justify-center gap-3 rounded-none border border-[#0A0A0A] bg-[#0A0A0A] px-7 py-3.5 text-[11px] tracking-[0.2em] text-[#FFFFFF] uppercase transition-colors hover:bg-[#FFFFFF] hover:text-[#0A0A0A]"
+                    className="inline-flex cursor-pointer items-center justify-center gap-2.5 rounded-none border border-[#5C1D24] bg-[#5C1D24] px-6 py-3 text-[10.5px] tracking-[0.18em] text-[#F3EFE7] uppercase transition-colors hover:border-[#161513] hover:bg-[#161513]"
                     style={FONT_MONO}
                   >
-                    <span>Reservar cita</span>
+                    <span>Reservar sillón</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
 
@@ -1291,131 +1740,232 @@ export function CirujanosBarberSite() {
                       e.preventDefault();
                       scrollToSection("servicios");
                     }}
-                    className="border-b border-[#0A0A0A] pb-1 text-[11px] tracking-[0.18em] text-[#0A0A0A] uppercase transition-colors hover:border-[#666662] hover:text-[#666662]"
+                    className="border-b border-[#161513] pb-1 text-[10.5px] tracking-[0.16em] text-[#161513] uppercase transition-colors hover:border-[#5C1D24] hover:text-[#5C1D24]"
                     style={FONT_MONO}
                   >
-                    Explorar carta
+                    Ver carta
                   </a>
                 </div>
               </div>
 
-              {/* Right 7 Columns: Unobstructed Monochrome Photograph + Metadata Strip */}
-              <div className="lg:col-span-7">
-                <div className="overflow-hidden border border-[#E5E5E2] bg-[#F4F4F2]">
-                  <img
-                    src={HERO_IMAGE}
-                    alt="Sillón de cuero clásico, tijeras japonesas, navaja libre y brocha en Cirujanos Barber Studio, Lince"
-                    className="block aspect-[16/10] w-full object-cover object-[58%_45%] grayscale contrast-[1.08]"
-                  />
-                </div>
-                <div className="mt-0 flex flex-col gap-1 border-b border-[#E5E5E2] py-3.5 text-[11px] tracking-[0.06em] text-[#666662] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between" style={FONT_MONO}>
-                  <span>Av. Gral. Trinidad Morán 498</span>
-                  <span className="hidden text-[#E5E5E2] sm:inline" aria-hidden="true">
-                    |
-                  </span>
-                  <span>Mar–Sáb 10:00–20:00</span>
-                  <span className="hidden text-[#E5E5E2] sm:inline" aria-hidden="true">
-                    |
-                  </span>
-                  <span className="text-[#0A0A0A]">Solo con cita previa</span>
-                </div>
-              </div>
-            </div>
+              {/* Col 3 (3 cols): Live Chair Availability Board */}
+              <aside
+                aria-label="Disponibilidad de sillones hoy"
+                className="flex flex-col justify-between border border-[#D6CFC2] border-t-2 border-t-[#5C1D24] bg-[#FAF8F4] p-5 lg:col-span-3"
+              >
+                <div>
+                  <div className="flex items-center justify-between border-b border-[#D6CFC2] pb-3.5">
+                    <div>
+                      <p
+                        className="text-[10px] tracking-[0.18em] text-[#5C1D24] uppercase"
+                        style={FONT_MONO}
+                      >
+                        Disponibilidad hoy
+                      </p>
+                      <p
+                        className="mt-1 text-lg font-semibold leading-tight text-[#161513]"
+                        style={FONT_DISPLAY}
+                      >
+                        Tablero de sillones
+                      </p>
+                    </div>
+                    <Clock
+                      className="h-4 w-4 shrink-0 text-[#5C1D24]"
+                      aria-hidden="true"
+                    />
+                  </div>
 
-            {/* Quiet Gallery Principles & Specification Ledger */}
-            <div className="mt-20 grid grid-cols-1 gap-10 border-t border-[#E5E5E2] pt-12 lg:grid-cols-12 lg:gap-12">
-              <div className="lg:col-span-5">
+                  <ul className="divide-y divide-[#D6CFC2]">
+                    {BARBERS.map((barber) => (
+                      <li key={barber.id} className="py-4">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span
+                            className="text-[10px] tracking-[0.14em] text-[#161513]/65 uppercase"
+                            style={FONT_MONO}
+                          >
+                            {barber.chair}
+                          </span>
+                          <span
+                            className="text-[9.5px] tracking-[0.1em] text-[#5C1D24] uppercase"
+                            style={FONT_MONO}
+                          >
+                            Libre
+                          </span>
+                        </div>
+                        <p
+                          className="mt-0.5 text-[15.5px] font-semibold text-[#161513]"
+                          style={FONT_DISPLAY}
+                        >
+                          {barber.name}
+                        </p>
+                        <div className="mt-2.5 flex flex-wrap gap-2">
+                          {barber.nextSlots.map((slot) => (
+                            <button
+                              key={`${barber.id}-${slot}`}
+                              type="button"
+                              onClick={() =>
+                                handleSelectBarber(barber.id, slot, true)
+                              }
+                              className="cursor-pointer rounded-none border border-[#D6CFC2] bg-[#F3EFE7] px-3 py-1.5 text-[11px] tabular-nums tracking-[0.06em] text-[#161513] transition-colors hover:border-[#5C1D24] hover:bg-[#5C1D24] hover:text-[#F3EFE7]"
+                              style={FONT_MONO}
+                            >
+                              {slot} h
+                            </button>
+                          ))}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
                 <p
-                  className="text-[11px] tracking-[0.2em] text-[#666662] uppercase"
+                  className="border-t border-[#D6CFC2] pt-3 text-[10px] leading-relaxed tracking-[0.06em] text-[#161513]/70"
                   style={FONT_MONO}
                 >
-                  01 — El Estudio
+                  Elige una hora para precargar tu barbero en la reserva.
                 </p>
-                <p className="mt-4 max-w-md text-[14.5px] leading-[1.7] text-[#666662]">
-                  A pasos del Parque Castilla, cada reserva bloquea un sillón
-                  dedicado al diagnóstico craneal, hojas selladas de un solo uso
-                  y toallas de algodón con eucalipto natural.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 divide-y divide-[#E5E5E2] border-y border-[#E5E5E2] sm:grid-cols-3 sm:divide-x sm:divide-y-0 lg:col-span-7">
-                {[
-                  {
-                    index: "01",
-                    metric: "100%",
-                    label: "Cita previa",
-                    note: "Sin filas ni turnos encimados.",
-                  },
-                  {
-                    index: "02",
-                    metric: "45–75 min",
-                    label: "Sesión",
-                    note: "Lavado tibio y navaja libre.",
-                  },
-                  {
-                    index: "03",
-                    metric: "Incluido",
-                    label: "Visagismo",
-                    note: "Proporción facial en cada visita.",
-                  },
-                ].map((spec, idx) => (
-                  <div
-                    key={spec.label}
-                    className={`py-6 sm:px-6 ${idx === 0 ? "sm:pl-0" : ""} ${idx === 2 ? "sm:pr-0" : ""}`}
-                  >
-                    <p
-                      className="text-[10px] tabular-nums tracking-[0.18em] text-[#666662] uppercase"
-                      style={FONT_MONO}
-                    >
-                      Spec {spec.index}
-                    </p>
-                    <p
-                      className="mt-3 text-2xl leading-none font-light tabular-nums tracking-[-0.03em] text-[#0A0A0A] sm:text-[1.75rem]"
-                      style={FONT_DISPLAY}
-                    >
-                      {spec.metric}
-                    </p>
-                    <p
-                      className="mt-2.5 text-[11px] tracking-[0.14em] text-[#0A0A0A] uppercase"
-                      style={FONT_MONO}
-                    >
-                      {spec.label}
-                    </p>
-                    <p className="mt-1.5 text-[13px] leading-snug text-[#666662]">
-                      {spec.note}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              </aside>
             </div>
           </div>
         </section>
 
-        {/* SECTION 2 — SERVICIOS (HAIRLINE DIRECTORY LEDGER & ACCORDION) */}
+        {/* SECTION 2 — EL CLUB & LA TÉCNICA (#club) */}
+        <section
+          id="club"
+          className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#FAF8F4]"
+        >
+          <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+              <div className="lg:col-span-7">
+                <p
+                  className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
+                  style={FONT_MONO}
+                >
+                  01 — El Club &amp; La Técnica
+                </p>
+                <h2
+                  className="mt-3 text-3xl leading-[1.08] font-bold tracking-[-0.02em] text-[#161513] sm:text-5xl"
+                  style={FONT_DISPLAY}
+                >
+                  Tres fundamentos de mesa y navaja.
+                </h2>
+              </div>
+              <p className="text-[14.5px] leading-[1.7] text-[#161513]/75 lg:col-span-5">
+                Trabajamos con método repetible y tiempo holgado. Cada sesión
+                sigue el mismo protocolo clínico de preparación, corte y
+                acabado, ya sea un mantenimiento quincenal o un cambio integral.
+              </p>
+            </div>
+
+            <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+              {CRAFT_PILLARS.map((pillar, idx) => (
+                <article
+                  key={pillar.index}
+                  className={`flex h-full flex-col justify-between border border-[#D6CFC2] bg-[#F3EFE7] p-6 sm:p-7 ${
+                    idx === 0 ? "border-t-2 border-t-[#5C1D24]" : "border-t-2 border-t-[#161513]"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between border-b border-[#D6CFC2] pb-5">
+                      <span
+                        className="text-[11px] tabular-nums tracking-[0.2em] text-[#5C1D24]"
+                        style={FONT_MONO}
+                      >
+                        LÁM. {pillar.index}
+                      </span>
+                      <CraftIcon variant={pillar.icon} />
+                    </div>
+
+                    <p
+                      className="mt-6 text-[10px] tracking-[0.18em] text-[#161513]/65 uppercase"
+                      style={FONT_MONO}
+                    >
+                      {pillar.subtitle}
+                    </p>
+                    <h3
+                      className="mt-2 text-2xl leading-[1.16] font-bold tracking-[-0.015em] text-[#161513]"
+                      style={FONT_DISPLAY}
+                    >
+                      {pillar.title}
+                    </h3>
+                    <p className="mt-4 text-[14px] leading-[1.7] text-[#161513]/80">
+                      {pillar.description}
+                    </p>
+                  </div>
+
+                  <dl className="mt-8 flex items-baseline justify-between gap-3 border-t border-[#D6CFC2] pt-4">
+                    <dt
+                      className="text-[10px] tracking-[0.16em] text-[#161513]/65 uppercase"
+                      style={FONT_MONO}
+                    >
+                      {pillar.specLabel}
+                    </dt>
+                    <dd
+                      className="text-[11px] font-medium tabular-nums tracking-[0.06em] text-[#5C1D24]"
+                      style={FONT_MONO}
+                    >
+                      {pillar.specValue}
+                    </dd>
+                  </dl>
+                </article>
+              ))}
+            </div>
+
+            {/* Quiet Club Ledger Bar */}
+            <div className="mt-10 grid grid-cols-2 divide-y divide-[#D6CFC2] border-y border-[#D6CFC2] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+              {[
+                { label: "Ubicación", value: "Trinidad Morán 498" },
+                { label: "Atención", value: "100% Cita previa" },
+                { label: "Instrumentos", value: "Acero japonés" },
+                { label: "Cortesía", value: "Café pasado o agua" },
+              ].map((item, idx) => (
+                <div
+                  key={item.label}
+                  className={`py-4 sm:px-5 ${idx === 0 ? "sm:pl-0" : ""} ${idx === 3 ? "sm:pr-0" : ""}`}
+                >
+                  <p
+                    className="text-[9.5px] tracking-[0.18em] text-[#161513]/65 uppercase"
+                    style={FONT_MONO}
+                  >
+                    {item.label}
+                  </p>
+                  <p
+                    className="mt-1 text-sm font-semibold text-[#161513]"
+                    style={FONT_DISPLAY}
+                  >
+                    {item.value}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 3 — CARTA DE SERVICIOS & RITUALES (#servicios) */}
         <section
           id="servicios"
-          className="scroll-mt-16 border-b border-[#E5E5E2] bg-[#FFFFFF]"
+          className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#F3EFE7]"
         >
-          <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-12">
+          <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
             <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
               <div>
                 <p
-                  className="text-[11px] tracking-[0.22em] text-[#666662] uppercase"
+                  className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
                   style={FONT_MONO}
                 >
-                  02 — Carta &amp; Visagismo
+                  02 — Carta &amp; Rituales
                 </p>
                 <h2
-                  className="mt-4 text-4xl leading-[1.04] font-light tracking-[-0.035em] text-[#0A0A0A] sm:text-5xl"
+                  className="mt-3 text-3xl leading-[1.08] font-bold tracking-[-0.02em] text-[#161513] sm:text-5xl"
                   style={FONT_DISPLAY}
                 >
                   Servicios de precisión.
                 </h2>
               </div>
 
-              <p className="max-w-sm text-[14px] leading-relaxed text-[#666662]">
-                Despliega cada fila para consultar el criterio de visagismo, la
-                secuencia en sillón y cargarlo en tu reserva.
+              <p className="max-w-sm text-[14px] leading-[1.65] text-[#161513]/75">
+                Despliega cada fila para revisar el criterio de visagismo, la
+                secuencia en sillón y cargarlo directamente en tu reserva.
               </p>
             </div>
 
@@ -1423,7 +1973,7 @@ export function CirujanosBarberSite() {
             <div
               role="tablist"
               aria-label="Categorías de servicio"
-              className="mt-12 flex flex-wrap gap-x-8 gap-y-2 border-b border-[#E5E5E2] sm:gap-x-12"
+              className="mt-12 flex flex-wrap gap-x-8 gap-y-2 border-b border-[#D6CFC2] sm:gap-x-12"
             >
               {CATEGORIES.map((category) => {
                 const isActive = activeCategory === category;
@@ -1447,13 +1997,13 @@ export function CirujanosBarberSite() {
                     }}
                     className={`-mb-px cursor-pointer border-b-2 pb-4 pt-2 text-[11.5px] tracking-[0.16em] uppercase transition-colors ${
                       isActive
-                        ? "border-[#0A0A0A] text-[#0A0A0A]"
-                        : "border-transparent text-[#666662] hover:text-[#0A0A0A]"
+                        ? "border-[#5C1D24] text-[#5C1D24]"
+                        : "border-transparent text-[#161513]/65 hover:text-[#161513]"
                     }`}
                     style={FONT_MONO}
                   >
                     <span>{category}</span>
-                    <span className="ml-2 text-[10px] tabular-nums text-[#666662]">
+                    <span className="ml-2 text-[10px] tabular-nums text-[#161513]/65">
                       0{count}
                     </span>
                   </button>
@@ -1462,14 +2012,14 @@ export function CirujanosBarberSite() {
             </div>
 
             {/* Hairline Directory Accordion Rows */}
-            <div className="divide-y divide-[#E5E5E2] border-b border-[#E5E5E2]">
+            <div className="divide-y divide-[#D6CFC2] border-b border-[#D6CFC2]">
               {servicesInCategory.map((service) => {
                 const isExpanded = expandedServiceId === service.id;
                 const isSelected = selectedServiceId === service.id;
                 const panelId = `service-panel-${service.id}`;
 
                 return (
-                  <div key={service.id} className="bg-[#FFFFFF]">
+                  <div key={service.id} className="bg-[#F3EFE7]">
                     <button
                       type="button"
                       onClick={() =>
@@ -1479,11 +2029,11 @@ export function CirujanosBarberSite() {
                       }
                       aria-expanded={isExpanded}
                       aria-controls={panelId}
-                      className="group flex w-full cursor-pointer flex-col gap-4 py-6 text-left transition-colors hover:bg-[#F4F4F2]/50 sm:flex-row sm:items-center sm:justify-between sm:px-3 sm:py-7"
+                      className="group flex w-full cursor-pointer flex-col gap-4 py-6 text-left transition-colors hover:bg-[#FAF8F4] sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-7"
                     >
                       <div className="flex min-w-0 flex-1 items-baseline gap-4 sm:gap-8">
                         <span
-                          className="w-10 shrink-0 text-[11px] tabular-nums tracking-[0.14em] text-[#666662]"
+                          className="w-10 shrink-0 text-[11px] tabular-nums tracking-[0.14em] text-[#5C1D24]"
                           style={FONT_MONO}
                         >
                           {service.code}
@@ -1491,14 +2041,14 @@ export function CirujanosBarberSite() {
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-3">
                             <h3
-                              className="text-xl leading-snug font-light tracking-[-0.025em] text-[#0A0A0A] sm:text-[1.6rem]"
+                              className="text-xl leading-snug font-semibold tracking-[-0.015em] text-[#161513] sm:text-[1.6rem]"
                               style={FONT_DISPLAY}
                             >
                               {service.name}
                             </h3>
                             {isSelected && (
                               <span
-                                className="inline-flex items-center gap-1 border border-[#0A0A0A] bg-[#0A0A0A] px-2 py-0.5 text-[9.5px] tracking-[0.14em] text-[#FFFFFF] uppercase"
+                                className="inline-flex items-center gap-1 border border-[#5C1D24] bg-[#5C1D24] px-2 py-0.5 text-[9.5px] tracking-[0.14em] text-[#F3EFE7] uppercase"
                                 style={FONT_MONO}
                               >
                                 <Check className="h-2.5 w-2.5" />
@@ -1506,7 +2056,7 @@ export function CirujanosBarberSite() {
                               </span>
                             )}
                           </div>
-                          <p className="mt-1 text-[13.5px] leading-relaxed text-[#666662]">
+                          <p className="mt-1 text-[13.5px] leading-relaxed text-[#161513]/75">
                             {service.shortDesc}
                           </p>
                         </div>
@@ -1515,13 +2065,13 @@ export function CirujanosBarberSite() {
                       <div className="flex shrink-0 items-center justify-between gap-6 pl-14 sm:justify-end sm:gap-8 sm:pl-0">
                         <div className="flex items-baseline gap-5 sm:flex-col sm:items-end sm:gap-0.5">
                           <span
-                            className="text-[17px] tabular-nums tracking-[-0.01em] text-[#0A0A0A]"
+                            className="text-[17px] font-medium tabular-nums tracking-[-0.01em] text-[#161513]"
                             style={FONT_MONO}
                           >
                             S/ {service.price}
                           </span>
                           <span
-                            className="text-[11px] tabular-nums tracking-[0.08em] text-[#666662]"
+                            className="text-[11px] tabular-nums tracking-[0.08em] text-[#161513]/65"
                             style={FONT_MONO}
                           >
                             {service.durationMin} min
@@ -1529,7 +2079,11 @@ export function CirujanosBarberSite() {
                         </div>
                         <span
                           aria-hidden="true"
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[#E5E5E2] text-[#0A0A0A] transition-colors group-hover:border-[#0A0A0A]"
+                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center border transition-colors ${
+                            isExpanded
+                              ? "border-[#5C1D24] bg-[#5C1D24] text-[#F3EFE7]"
+                              : "border-[#D6CFC2] bg-[#FAF8F4] text-[#161513] group-hover:border-[#5C1D24]"
+                          }`}
                         >
                           {isExpanded ? (
                             <Minus className="h-3.5 w-3.5" />
@@ -1543,21 +2097,21 @@ export function CirujanosBarberSite() {
                     {isExpanded && (
                       <div
                         id={panelId}
-                        className="border-t border-[#E5E5E2] bg-[#F4F4F2] px-5 py-7 sm:px-8 sm:py-8 lg:pl-[4.75rem]"
+                        className="border-t border-[#D6CFC2] bg-[#FAF8F4] px-5 py-7 sm:px-8 sm:py-8 lg:pl-[5rem]"
                       >
                         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
                           <div className="lg:col-span-5">
-                            <p className="text-[14px] leading-[1.7] text-[#0A0A0A]">
+                            <p className="text-[14px] leading-[1.7] text-[#161513]">
                               {service.fullDesc}
                             </p>
-                            <div className="mt-5 border-l-2 border-[#0A0A0A] pl-4">
+                            <div className="mt-5 border-l-2 border-[#5C1D24] pl-4">
                               <p
-                                className="text-[10px] tracking-[0.18em] text-[#666662] uppercase"
+                                className="text-[10px] tracking-[0.18em] text-[#5C1D24] uppercase"
                                 style={FONT_MONO}
                               >
                                 Criterio de visagismo
                               </p>
-                              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#0A0A0A]">
+                              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#161513]/85">
                                 {service.visagismoNote}
                               </p>
                             </div>
@@ -1565,7 +2119,7 @@ export function CirujanosBarberSite() {
 
                           <div className="lg:col-span-4">
                             <p
-                              className="text-[10px] tracking-[0.18em] text-[#666662] uppercase"
+                              className="text-[10px] tracking-[0.18em] text-[#161513]/65 uppercase"
                               style={FONT_MONO}
                             >
                               Secuencia en sillón
@@ -1574,10 +2128,10 @@ export function CirujanosBarberSite() {
                               {service.steps.map((step, idx) => (
                                 <li
                                   key={step}
-                                  className="flex gap-3 text-[13.5px] text-[#0A0A0A]"
+                                  className="flex gap-3 text-[13.5px] text-[#161513]"
                                 >
                                   <span
-                                    className="shrink-0 pt-0.5 text-[10.5px] tabular-nums text-[#666662]"
+                                    className="shrink-0 pt-0.5 text-[10.5px] tabular-nums text-[#5C1D24]"
                                     style={FONT_MONO}
                                   >
                                     0{idx + 1}
@@ -1587,7 +2141,7 @@ export function CirujanosBarberSite() {
                               ))}
                             </ol>
                             <p
-                              className="mt-4 text-[10.5px] tracking-[0.06em] text-[#666662]"
+                              className="mt-4 text-[10.5px] tracking-[0.06em] text-[#161513]/65"
                               style={FONT_MONO}
                             >
                               {service.idealFor}
@@ -1601,10 +2155,10 @@ export function CirujanosBarberSite() {
                                 handleSelectService(service.id, false)
                               }
                               aria-pressed={isSelected}
-                              className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-none border border-[#0A0A0A] px-5 py-3 text-[11px] tracking-[0.18em] uppercase transition-colors lg:w-auto ${
+                              className={`inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-none border px-5 py-3 text-[10.5px] tracking-[0.18em] uppercase transition-colors lg:w-auto ${
                                 isSelected
-                                  ? "bg-[#0A0A0A] text-[#FFFFFF] hover:bg-[#FFFFFF] hover:text-[#0A0A0A]"
-                                  : "bg-[#FFFFFF] text-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#FFFFFF]"
+                                  ? "border-[#5C1D24] bg-[#5C1D24] text-[#F3EFE7] hover:border-[#161513] hover:bg-[#161513]"
+                                  : "border-[#161513] bg-[#F3EFE7] text-[#161513] hover:border-[#5C1D24] hover:bg-[#5C1D24] hover:text-[#F3EFE7]"
                               }`}
                               style={FONT_MONO}
                             >
@@ -1623,7 +2177,7 @@ export function CirujanosBarberSite() {
                               onClick={() =>
                                 handleSelectService(service.id, true)
                               }
-                              className="cursor-pointer border-b border-[#0A0A0A] pb-0.5 text-[10.5px] tracking-[0.16em] text-[#0A0A0A] uppercase transition-colors hover:border-[#666662] hover:text-[#666662]"
+                              className="cursor-pointer border-b border-[#5C1D24] pb-0.5 text-[10.5px] tracking-[0.16em] text-[#5C1D24] uppercase transition-colors hover:border-[#161513] hover:text-[#161513]"
                               style={FONT_MONO}
                             >
                               Ir a reserva
@@ -1639,33 +2193,165 @@ export function CirujanosBarberSite() {
           </div>
         </section>
 
-        {/* SECTION 3 — LOOKBOOK (ARCHITECTURAL SPECIMEN PLATES) */}
+        {/* SECTION 4 — LOS 3 BARBEROS MAESTROS (#barberos) */}
+        <section
+          id="barberos"
+          className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#FAF8F4]"
+        >
+          <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
+            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p
+                  className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
+                  style={FONT_MONO}
+                >
+                  03 — Barberos Maestros
+                </p>
+                <h2
+                  className="mt-3 text-3xl leading-[1.08] font-bold tracking-[-0.02em] text-[#161513] sm:text-5xl"
+                  style={FONT_DISPLAY}
+                >
+                  Tres manos, una misma escuela.
+                </h2>
+              </div>
+              <p className="max-w-sm text-[14px] leading-[1.65] text-[#161513]/75">
+                Cada sillón tiene un titular fijo. Conoce la especialidad de
+                cada barbero y agenda directo con quien mejor calza con tu
+                estilo.
+              </p>
+            </div>
+
+            <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {BARBERS.map((barber) => {
+                const isSelectedBarber = selectedBarberId === barber.id;
+                return (
+                  <article
+                    key={barber.id}
+                    className={`flex h-full flex-col justify-between border bg-[#F3EFE7] ${
+                      isSelectedBarber
+                        ? "border-[#5C1D24]"
+                        : "border-[#D6CFC2]"
+                    }`}
+                  >
+                    <div>
+                      {/* Monogram Crest Plate */}
+                      <div
+                        className={`flex items-center justify-between border-b border-[#D6CFC2] px-6 py-7 ${
+                          barber.plateTone === "oxblood"
+                            ? "bg-[#5C1D24] text-[#F3EFE7]"
+                            : "bg-[#161513] text-[#F3EFE7]"
+                        }`}
+                      >
+                        <div className="flex h-16 w-16 items-center justify-center border border-[#F3EFE7]/35">
+                          <span
+                            className="text-2xl font-bold tracking-[0.06em]"
+                            style={FONT_DISPLAY}
+                          >
+                            {barber.initials}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <p
+                            className="text-[10px] tracking-[0.2em] text-[#D6CFC2] uppercase"
+                            style={FONT_MONO}
+                          >
+                            {barber.chair}
+                          </p>
+                          <p
+                            className="mt-1 text-[11px] tracking-[0.08em] text-[#F3EFE7]"
+                            style={FONT_MONO}
+                          >
+                            {barber.experience}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="p-6">
+                        <p
+                          className="text-[10px] tracking-[0.18em] text-[#5C1D24] uppercase"
+                          style={FONT_MONO}
+                        >
+                          {barber.role}
+                        </p>
+                        <h3
+                          className="mt-2 text-2xl font-bold tracking-[-0.015em] text-[#161513]"
+                          style={FONT_DISPLAY}
+                        >
+                          {barber.name}
+                        </h3>
+                        <p
+                          className="mt-1.5 text-[11px] tracking-[0.06em] text-[#161513]/65"
+                          style={FONT_MONO}
+                        >
+                          {barber.specialty}
+                        </p>
+
+                        <blockquote className="mt-5 border-l-2 border-[#5C1D24] pl-4 text-[14px] leading-[1.65] text-[#161513]/85">
+                          “{barber.quote}”
+                        </blockquote>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-[#D6CFC2] p-6 pt-5">
+                      <div className="mb-4 flex items-center justify-between text-[10.5px]" style={FONT_MONO}>
+                        <span className="tracking-[0.14em] text-[#161513]/65 uppercase">
+                          Próximos turnos
+                        </span>
+                        <span className="tabular-nums text-[#161513]">
+                          {barber.nextSlots.join(" · ")} h
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleSelectBarber(
+                            barber.id,
+                            barber.nextSlots[0],
+                            true,
+                          )
+                        }
+                        className="inline-flex w-full cursor-pointer items-center justify-between rounded-none border border-[#161513] bg-[#FAF8F4] px-5 py-3 text-[10.5px] tracking-[0.16em] text-[#161513] uppercase transition-colors hover:border-[#5C1D24] hover:bg-[#5C1D24] hover:text-[#F3EFE7]"
+                        style={FONT_MONO}
+                      >
+                        <span>Reservar con {barber.firstName}</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 5 — LÁMINAS DE PROPORCIÓN (#lookbook) */}
         <section
           id="lookbook"
-          className="scroll-mt-16 border-b border-[#E5E5E2] bg-[#FFFFFF]"
+          className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#F3EFE7]"
         >
-          <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-12">
+          <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
             <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
               <div>
                 <p
-                  className="text-[11px] tracking-[0.22em] text-[#666662] uppercase"
+                  className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
                   style={FONT_MONO}
                 >
-                  03 — Lookbook &amp; Proporciones
+                  04 — Láminas de Proporción
                 </p>
                 <h2
-                  className="mt-4 text-4xl leading-[1.04] font-light tracking-[-0.035em] text-[#0A0A0A] sm:text-5xl"
+                  className="mt-3 text-3xl leading-[1.08] font-bold tracking-[-0.02em] text-[#161513] sm:text-5xl"
                   style={FONT_DISPLAY}
                 >
-                  Láminas de arquitectura capilar.
+                  Archivo de arquitectura capilar.
                 </h2>
               </div>
 
-              {/* Monochrome Filter Tabs */}
+              {/* Filter Tabs */}
               <div
                 role="tablist"
                 aria-label="Filtrar lookbook por estilo"
-                className="flex flex-wrap border border-[#0A0A0A]"
+                className="flex flex-wrap border border-[#161513]"
               >
                 {LOOKBOOK_FILTERS.map((filter, idx) => {
                   const isActive = lookbookFilter === filter;
@@ -1676,12 +2362,12 @@ export function CirujanosBarberSite() {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setLookbookFilter(filter)}
-                      className={`cursor-pointer rounded-none px-4 py-2.5 text-[11px] tracking-[0.16em] uppercase transition-colors ${
-                        idx !== 0 ? "border-l border-[#0A0A0A]" : ""
+                      className={`cursor-pointer rounded-none px-4 py-2.5 text-[10.5px] tracking-[0.16em] uppercase transition-colors ${
+                        idx !== 0 ? "border-l border-[#161513]" : ""
                       } ${
                         isActive
-                          ? "bg-[#0A0A0A] text-[#FFFFFF]"
-                          : "bg-[#FFFFFF] text-[#0A0A0A] hover:bg-[#F4F4F2]"
+                          ? "bg-[#5C1D24] text-[#F3EFE7]"
+                          : "bg-[#FAF8F4] text-[#161513] hover:bg-[#F3EFE7]"
                       }`}
                       style={FONT_MONO}
                     >
@@ -1692,55 +2378,55 @@ export function CirujanosBarberSite() {
               </div>
             </div>
 
-            {/* 3-Column Stone Plinth Specimen Grid */}
+            {/* 3-Column Specimen Plates */}
             <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {filteredLookbook.map((item) => (
                 <article
                   key={item.id}
-                  className="flex h-full flex-col justify-between border border-[#E5E5E2] bg-[#F4F4F2] p-5 sm:p-6"
+                  className="flex h-full flex-col justify-between border border-[#D6CFC2] bg-[#FAF8F4] p-5 sm:p-6"
                 >
                   <div>
                     <div className="flex items-center justify-between">
                       <span
-                        className="text-[10px] tabular-nums tracking-[0.2em] text-[#666662] uppercase"
+                        className="text-[10px] tabular-nums tracking-[0.2em] text-[#5C1D24] uppercase"
                         style={FONT_MONO}
                       >
                         {item.plate}
                       </span>
                       <span
-                        className="border border-[#E5E5E2] bg-[#FFFFFF] px-2 py-0.5 text-[9.5px] tracking-[0.16em] text-[#0A0A0A] uppercase"
+                        className="border border-[#D6CFC2] bg-[#F3EFE7] px-2 py-0.5 text-[9.5px] tracking-[0.16em] text-[#161513] uppercase"
                         style={FONT_MONO}
                       >
                         {item.category}
                       </span>
                     </div>
 
-                    {/* Crisp Monochrome SVG Plate on Flat #FFFFFF Ground */}
-                    <div className="mt-4 aspect-[280/160] w-full border border-[#E5E5E2] bg-[#FFFFFF]">
+                    {/* Flat Oxblood & Obsidian SVG Plate */}
+                    <div className="mt-4 aspect-[280/160] w-full border border-[#D6CFC2] bg-[#FAF8F4]">
                       <ProportionDiagram variant={item.diagram} />
                     </div>
 
                     <h3
-                      className="mt-5 text-[1.5rem] leading-[1.12] font-light tracking-[-0.03em] text-[#0A0A0A]"
+                      className="mt-5 text-[1.45rem] leading-[1.16] font-bold tracking-[-0.015em] text-[#161513]"
                       style={FONT_DISPLAY}
                     >
                       {item.title}
                     </h3>
-                    <p className="mt-2 text-[13.5px] leading-relaxed text-[#666662]">
+                    <p className="mt-2 text-[13.5px] leading-relaxed text-[#161513]/75">
                       {item.subtitle}
                     </p>
 
-                    <dl className="mt-5 grid grid-cols-3 gap-2 border-y border-[#E5E5E2] py-3">
+                    <dl className="mt-5 grid grid-cols-3 gap-2 border-y border-[#D6CFC2] py-3">
                       {item.notes.map((note) => (
                         <div key={note.label} className="min-w-0">
                           <dt
-                            className="text-[9px] tracking-[0.12em] text-[#666662] uppercase"
+                            className="text-[9px] tracking-[0.12em] text-[#161513]/65 uppercase"
                             style={FONT_MONO}
                           >
                             {note.label}
                           </dt>
                           <dd
-                            className="mt-1 text-[10.5px] leading-tight tabular-nums text-[#0A0A0A]"
+                            className="mt-1 text-[10.5px] leading-tight tabular-nums text-[#161513]"
                             style={FONT_MONO}
                           >
                             {note.value}
@@ -1749,7 +2435,7 @@ export function CirujanosBarberSite() {
                       ))}
                     </dl>
 
-                    <p className="mt-4 text-[12.5px] leading-relaxed text-[#666662]">
+                    <p className="mt-4 text-[12.5px] leading-relaxed text-[#161513]/75">
                       {item.summary}
                     </p>
                   </div>
@@ -1759,7 +2445,7 @@ export function CirujanosBarberSite() {
                     onClick={() =>
                       handleSelectService(item.linkedServiceId, true)
                     }
-                    className="mt-6 inline-flex cursor-pointer items-center justify-between border-t border-[#E5E5E2] pt-4 text-[10.5px] tracking-[0.18em] text-[#0A0A0A] uppercase transition-colors hover:text-[#666662]"
+                    className="mt-6 inline-flex cursor-pointer items-center justify-between border-t border-[#D6CFC2] pt-4 text-[10.5px] tracking-[0.16em] text-[#5C1D24] uppercase transition-colors hover:text-[#161513]"
                     style={FONT_MONO}
                   >
                     <span>Solicitar esta referencia</span>
@@ -1771,21 +2457,224 @@ export function CirujanosBarberSite() {
           </div>
         </section>
 
-        {/* SECTION 4 — RESERVA (MINIMAL 2-COLUMN STUDIO SLIP) */}
+        {/* SECTION 6 — MEMBRESÍA CLUB CIRUJANOS & FAQ (#membresia) */}
         <section
-          id="reserva"
-          className="scroll-mt-16 bg-[#FFFFFF]"
+          id="membresia"
+          className="scroll-mt-20 border-b border-[#D6CFC2] bg-[#FAF8F4]"
         >
-          <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-12">
+          <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
+            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+              <div>
+                <p
+                  className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
+                  style={FONT_MONO}
+                >
+                  05 — Membresía &amp; Preguntas
+                </p>
+                <h2
+                  className="mt-3 text-3xl leading-[1.08] font-bold tracking-[-0.02em] text-[#161513] sm:text-5xl"
+                  style={FONT_DISPLAY}
+                >
+                  Club Cirujanos.
+                </h2>
+              </div>
+              <p className="max-w-sm text-[14px] leading-[1.65] text-[#161513]/75">
+                Pases pensados para quienes mantienen una agenda constante y
+                prefieren reservar el mismo sillón todo el año.
+              </p>
+            </div>
+
+            {/* 3 Membership Tiers */}
+            <div className="mt-12 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
+              {MEMBERSHIP_TIERS.map((tier) => (
+                <article
+                  key={tier.id}
+                  className={`flex h-full flex-col justify-between border bg-[#F3EFE7] p-6 sm:p-8 ${
+                    tier.featured
+                      ? "border-[#5C1D24] border-t-4 border-t-[#5C1D24]"
+                      : "border-[#D6CFC2] border-t-2 border-t-[#161513]"
+                  }`}
+                >
+                  <div>
+                    <div className="flex min-h-[24px] items-center justify-between gap-2">
+                      <span
+                        className="text-[10px] tracking-[0.16em] text-[#161513]/65 uppercase"
+                        style={FONT_MONO}
+                      >
+                        {tier.cadence}
+                      </span>
+                      {tier.badge && (
+                        <span
+                          className="shrink-0 bg-[#5C1D24] px-2.5 py-0.5 text-[9.5px] tracking-[0.14em] text-[#F3EFE7] uppercase"
+                          style={FONT_MONO}
+                        >
+                          {tier.badge}
+                        </span>
+                      )}
+                    </div>
+
+                    <h3
+                      className="mt-4 text-2xl font-bold tracking-[-0.015em] text-[#161513]"
+                      style={FONT_DISPLAY}
+                    >
+                      {tier.name}
+                    </h3>
+
+                    <div className="mt-4 border-y border-[#D6CFC2] py-4">
+                      <p className="flex items-baseline gap-2">
+                        <span
+                          className="text-[13px] tracking-[0.06em] text-[#5C1D24]"
+                          style={FONT_MONO}
+                        >
+                          S/
+                        </span>
+                        <span
+                          className="text-4xl font-bold tabular-nums tracking-[-0.02em] text-[#161513]"
+                          style={FONT_DISPLAY}
+                        >
+                          {tier.price}
+                        </span>
+                      </p>
+                      <p
+                        className="mt-1 text-[10.5px] tracking-[0.08em] text-[#161513]/70"
+                        style={FONT_MONO}
+                      >
+                        {tier.equivalent}
+                      </p>
+                    </div>
+
+                    <p className="mt-5 text-[13.5px] leading-[1.65] text-[#161513]/80">
+                      {tier.summary}
+                    </p>
+
+                    <ul className="mt-6 space-y-3">
+                      {tier.benefits.map((benefit) => (
+                        <li
+                          key={benefit}
+                          className="flex items-start gap-2.5 text-[13.5px] leading-snug text-[#161513]"
+                        >
+                          <Check
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5C1D24]"
+                            aria-hidden="true"
+                          />
+                          <span>{benefit}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleSelectService(tier.linkedServiceId, true)
+                    }
+                    className={`mt-8 inline-flex w-full cursor-pointer items-center justify-between rounded-none border px-5 py-3.5 text-[10.5px] tracking-[0.18em] uppercase transition-colors ${
+                      tier.featured
+                        ? "border-[#5C1D24] bg-[#5C1D24] text-[#F3EFE7] hover:border-[#161513] hover:bg-[#161513]"
+                        : "border-[#161513] bg-[#FAF8F4] text-[#161513] hover:border-[#5C1D24] hover:bg-[#5C1D24] hover:text-[#F3EFE7]"
+                    }`}
+                    style={FONT_MONO}
+                  >
+                    <span>{tier.ctaLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </article>
+              ))}
+            </div>
+
+            {/* Expandable FAQ Accordion */}
+            <div className="mt-20 grid grid-cols-1 gap-10 border-t border-[#D6CFC2] pt-14 lg:grid-cols-12 lg:gap-12">
+              <div className="lg:col-span-4">
+                <p
+                  className="text-[10.5px] tracking-[0.2em] text-[#5C1D24] uppercase"
+                  style={FONT_MONO}
+                >
+                  Antes de tu visita
+                </p>
+                <h3
+                  className="mt-3 text-3xl leading-[1.12] font-bold tracking-[-0.015em] text-[#161513]"
+                  style={FONT_DISPLAY}
+                >
+                  Preguntas frecuentes.
+                </h3>
+                <p className="mt-4 text-[14px] leading-[1.7] text-[#161513]/75">
+                  Si preparas una boda, sesión fotográfica o necesitas un bloque
+                  temprano fuera de carta, escríbenos directo al estudio.
+                </p>
+                <p
+                  className="mt-5 inline-flex items-center gap-2 text-[12px] tabular-nums text-[#5C1D24]"
+                  style={FONT_MONO}
+                >
+                  <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                  +51 987 412 030
+                </p>
+              </div>
+
+              <div className="divide-y divide-[#D6CFC2] border-y border-[#D6CFC2] lg:col-span-8">
+                {FAQ_ITEMS.map((faq) => {
+                  const isOpen = openFaqId === faq.id;
+                  const answerId = `faq-answer-${faq.id}`;
+                  return (
+                    <div key={faq.id}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenFaqId((prev) =>
+                            prev === faq.id ? null : faq.id,
+                          )
+                        }
+                        aria-expanded={isOpen}
+                        aria-controls={answerId}
+                        className="flex w-full cursor-pointer items-center justify-between gap-6 py-5 text-left transition-colors hover:text-[#5C1D24]"
+                      >
+                        <span
+                          className="text-lg font-semibold leading-snug text-[#161513] sm:text-[1.2rem]"
+                          style={FONT_DISPLAY}
+                        >
+                          {faq.question}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center border ${
+                            isOpen
+                              ? "border-[#5C1D24] bg-[#5C1D24] text-[#F3EFE7]"
+                              : "border-[#D6CFC2] bg-[#F3EFE7] text-[#161513]"
+                          }`}
+                        >
+                          {isOpen ? (
+                            <Minus className="h-3 w-3" />
+                          ) : (
+                            <Plus className="h-3 w-3" />
+                          )}
+                        </span>
+                      </button>
+                      {isOpen && (
+                        <div id={answerId} className="pb-6 pr-10">
+                          <p className="text-[14px] leading-[1.7] text-[#161513]/80">
+                            {faq.answer}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 7 — RESERVA PRIVADA DE SILLÓN (#reserva) */}
+        <section id="reserva" className="scroll-mt-20 bg-[#F3EFE7]">
+          <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
             <div className="mb-12">
               <p
-                className="text-[11px] tracking-[0.22em] text-[#666662] uppercase"
+                className="text-[10.5px] tracking-[0.22em] text-[#5C1D24] uppercase"
                 style={FONT_MONO}
               >
-                04 — Reserva Privada
+                06 — Reserva Privada
               </p>
               <h2
-                className="mt-4 text-4xl leading-[1.04] font-light tracking-[-0.035em] text-[#0A0A0A] sm:text-5xl"
+                className="mt-3 text-3xl leading-[1.08] font-bold tracking-[-0.02em] text-[#161513] sm:text-5xl"
                 style={FONT_DISPLAY}
               >
                 Agenda tu sillón.
@@ -1795,32 +2684,34 @@ export function CirujanosBarberSite() {
             <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
               {/* Left Rail: Live Booking Slip Summary */}
               <div className="lg:col-span-4">
-                <div className="border border-[#E5E5E2] bg-[#F4F4F2] p-6 sm:p-7">
-                  <div className="flex items-center justify-between border-b border-[#E5E5E2] pb-4">
+                <div className="border border-[#D6CFC2] border-t-2 border-t-[#5C1D24] bg-[#FAF8F4] p-6 sm:p-7">
+                  <div className="flex items-center justify-between border-b border-[#D6CFC2] pb-4">
                     <span
-                      className="text-[10px] tracking-[0.2em] text-[#0A0A0A] uppercase"
+                      className="text-[10px] tracking-[0.2em] text-[#5C1D24] uppercase"
                       style={FONT_MONO}
                     >
                       Resumen de sesión
                     </span>
                     <Scissors
-                      className="h-3.5 w-3.5 text-[#0A0A0A]"
+                      className="h-3.5 w-3.5 text-[#5C1D24]"
                       aria-hidden="true"
                     />
                   </div>
 
                   <dl className="mt-5 space-y-4">
-                    <div className="flex items-start justify-between gap-4 border-b border-[#E5E5E2] pb-3.5">
+                    <div className="flex items-start justify-between gap-4 border-b border-[#D6CFC2] pb-3.5">
                       <dt
-                        className="text-[10px] tracking-[0.16em] text-[#666662] uppercase"
+                        className="text-[10px] tracking-[0.16em] text-[#161513]/65 uppercase"
                         style={FONT_MONO}
                       >
                         Servicio
                       </dt>
-                      <dd className="text-right text-[13.5px] text-[#0A0A0A]">
-                        <span className="block">{selectedService.name}</span>
+                      <dd className="text-right text-[13.5px] text-[#161513]">
+                        <span className="block font-medium">
+                          {selectedService.name}
+                        </span>
                         <span
-                          className="mt-0.5 block text-[10px] tabular-nums text-[#666662]"
+                          className="mt-0.5 block text-[10px] tabular-nums text-[#161513]/65"
                           style={FONT_MONO}
                         >
                           {selectedService.code} · {selectedService.durationMin}{" "}
@@ -1829,42 +2720,42 @@ export function CirujanosBarberSite() {
                       </dd>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 border-b border-[#E5E5E2] pb-3.5">
+                    <div className="flex items-center justify-between gap-4 border-b border-[#D6CFC2] pb-3.5">
                       <dt
-                        className="text-[10px] tracking-[0.16em] text-[#666662] uppercase"
+                        className="text-[10px] tracking-[0.16em] text-[#161513]/65 uppercase"
                         style={FONT_MONO}
                       >
                         Barbero
                       </dt>
-                      <dd className="text-right text-[13.5px] text-[#0A0A0A]">
+                      <dd className="text-right text-[13.5px] font-medium text-[#161513]">
                         {selectedBarber.name}
                       </dd>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 border-b border-[#E5E5E2] pb-3.5">
+                    <div className="flex items-center justify-between gap-4 border-b border-[#D6CFC2] pb-3.5">
                       <dt
-                        className="text-[10px] tracking-[0.16em] text-[#666662] uppercase"
+                        className="text-[10px] tracking-[0.16em] text-[#161513]/65 uppercase"
                         style={FONT_MONO}
                       >
                         Fecha
                       </dt>
                       <dd
-                        className="text-right text-[12.5px] tabular-nums text-[#0A0A0A]"
+                        className="text-right text-[12.5px] tabular-nums text-[#161513]"
                         style={FONT_MONO}
                       >
                         {formatIsoDateEs(selectedDate)}
                       </dd>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 border-b border-[#E5E5E2] pb-3.5">
+                    <div className="flex items-center justify-between gap-4 border-b border-[#D6CFC2] pb-3.5">
                       <dt
-                        className="text-[10px] tracking-[0.16em] text-[#666662] uppercase"
+                        className="text-[10px] tracking-[0.16em] text-[#161513]/65 uppercase"
                         style={FONT_MONO}
                       >
                         Hora
                       </dt>
                       <dd
-                        className="text-right text-[12.5px] tabular-nums text-[#0A0A0A]"
+                        className="text-right text-[12.5px] tabular-nums text-[#161513]"
                         style={FONT_MONO}
                       >
                         {selectedTime} h
@@ -1873,13 +2764,13 @@ export function CirujanosBarberSite() {
 
                     <div className="flex items-baseline justify-between pt-2">
                       <dt
-                        className="text-[10px] tracking-[0.2em] text-[#666662] uppercase"
+                        className="text-[10px] tracking-[0.2em] text-[#161513]/65 uppercase"
                         style={FONT_MONO}
                       >
                         Total en estudio
                       </dt>
                       <dd
-                        className="text-2xl font-medium tabular-nums text-[#0A0A0A]"
+                        className="text-2xl font-semibold tabular-nums text-[#5C1D24]"
                         style={FONT_MONO}
                       >
                         S/ {selectedService.price}
@@ -1887,10 +2778,10 @@ export function CirujanosBarberSite() {
                     </div>
                   </dl>
 
-                  <div className="mt-6 border-t border-[#E5E5E2] pt-5 text-[12.5px] leading-relaxed text-[#666662]">
+                  <div className="mt-6 border-t border-[#D6CFC2] pt-5 text-[12.5px] leading-relaxed text-[#161513]/75">
                     <p className="flex items-start gap-2">
                       <MapPin
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0A0A0A]"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5C1D24]"
                         aria-hidden="true"
                       />
                       <span>
@@ -1900,7 +2791,7 @@ export function CirujanosBarberSite() {
                     </p>
                     <p className="mt-2.5 flex items-start gap-2">
                       <Clock
-                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0A0A0A]"
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5C1D24]"
                         aria-hidden="true"
                       />
                       <span>
@@ -1912,42 +2803,42 @@ export function CirujanosBarberSite() {
                 </div>
               </div>
 
-              {/* Right Column: Minimal Form or Confirmed Ticket */}
+              {/* Right Column: Booking Form or Confirmed Ticket */}
               <div className="lg:col-span-8">
                 {ticket ? (
                   <div
                     role="status"
                     aria-live="polite"
-                    className="relative border border-[#0A0A0A] bg-[#FFFFFF] p-6 sm:p-10"
+                    className="relative border border-[#5C1D24] bg-[#FAF8F4] p-6 sm:p-10"
                   >
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute -left-px -top-px h-3 w-3 border-l-2 border-t-2 border-[#0A0A0A]"
+                      className="pointer-events-none absolute -left-px -top-px h-3.5 w-3.5 border-l-2 border-t-2 border-[#5C1D24]"
                     />
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute -right-px -top-px h-3 w-3 border-r-2 border-t-2 border-[#0A0A0A]"
+                      className="pointer-events-none absolute -right-px -top-px h-3.5 w-3.5 border-r-2 border-t-2 border-[#5C1D24]"
                     />
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute -bottom-px -left-px h-3 w-3 border-b-2 border-l-2 border-[#0A0A0A]"
+                      className="pointer-events-none absolute -bottom-px -left-px h-3.5 w-3.5 border-b-2 border-l-2 border-[#5C1D24]"
                     />
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute -bottom-px -right-px h-3 w-3 border-b-2 border-r-2 border-[#0A0A0A]"
+                      className="pointer-events-none absolute -bottom-px -right-px h-3.5 w-3.5 border-b-2 border-r-2 border-[#5C1D24]"
                     />
 
-                    <div className="flex flex-col gap-4 border-b border-[#E5E5E2] pb-6 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex flex-col gap-4 border-b border-[#D6CFC2] pb-6 sm:flex-row sm:items-start sm:justify-between">
                       <div>
                         <p
-                          className="inline-flex items-center gap-2 text-[10px] tracking-[0.22em] text-[#0A0A0A] uppercase"
+                          className="inline-flex items-center gap-2 text-[10px] tracking-[0.22em] text-[#5C1D24] uppercase"
                           style={FONT_MONO}
                         >
                           <Check className="h-3.5 w-3.5" />
                           Turno confirmado · Boleto digital
                         </p>
                         <h3
-                          className="mt-3 text-3xl leading-tight font-light tracking-[-0.03em] text-[#0A0A0A] sm:text-4xl"
+                          className="mt-3 text-3xl leading-tight font-bold tracking-[-0.02em] text-[#161513] sm:text-4xl"
                           style={FONT_DISPLAY}
                         >
                           Te esperamos en el estudio, {ticket.clientName}.
@@ -1955,25 +2846,25 @@ export function CirujanosBarberSite() {
                       </div>
 
                       <span
-                        className="self-start border border-[#0A0A0A] bg-[#0A0A0A] px-3 py-1.5 text-[10px] tracking-[0.18em] text-[#FFFFFF] uppercase"
+                        className="self-start border border-[#5C1D24] bg-[#5C1D24] px-3 py-1.5 text-[10px] tracking-[0.18em] text-[#F3EFE7] uppercase"
                         style={FONT_MONO}
                       >
                         Pago en local
                       </span>
                     </div>
 
-                    {/* Ticket Code + Monochrome Barcode */}
-                    <div className="mt-6 flex flex-col justify-between gap-5 border-b border-dashed border-[#0A0A0A] pb-6 sm:flex-row sm:items-center">
+                    {/* Ticket Code + Barcode */}
+                    <div className="mt-6 flex flex-col justify-between gap-5 border-b border-dashed border-[#5C1D24] pb-6 sm:flex-row sm:items-center">
                       <div className="min-w-0">
                         <p
-                          className="text-[10px] tracking-[0.2em] text-[#666662] uppercase"
+                          className="text-[10px] tracking-[0.2em] text-[#161513]/65 uppercase"
                           style={FONT_MONO}
                         >
                           Código de reserva
                         </p>
                         <div className="mt-1.5 flex flex-wrap items-center gap-3">
                           <span
-                            className="break-all text-base tabular-nums tracking-[0.06em] text-[#0A0A0A] sm:text-lg"
+                            className="break-all text-base font-medium tabular-nums tracking-[0.06em] text-[#161513] sm:text-lg"
                             style={FONT_MONO}
                           >
                             {ticket.code}
@@ -1981,7 +2872,7 @@ export function CirujanosBarberSite() {
                           <button
                             type="button"
                             onClick={() => handleCopyCode(ticket.code)}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-none border border-[#0A0A0A] bg-[#FFFFFF] px-2.5 py-1 text-[10px] tracking-[0.14em] text-[#0A0A0A] uppercase transition-colors hover:bg-[#0A0A0A] hover:text-[#FFFFFF]"
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-none border border-[#161513] bg-[#F3EFE7] px-2.5 py-1 text-[10px] tracking-[0.14em] text-[#161513] uppercase transition-colors hover:border-[#5C1D24] hover:bg-[#5C1D24] hover:text-[#F3EFE7]"
                             style={FONT_MONO}
                           >
                             {copiedCode ? (
@@ -2011,7 +2902,7 @@ export function CirujanosBarberSite() {
                             y={32 - bar.h}
                             width={bar.w}
                             height={bar.h}
-                            fill="#0A0A0A"
+                            fill="#161513"
                           />
                         ))}
                       </svg>
@@ -2021,16 +2912,16 @@ export function CirujanosBarberSite() {
                     <dl className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
                       <div>
                         <dt
-                          className="text-[10px] tracking-[0.18em] text-[#666662] uppercase"
+                          className="text-[10px] tracking-[0.18em] text-[#161513]/65 uppercase"
                           style={FONT_MONO}
                         >
                           Servicio
                         </dt>
-                        <dd className="mt-1 text-[14px] text-[#0A0A0A]">
+                        <dd className="mt-1 text-[14px] font-medium text-[#161513]">
                           {ticket.service.name}
                         </dd>
                         <dd
-                          className="text-[11px] tabular-nums text-[#666662]"
+                          className="text-[11px] tabular-nums text-[#161513]/70"
                           style={FONT_MONO}
                         >
                           {ticket.service.durationMin} min
@@ -2038,16 +2929,16 @@ export function CirujanosBarberSite() {
                       </div>
                       <div>
                         <dt
-                          className="text-[10px] tracking-[0.18em] text-[#666662] uppercase"
+                          className="text-[10px] tracking-[0.18em] text-[#161513]/65 uppercase"
                           style={FONT_MONO}
                         >
                           Especialista
                         </dt>
-                        <dd className="mt-1 text-[14px] text-[#0A0A0A]">
+                        <dd className="mt-1 text-[14px] font-medium text-[#161513]">
                           {ticket.barber.name}
                         </dd>
                         <dd
-                          className="text-[11px] text-[#666662]"
+                          className="text-[11px] text-[#161513]/70"
                           style={FONT_MONO}
                         >
                           {ticket.barber.chair}
@@ -2055,19 +2946,19 @@ export function CirujanosBarberSite() {
                       </div>
                       <div>
                         <dt
-                          className="text-[10px] tracking-[0.18em] text-[#666662] uppercase"
+                          className="text-[10px] tracking-[0.18em] text-[#161513]/65 uppercase"
                           style={FONT_MONO}
                         >
                           Fecha y hora
                         </dt>
                         <dd
-                          className="mt-1 text-[13.5px] tabular-nums text-[#0A0A0A]"
+                          className="mt-1 text-[13.5px] tabular-nums text-[#161513]"
                           style={FONT_MONO}
                         >
                           {formatIsoDateEs(ticket.dateIso)}
                         </dd>
                         <dd
-                          className="text-[11px] tabular-nums text-[#666662]"
+                          className="text-[11px] tabular-nums text-[#161513]/70"
                           style={FONT_MONO}
                         >
                           {ticket.time} h
@@ -2075,13 +2966,13 @@ export function CirujanosBarberSite() {
                       </div>
                       <div>
                         <dt
-                          className="text-[10px] tracking-[0.18em] text-[#666662] uppercase"
+                          className="text-[10px] tracking-[0.18em] text-[#161513]/65 uppercase"
                           style={FONT_MONO}
                         >
                           Contacto
                         </dt>
                         <dd
-                          className="mt-1 text-[13.5px] tabular-nums text-[#0A0A0A]"
+                          className="mt-1 text-[13.5px] tabular-nums text-[#161513]"
                           style={FONT_MONO}
                         >
                           {ticket.clientPhone}
@@ -2089,24 +2980,24 @@ export function CirujanosBarberSite() {
                       </div>
                       <div className="sm:col-span-2 md:col-span-1">
                         <dt
-                          className="text-[10px] tracking-[0.18em] text-[#666662] uppercase"
+                          className="text-[10px] tracking-[0.18em] text-[#161513]/65 uppercase"
                           style={FONT_MONO}
                         >
                           Sede
                         </dt>
-                        <dd className="mt-1 text-[13px] text-[#0A0A0A]">
+                        <dd className="mt-1 text-[13px] text-[#161513]">
                           Av. Gral. Trinidad Morán 498, Lince
                         </dd>
                       </div>
                       <div>
                         <dt
-                          className="text-[10px] tracking-[0.18em] text-[#666662] uppercase"
+                          className="text-[10px] tracking-[0.18em] text-[#161513]/65 uppercase"
                           style={FONT_MONO}
                         >
                           Total a pagar
                         </dt>
                         <dd
-                          className="mt-1 text-2xl font-medium tabular-nums text-[#0A0A0A]"
+                          className="mt-1 text-2xl font-semibold tabular-nums text-[#5C1D24]"
                           style={FONT_MONO}
                         >
                           S/ {ticket.service.price}
@@ -2114,14 +3005,14 @@ export function CirujanosBarberSite() {
                       </div>
                     </dl>
 
-                    <div className="mt-8 flex flex-col gap-3 border-t border-[#E5E5E2] pt-6 sm:flex-row sm:items-center sm:justify-between">
-                      <p className="text-[12.5px] text-[#666662]">
+                    <div className="mt-8 flex flex-col gap-3 border-t border-[#D6CFC2] pt-6 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-[12.5px] text-[#161513]/75">
                         Presenta este código en recepción al llegar al estudio.
                       </p>
                       <button
                         type="button"
                         onClick={handleResetBooking}
-                        className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-none border border-[#0A0A0A] bg-[#FFFFFF] px-5 py-2.5 text-[11px] tracking-[0.18em] text-[#0A0A0A] uppercase transition-colors hover:bg-[#0A0A0A] hover:text-[#FFFFFF]"
+                        className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-none border border-[#161513] bg-[#F3EFE7] px-5 py-2.5 text-[10.5px] tracking-[0.18em] text-[#161513] uppercase transition-colors hover:border-[#5C1D24] hover:bg-[#5C1D24] hover:text-[#F3EFE7]"
                         style={FONT_MONO}
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
@@ -2133,13 +3024,13 @@ export function CirujanosBarberSite() {
                   <form
                     onSubmit={handleBookingSubmit}
                     noValidate
-                    className="space-y-9 bg-[#FFFFFF]"
+                    className="space-y-9 border border-[#D6CFC2] bg-[#FAF8F4] p-6 sm:p-9"
                   >
                     {/* 1. Service */}
                     <div>
                       <label
                         htmlFor="cirujanos-service-select"
-                        className="block text-[10px] tracking-[0.22em] text-[#666662] uppercase"
+                        className="block text-[10px] tracking-[0.22em] text-[#5C1D24] uppercase"
                         style={FONT_MONO}
                       >
                         01 / Servicio seleccionado
@@ -2151,13 +3042,13 @@ export function CirujanosBarberSite() {
                           onChange={(e) =>
                             handleSelectService(e.target.value, false)
                           }
-                          className="w-full cursor-pointer appearance-none rounded-none border-0 border-b border-[#0A0A0A] bg-transparent py-3 pr-10 text-[15px] text-[#0A0A0A] focus:outline-none"
+                          className="w-full cursor-pointer appearance-none rounded-none border-0 border-b border-[#161513] bg-transparent py-3 pr-10 text-[15px] text-[#161513] focus:border-[#5C1D24] focus:outline-none"
                         >
                           {CATEGORIES.map((category) => (
                             <optgroup
                               key={category}
                               label={category}
-                              className="bg-[#FFFFFF] text-[#0A0A0A]"
+                              className="bg-[#FAF8F4] text-[#161513]"
                             >
                               {SERVICES.filter(
                                 (s) => s.category === category,
@@ -2165,7 +3056,7 @@ export function CirujanosBarberSite() {
                                 <option
                                   key={service.id}
                                   value={service.id}
-                                  className="bg-[#FFFFFF] text-[#0A0A0A]"
+                                  className="bg-[#FAF8F4] text-[#161513]"
                                 >
                                   {service.code} — {service.name} (
                                   {service.durationMin} min · S/ {service.price}
@@ -2177,7 +3068,7 @@ export function CirujanosBarberSite() {
                         </select>
                         <ChevronDown
                           aria-hidden="true"
-                          className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-[#0A0A0A]"
+                          className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5C1D24]"
                         />
                       </div>
                     </div>
@@ -2185,7 +3076,7 @@ export function CirujanosBarberSite() {
                     {/* 2. Barber Selection */}
                     <fieldset>
                       <legend
-                        className="text-[10px] tracking-[0.22em] text-[#666662] uppercase"
+                        className="text-[10px] tracking-[0.22em] text-[#5C1D24] uppercase"
                         style={FONT_MONO}
                       >
                         02 / Barbero
@@ -2197,20 +3088,20 @@ export function CirujanosBarberSite() {
                             <button
                               key={barber.id}
                               type="button"
-                              onClick={() => setSelectedBarberId(barber.id)}
+                              onClick={() => handleSelectBarber(barber.id)}
                               aria-pressed={isActive}
                               className={`cursor-pointer rounded-none border p-4 text-left transition-colors ${
                                 isActive
-                                  ? "border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]"
-                                  : "border-[#E5E5E2] bg-[#FFFFFF] text-[#0A0A0A] hover:border-[#0A0A0A]"
+                                  ? "border-[#5C1D24] bg-[#5C1D24] text-[#F3EFE7]"
+                                  : "border-[#D6CFC2] bg-[#F3EFE7] text-[#161513] hover:border-[#5C1D24]"
                               }`}
                             >
                               <div className="flex items-center justify-between">
                                 <span
                                   className={`text-[10px] tabular-nums tracking-[0.16em] uppercase ${
                                     isActive
-                                      ? "text-[#E5E5E2]"
-                                      : "text-[#666662]"
+                                      ? "text-[#D6CFC2]"
+                                      : "text-[#161513]/65"
                                   }`}
                                   style={FONT_MONO}
                                 >
@@ -2218,14 +3109,14 @@ export function CirujanosBarberSite() {
                                 </span>
                                 {isActive && (
                                   <Check
-                                    className="h-3.5 w-3.5 text-[#FFFFFF]"
+                                    className="h-3.5 w-3.5 text-[#F3EFE7]"
                                     aria-hidden="true"
                                   />
                                 )}
                               </div>
                               <p
-                                className={`mt-2 text-lg font-light tracking-[-0.02em] ${
-                                  isActive ? "text-[#FFFFFF]" : "text-[#0A0A0A]"
+                                className={`mt-2 text-lg font-bold tracking-[-0.015em] ${
+                                  isActive ? "text-[#F3EFE7]" : "text-[#161513]"
                                 }`}
                                 style={FONT_DISPLAY}
                               >
@@ -2234,8 +3125,8 @@ export function CirujanosBarberSite() {
                               <p
                                 className={`mt-1 text-[11.5px] leading-snug ${
                                   isActive
-                                    ? "text-[#E5E5E2]"
-                                    : "text-[#666662]"
+                                    ? "text-[#D6CFC2]"
+                                    : "text-[#161513]/70"
                                 }`}
                               >
                                 {barber.specialty}
@@ -2251,7 +3142,7 @@ export function CirujanosBarberSite() {
                       <div className="sm:col-span-5">
                         <label
                           htmlFor="cirujanos-date-input"
-                          className="block text-[10px] tracking-[0.22em] text-[#666662] uppercase"
+                          className="block text-[10px] tracking-[0.22em] text-[#5C1D24] uppercase"
                           style={FONT_MONO}
                         >
                           03 / Fecha
@@ -2263,14 +3154,14 @@ export function CirujanosBarberSite() {
                           min="2027-01-01"
                           max="2027-12-31"
                           onChange={(e) => setSelectedDate(e.target.value)}
-                          className="mt-2.5 w-full rounded-none border-0 border-b border-[#0A0A0A] bg-transparent py-3 text-[13.5px] tabular-nums text-[#0A0A0A] [color-scheme:light] focus:outline-none"
+                          className="mt-2.5 w-full rounded-none border-0 border-b border-[#161513] bg-transparent py-3 text-[13.5px] tabular-nums text-[#161513] [color-scheme:light] focus:border-[#5C1D24] focus:outline-none"
                           style={FONT_MONO}
                         />
                       </div>
 
                       <fieldset className="sm:col-span-7">
                         <legend
-                          className="text-[10px] tracking-[0.22em] text-[#666662] uppercase"
+                          className="text-[10px] tracking-[0.22em] text-[#5C1D24] uppercase"
                           style={FONT_MONO}
                         >
                           04 / Horario disponible
@@ -2286,8 +3177,8 @@ export function CirujanosBarberSite() {
                                 aria-pressed={isActive}
                                 className={`cursor-pointer rounded-none border py-2.5 text-[12px] tabular-nums tracking-[0.08em] transition-colors ${
                                   isActive
-                                    ? "border-[#0A0A0A] bg-[#0A0A0A] text-[#FFFFFF]"
-                                    : "border-[#E5E5E2] bg-[#FFFFFF] text-[#0A0A0A] hover:border-[#0A0A0A]"
+                                    ? "border-[#5C1D24] bg-[#5C1D24] text-[#F3EFE7]"
+                                    : "border-[#D6CFC2] bg-[#F3EFE7] text-[#161513] hover:border-[#5C1D24]"
                                 }`}
                                 style={FONT_MONO}
                               >
@@ -2299,12 +3190,12 @@ export function CirujanosBarberSite() {
                       </fieldset>
                     </div>
 
-                    {/* 4. Client Details (Bottom-border Inputs) */}
+                    {/* 4. Client Details */}
                     <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
                       <div>
                         <label
                           htmlFor="cirujanos-client-name"
-                          className="block text-[10px] tracking-[0.22em] text-[#666662] uppercase"
+                          className="block text-[10px] tracking-[0.22em] text-[#5C1D24] uppercase"
                           style={FONT_MONO}
                         >
                           05 / Nombre completo
@@ -2319,14 +3210,14 @@ export function CirujanosBarberSite() {
                           }}
                           placeholder="Ej. Sebastián Vargas"
                           autoComplete="name"
-                          className="mt-2.5 w-full rounded-none border-0 border-b border-[#0A0A0A] bg-transparent py-3 text-[14.5px] text-[#0A0A0A] placeholder:text-[#666662] focus:outline-none"
+                          className="mt-2.5 w-full rounded-none border-0 border-b border-[#161513] bg-transparent py-3 text-[14.5px] text-[#161513] placeholder:text-[#161513]/45 focus:border-[#5C1D24] focus:outline-none"
                         />
                       </div>
 
                       <div>
                         <label
                           htmlFor="cirujanos-client-phone"
-                          className="block text-[10px] tracking-[0.22em] text-[#666662] uppercase"
+                          className="block text-[10px] tracking-[0.22em] text-[#5C1D24] uppercase"
                           style={FONT_MONO}
                         >
                           06 / Teléfono / WhatsApp
@@ -2341,7 +3232,7 @@ export function CirujanosBarberSite() {
                           }}
                           placeholder="Ej. 987 412 030"
                           autoComplete="tel"
-                          className="mt-2.5 w-full rounded-none border-0 border-b border-[#0A0A0A] bg-transparent py-3 text-[14.5px] tabular-nums text-[#0A0A0A] placeholder:text-[#666662] focus:outline-none"
+                          className="mt-2.5 w-full rounded-none border-0 border-b border-[#161513] bg-transparent py-3 text-[14.5px] tabular-nums text-[#161513] placeholder:text-[#161513]/45 focus:border-[#5C1D24] focus:outline-none"
                           style={FONT_MONO}
                         />
                       </div>
@@ -2350,22 +3241,22 @@ export function CirujanosBarberSite() {
                     {formError && (
                       <p
                         role="alert"
-                        className="border-l-2 border-[#0A0A0A] bg-[#F4F4F2] px-4 py-3 text-[13px] text-[#0A0A0A]"
+                        className="border-l-2 border-[#5C1D24] bg-[#F3EFE7] px-4 py-3 text-[13px] text-[#5C1D24]"
                       >
                         {formError}
                       </p>
                     )}
 
-                    <div className="flex flex-col gap-4 border-t border-[#E5E5E2] pt-6 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-4 border-t border-[#D6CFC2] pt-6 sm:flex-row sm:items-center sm:justify-between">
                       <p
-                        className="text-[11px] tracking-[0.06em] text-[#666662]"
+                        className="text-[11px] tracking-[0.06em] text-[#161513]/70"
                         style={FONT_MONO}
                       >
                         Sin cargo adelantado · Cancelación libre hasta 4 h antes
                       </p>
                       <button
                         type="submit"
-                        className="inline-flex cursor-pointer items-center justify-center gap-3 rounded-none border border-[#0A0A0A] bg-[#0A0A0A] px-8 py-3.5 text-[11px] tracking-[0.2em] text-[#FFFFFF] uppercase transition-colors hover:bg-[#FFFFFF] hover:text-[#0A0A0A]"
+                        className="inline-flex cursor-pointer items-center justify-center gap-3 rounded-none border border-[#5C1D24] bg-[#5C1D24] px-8 py-3.5 text-[10.5px] tracking-[0.2em] text-[#F3EFE7] uppercase transition-colors hover:border-[#161513] hover:bg-[#161513]"
                         style={FONT_MONO}
                       >
                         <span>Confirmar reserva</span>
@@ -2380,24 +3271,29 @@ export function CirujanosBarberSite() {
         </section>
       </main>
 
-      {/* Inverted Monochrome Colophon Footer (pb-24 clears ShowcaseFloatingBar) */}
-      <footer className="bg-[#0A0A0A] pb-24 pt-16 text-[#FFFFFF]">
+      {/* Obsidian Ink Heritage Colophon Footer (pb-24 clears ShowcaseFloatingBar) */}
+      <footer className="bg-[#161513] pb-24 pt-16 text-[#F3EFE7]">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <div className="grid grid-cols-1 gap-10 border-b border-[#FFFFFF]/20 pb-12 md:grid-cols-12">
+          <div className="grid grid-cols-1 gap-10 border-b border-[#D6CFC2]/20 pb-12 md:grid-cols-12">
             <div className="md:col-span-5">
-              <p
-                className="text-2xl font-light tracking-[0.26em] text-[#FFFFFF] uppercase"
-                style={FONT_DISPLAY}
-              >
-                CIRUJANOS
-              </p>
-              <p
-                className="mt-2 text-[10px] tracking-[0.22em] text-[#E5E5E2] uppercase"
-                style={FONT_MONO}
-              >
-                Barber Studio · Lince, Lima
-              </p>
-              <p className="mt-5 max-w-sm text-[13.5px] leading-relaxed text-[#E5E5E2]">
+              <div className="flex items-center gap-3.5">
+                <ClubMonogram dark />
+                <div>
+                  <p
+                    className="text-2xl font-bold tracking-[0.22em] text-[#F3EFE7] uppercase"
+                    style={FONT_DISPLAY}
+                  >
+                    CIRUJANOS
+                  </p>
+                  <p
+                    className="mt-0.5 text-[9.5px] tracking-[0.22em] text-[#D6CFC2] uppercase"
+                    style={FONT_MONO}
+                  >
+                    Club de Barbería &amp; Visagismo · Lince
+                  </p>
+                </div>
+              </div>
+              <p className="mt-5 max-w-sm text-[13.5px] leading-relaxed text-[#D6CFC2]">
                 Cortes clásicos de tijera, fade contemporáneo y afeitado
                 tradicional con toalla caliente. Exclusivamente con cita previa.
               </p>
@@ -2405,27 +3301,27 @@ export function CirujanosBarberSite() {
 
             <div className="md:col-span-4">
               <p
-                className="text-[10px] tracking-[0.22em] text-[#E5E5E2] uppercase"
+                className="text-[10px] tracking-[0.22em] text-[#8A8D8F] uppercase"
                 style={FONT_MONO}
               >
                 Ubicación &amp; Contacto
               </p>
-              <address className="mt-4 space-y-2.5 not-italic text-[13.5px] text-[#FFFFFF]">
+              <address className="mt-4 space-y-2.5 not-italic text-[13.5px] text-[#F3EFE7]">
                 <p className="flex items-start gap-2.5">
                   <MapPin
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FFFFFF]"
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D6CFC2]"
                     aria-hidden="true"
                   />
                   <span>
                     Av. Gral. Trinidad Morán 498, Lince, Lima
-                    <span className="block text-[12px] text-[#E5E5E2]">
+                    <span className="block text-[12px] text-[#D6CFC2]">
                       A dos cuadras del Parque Castilla
                     </span>
                   </span>
                 </p>
                 <p className="flex items-center gap-2.5">
                   <Phone
-                    className="h-3.5 w-3.5 shrink-0 text-[#FFFFFF]"
+                    className="h-3.5 w-3.5 shrink-0 text-[#D6CFC2]"
                     aria-hidden="true"
                   />
                   <span
@@ -2440,19 +3336,19 @@ export function CirujanosBarberSite() {
 
             <div className="md:col-span-3">
               <p
-                className="text-[10px] tracking-[0.22em] text-[#E5E5E2] uppercase"
+                className="text-[10px] tracking-[0.22em] text-[#8A8D8F] uppercase"
                 style={FONT_MONO}
               >
                 Horario
               </p>
-              <ul className="mt-4 space-y-2 text-[13px] text-[#FFFFFF]">
-                <li className="flex justify-between gap-4 border-b border-[#FFFFFF]/15 pb-2">
+              <ul className="mt-4 space-y-2 text-[13px] text-[#F3EFE7]">
+                <li className="flex justify-between gap-4 border-b border-[#D6CFC2]/15 pb-2">
                   <span>Mar – Sáb</span>
                   <span style={FONT_MONO} className="text-[12px] tabular-nums">
                     10:00 – 20:00
                   </span>
                 </li>
-                <li className="flex justify-between gap-4 pb-1 text-[#E5E5E2]">
+                <li className="flex justify-between gap-4 pb-1 text-[#8A8D8F]">
                   <span>Dom – Lun</span>
                   <span style={FONT_MONO} className="text-[12px]">
                     Cerrado
@@ -2462,9 +3358,9 @@ export function CirujanosBarberSite() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3 pt-7 text-[11px] text-[#E5E5E2] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 pt-7 text-[11px] text-[#8A8D8F] sm:flex-row sm:items-center sm:justify-between">
             <p style={FONT_MONO}>© CIRUJANOS BARBER STUDIO · LINCE, LIMA</p>
-            <p className="tracking-[0.04em]">
+            <p className="tracking-[0.04em] text-[#D6CFC2]">
               Concepto de rediseño funcional — Caso de estudio de portafolio
             </p>
           </div>

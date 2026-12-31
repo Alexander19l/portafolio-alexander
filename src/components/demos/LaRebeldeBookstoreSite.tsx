@@ -9,6 +9,8 @@ import {
   BookmarkCheck,
   Check,
   Menu,
+  Minus,
+  Plus,
   Search,
   Trash2,
   X,
@@ -16,6 +18,8 @@ import {
 
 type BookCategory = 'Poesía' | 'Narrativa' | 'Ensayo' | 'Editorial Indie';
 type CatalogFilter = 'Todos' | BookCategory;
+type PressKind = 'Editorial' | 'Gráfica';
+type PressFilter = 'Todos' | PressKind;
 type ReadingMood =
   | 'Nostalgia limeña'
   | 'Lucidez crítica'
@@ -23,7 +27,13 @@ type ReadingMood =
   | 'Ritmo nocturno';
 type ReadingLength = 'Breve <150 págs' | 'Media' | 'Larga';
 type ReadingFormat = 'Lectura lenta' | 'Para regalar';
-type SectionId = 'inicio' | 'catalogo' | 'recomendador' | 'agenda';
+type SectionId =
+  | 'inicio'
+  | 'catalogo'
+  | 'recomendador'
+  | 'sellos'
+  | 'agenda'
+  | 'visita';
 
 interface BookEntry {
   id: string;
@@ -70,6 +80,34 @@ interface CulturalEvent {
   baseBooked: number;
 }
 
+interface IndependentPress {
+  id: string;
+  code: string;
+  name: string;
+  city: string;
+  country: string;
+  kind: PressKind;
+  formatLabel: string;
+  focus: string;
+  titlesInStock: number;
+}
+
+interface GalleryFormat {
+  code: string;
+  technique: string;
+  title: string;
+  editionNote: string;
+  priceRange: string;
+  description: string;
+}
+
+interface FaqItem {
+  id: string;
+  index: string;
+  question: string;
+  answer: string;
+}
+
 interface NavItem {
   id: Exclude<SectionId, 'inicio'>;
   href: string;
@@ -87,7 +125,9 @@ const NAV_ITEMS: NavItem[] = [
     index: '02',
     label: 'Recomendador',
   },
-  { id: 'agenda', href: '#agenda', index: '03', label: 'Agenda' },
+  { id: 'sellos', href: '#sellos', index: '03', label: 'Sellos' },
+  { id: 'agenda', href: '#agenda', index: '04', label: 'Agenda' },
+  { id: 'visita', href: '#visita', index: '05', label: 'Visita' },
 ];
 
 const CATALOG_FILTERS: CatalogFilter[] = [
@@ -374,6 +414,174 @@ const CULTURAL_EVENTS: CulturalEvent[] = [
   },
 ];
 
+const PRESS_FILTERS: PressFilter[] = ['Todos', 'Editorial', 'Gráfica'];
+
+const INDEPENDENT_PRESSES: IndependentPress[] = [
+  {
+    id: 'cuadernos-del-puente',
+    code: 'IND-01',
+    name: 'Cuadernos del Puente',
+    city: 'Barranco, Lima',
+    country: 'Perú',
+    kind: 'Editorial',
+    formatLabel: 'Editorial · Poesía',
+    focus:
+      'Rescates de poesía peruana del siglo XX, plaquettes cosidas a mano en tiraje corto y fajas impresas en tipografía.',
+    titlesInStock: 14,
+  },
+  {
+    id: 'prensa-chicha-papel',
+    code: 'IND-02',
+    name: 'Prensa Chicha & Papel',
+    city: 'Lima / Callao',
+    country: 'Perú',
+    kind: 'Gráfica',
+    formatLabel: 'Risografía · Crónica',
+    focus:
+      'Crónica urbana, fanzines numerados y láminas en dos tintas sobre papel algodón sin blanquear.',
+    titlesInStock: 11,
+  },
+  {
+    id: 'caja-negra-editora',
+    code: 'IND-03',
+    name: 'Caja Negra Editora',
+    city: 'Buenos Aires',
+    country: 'Argentina',
+    kind: 'Editorial',
+    formatLabel: 'Ensayo · Cultura visual',
+    focus:
+      'Ensayo contemporáneo, teoría visual y memoria sonora en ediciones cuidadas de formato compacto.',
+    titlesInStock: 18,
+  },
+  {
+    id: 'la-diligencia-libros',
+    code: 'IND-04',
+    name: 'La Diligencia Libros',
+    city: 'Bogotá',
+    country: 'Colombia',
+    kind: 'Editorial',
+    formatLabel: 'Narrativa · Traducción',
+    focus:
+      'Ficción latinoamericana reciente, diarios de viaje y traducciones directas de autoras europeas.',
+    titlesInStock: 9,
+  },
+  {
+    id: 'alquimia-ediciones',
+    code: 'IND-05',
+    name: 'Alquimia Ediciones',
+    city: 'Santiago',
+    country: 'Chile',
+    kind: 'Editorial',
+    formatLabel: 'Poesía · Archivo',
+    focus:
+      'Poesía del Pacífico, epistolarios y crítica literaria en ediciones sobrias de bolsillo.',
+    titlesInStock: 12,
+  },
+  {
+    id: 'taller-grafica-sur',
+    code: 'IND-06',
+    name: 'Taller de Gráfica Sur',
+    city: 'Ciudad de México',
+    country: 'México',
+    kind: 'Gráfica',
+    formatLabel: 'Grabado · Libro objeto',
+    focus:
+      'Estampas en linóleo, aguafuerte y cuadernos ilustrados en tirajes firmados y numerados a lápiz.',
+    titlesInStock: 8,
+  },
+];
+
+const GALLERY_FORMATS: GalleryFormat[] = [
+  {
+    code: 'LAM-01',
+    technique: 'Risografía',
+    title: 'Láminas en dos tintas',
+    editionNote: 'Tiraje de 40 copias',
+    priceRange: 'S/ 45 – S/ 70',
+    description:
+      'Impresas sobre papel Bond crema de 170 g en talleres independientes de Lima y Barranco.',
+  },
+  {
+    code: 'LAM-02',
+    technique: 'Linóleo y aguafuerte',
+    title: 'Estampas sobre algodón',
+    editionNote: 'Serie numerada de 12 obras',
+    priceRange: 'S/ 120 – S/ 240',
+    description:
+      'Paisajes nocturnos, balcones y escenas de biblioteca exhibidos en la galería del fondo.',
+  },
+  {
+    code: 'LAM-03',
+    technique: 'Tipografía móvil',
+    title: 'Afiches, fajas y separadores',
+    editionNote: 'Impresión local',
+    priceRange: 'S/ 25 – S/ 55',
+    description:
+      'Piezas breves de taller pensadas para acompañar un regalo o enmarcar en formato A4 y A3.',
+  },
+];
+
+const FAQ_ITEMS: FaqItem[] = [
+  {
+    id: 'faq-apartado',
+    index: '01',
+    question: '¿Cuánto tiempo guardan un libro apartado en mostrador?',
+    answer:
+      'Separamos tus ejemplares hasta por 7 días hábiles en Jr. Batalla de Junín 260. No cobramos adelanto: revisas la edición en mano y pagas recién al recogerla.',
+  },
+  {
+    id: 'faq-clubes',
+    index: '02',
+    question: '¿Necesito comprar el libro para ir a un club o lectura?',
+    answer:
+      'No. Todas las lecturas en sala y clubes mensuales son de ingreso libre hasta completar aforo. Si ya tienes el título en casa o lo leíste en biblioteca, igual puedes confirmar tu cupo.',
+  },
+  {
+    id: 'faq-pagos',
+    index: '03',
+    question: '¿Qué medios de pago aceptan en la casona?',
+    answer:
+      'Recibimos efectivo en soles, Yape, Plin y tarjetas de débito o crédito. Emitimos boleta o factura al instante en mostrador.',
+  },
+  {
+    id: 'faq-consignacion',
+    index: '04',
+    question: '¿Reciben libros y fanzines de editoriales independientes?',
+    answer:
+      'Sí. Evaluamos consignaciones una vez al mes para proyectos de poesía, ensayo, narrativa breve y gráfica. Puedes dejar una muestra en mostrador o escribir a consignaciones@larebelde.pe.',
+  },
+];
+
+const VISIT_DIRECTIONS = [
+  {
+    step: '01',
+    text: 'Cruza el Puente de los Suspiros en dirección al mirador y la Bajada de Baños.',
+  },
+  {
+    step: '02',
+    text: 'Camina media cuadra por Jr. Batalla de Junín hacia el malecón.',
+  },
+  {
+    step: '03',
+    text: 'Casona color hueso a mano derecha, n.º 260. El timbre está junto al zaguán de madera.',
+  },
+];
+
+const HOURS_LEDGER = [
+  { label: 'Lunes a viernes', value: '10:00 – 19:00' },
+  { label: 'Sábados', value: '10:00 – 19:00' },
+  { label: 'Domingos y feriados', value: '12:00 – 19:00' },
+  { label: 'Recojo de apartados', value: 'Hasta 7 días hábiles' },
+  { label: 'Galería gráfica', value: 'Ingreso libre' },
+];
+
+const ROOM_RULES = [
+  'Puedes traer café o infusión siempre que el vaso tenga tapa.',
+  'Las fichas y libros de consulta se anotan con lápiz grafito en mesa.',
+  'Silencio amable en la sala larga durante los clubes de lectura.',
+  'Fotografías permitidas en galería del fondo sin flash ni trípode.',
+];
+
 function BookPlate({
   book,
   size = 'sm',
@@ -543,8 +751,21 @@ function getFormatRationale(format: ReadingFormat): string {
 export function LaRebeldeBookstoreSite() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CatalogFilter>('Todos');
+  const [activePressFilter, setActivePressFilter] =
+    useState<PressFilter>('Todos');
   const [reservedIds, setReservedIds] = useState<string[]>(['canto-villano']);
   const [rsvpIds, setRsvpIds] = useState<string[]>([]);
+  const [openFaqId, setOpenFaqId] = useState<string | null>('faq-apartado');
+  const [requestTitle, setRequestTitle] = useState('');
+  const [requestAuthor, setRequestAuthor] = useState('');
+  const [requestEmail, setRequestEmail] = useState('');
+  const [requestNotes, setRequestNotes] = useState('');
+  const [requestError, setRequestError] = useState('');
+  const [requestReceipt, setRequestReceipt] = useState<{
+    folio: string;
+    title: string;
+    email: string;
+  } | null>(null);
   const [mood, setMood] = useState<ReadingMood>('Nostalgia limeña');
   const [lengthPref, setLengthPref] = useState<ReadingLength>('Breve <150 págs');
   const [formatPref, setFormatPref] = useState<ReadingFormat>('Lectura lenta');
@@ -571,7 +792,9 @@ export function LaRebeldeBookstoreSite() {
       'inicio',
       'catalogo',
       'recomendador',
+      'sellos',
       'agenda',
+      'visita',
     ];
     const targets = sectionIds
       .map((id) => document.getElementById(id))
@@ -593,6 +816,36 @@ export function LaRebeldeBookstoreSite() {
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
+
+  const featuredBook = useMemo(
+    () => BOOKS.find((book) => book.id === 'canto-villano') ?? BOOKS[0],
+    []
+  );
+
+  const filteredPresses = useMemo(() => {
+    if (activePressFilter === 'Todos') return INDEPENDENT_PRESSES;
+    return INDEPENDENT_PRESSES.filter(
+      (press) => press.kind === activePressFilter
+    );
+  }, [activePressFilter]);
+
+  const pressCounts = useMemo(() => {
+    const counts: Record<PressFilter, number> = {
+      Todos: INDEPENDENT_PRESSES.length,
+      Editorial: 0,
+      Gráfica: 0,
+    };
+    for (const press of INDEPENDENT_PRESSES) {
+      counts[press.kind] += 1;
+    }
+    return counts;
+  }, []);
+
+  const totalPressTitles = useMemo(
+    () =>
+      filteredPresses.reduce((sum, press) => sum + press.titlesInStock, 0),
+    [filteredPresses]
+  );
 
   const filteredBooks = useMemo(() => {
     const normalized = searchQuery.trim().toLowerCase();
@@ -695,6 +948,38 @@ export function LaRebeldeBookstoreSite() {
     setActiveCategory('Todos');
   };
 
+  const handleSpecialRequestSubmit = (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+    const cleanTitle = requestTitle.trim();
+    const cleanEmail = requestEmail.trim();
+    if (!cleanTitle) {
+      setRequestError('Indica el título o tema que deseas encargar.');
+      return;
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setRequestError('Ingresa un correo electrónico válido para responderte.');
+      return;
+    }
+    setRequestError('');
+    const folioNum = String(40 + cleanTitle.length + reservedIds.length).padStart(
+      3,
+      '0'
+    );
+    setRequestReceipt({
+      folio: `ENC-2026-${folioNum}`,
+      title: cleanTitle,
+      email: cleanEmail,
+    });
+    setRequestTitle('');
+    setRequestAuthor('');
+    setRequestEmail('');
+    setRequestNotes('');
+  };
+
+  const isFeaturedReserved = reservedIds.includes(featuredBook.id);
+
   return (
     <MotionConfig reducedMotion="user">
       <div
@@ -705,7 +990,7 @@ export function LaRebeldeBookstoreSite() {
         <header className="sticky top-0 z-40 w-full border-b border-[#DCDCD8] bg-[#F8F8F6]">
           <div className="mx-auto grid max-w-[1440px] grid-cols-12 items-center px-5 h-14 sm:px-8 lg:px-12">
             {/* Left: Brand marker */}
-            <div className="col-span-6 lg:col-span-3 flex items-center min-w-0">
+            <div className="col-span-6 lg:col-span-2 xl:col-span-3 flex items-center min-w-0">
               <a
                 href="#inicio"
                 onClick={() => {
@@ -730,7 +1015,7 @@ export function LaRebeldeBookstoreSite() {
             {/* Center: Numbered archival navigation (desktop) */}
             <nav
               aria-label="Navegación principal"
-              className="hidden lg:flex lg:col-span-6 items-center justify-center gap-8"
+              className="hidden lg:flex lg:col-span-8 xl:col-span-6 items-center justify-center gap-5 xl:gap-7"
             >
               {NAV_ITEMS.map((item) => {
                 const isActive = activeSection === item.id;
@@ -739,7 +1024,7 @@ export function LaRebeldeBookstoreSite() {
                     key={item.id}
                     href={item.href}
                     onClick={() => setActiveSection(item.id)}
-                    className={`relative inline-flex items-baseline gap-1.5 py-1 text-[12px] uppercase tracking-[0.12em] transition-colors whitespace-nowrap ${
+                    className={`relative inline-flex items-baseline gap-1.5 py-1 text-[11.5px] uppercase tracking-[0.11em] transition-colors whitespace-nowrap ${
                       isActive
                         ? 'text-[#121212] font-medium'
                         : 'text-[#555552] hover:text-[#121212]'
@@ -764,7 +1049,7 @@ export function LaRebeldeBookstoreSite() {
             </nav>
 
             {/* Right: Reading list trigger & mobile menu button */}
-            <div className="col-span-6 lg:col-span-3 flex items-center justify-end gap-2">
+            <div className="col-span-6 lg:col-span-2 xl:col-span-3 flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -921,21 +1206,22 @@ export function LaRebeldeBookstoreSite() {
         </AnimatePresence>
 
         <main>
-          {/* Hero: 12-column asymmetric Swiss archival print spread */}
+          {/* Hero: Full-width Swiss poster band + 3-column hairline spread */}
           <section
             id="inicio"
             className="scroll-mt-16 border-b border-[#DCDCD8] bg-[#F8F8F6]"
           >
-            <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
-              <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-[#DCDCD8]">
-                {/* Left 7 cols: Flush-left typographic statement */}
-                <div className="lg:col-span-7 flex flex-col justify-between py-12 sm:py-16 lg:py-20 lg:pr-12 min-w-0">
-                  <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.42, ease: EASE_SWISS }}
-                  >
-                    <div className="flex items-center gap-3">
+            {/* Full-width top poster band */}
+            <div className="border-b border-[#DCDCD8]">
+              <div className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 sm:py-12 lg:px-12 lg:py-14">
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.42, ease: EASE_SWISS }}
+                  className="grid grid-cols-1 lg:grid-cols-12 gap-y-5"
+                >
+                  <div className="lg:col-span-12 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <span
                         aria-hidden="true"
                         className="h-[1px] w-7 shrink-0 bg-[#B91C1C]"
@@ -944,102 +1230,94 @@ export function LaRebeldeBookstoreSite() {
                         className="text-[10.5px] uppercase tracking-[0.16em] text-[#555552]"
                         style={{ fontFamily: 'var(--font-mono), monospace' }}
                       >
-                        JR. BATALLA DE JUNÍN 260 · BARRANCO
+                        JR. BATALLA DE JUNÍN 260 · BARRANCO · EDICIÓN ARCHIVO
                       </p>
                     </div>
-
-                    <h1
-                      className="mt-8 text-[clamp(2.55rem,5.7vw,4.95rem)] font-medium leading-[0.96] tracking-[-0.035em] text-[#121212] text-left"
-                      style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                    <p
+                      className="hidden sm:block text-[10px] uppercase tracking-[0.16em] text-[#555552] tabular-nums"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
                     >
-                      Libros elegidos por personas.
-                    </h1>
+                      ED. 14 · LIMA, PE · 08 EN MESA
+                    </p>
+                  </div>
 
-                    <p className="mt-7 max-w-[56ch] text-[15.5px] sm:text-[17px] leading-[1.62] text-[#555552]">
+                  <h1
+                    className="lg:col-span-11 max-w-[18ch] text-[clamp(2.35rem,6.9vw,6.1rem)] font-medium leading-[0.94] tracking-[-0.04em] text-[#121212] text-left"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    Libros elegidos por personas.
+                  </h1>
+                </motion.div>
+              </div>
+            </div>
+
+            {/* 12-col hairline-divided 3-column spread */}
+            <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 lg:divide-x lg:divide-[#DCDCD8]">
+                {/* Col 1–3: Curatorial manifesto, hours & primary CTAs */}
+                <div className="lg:col-span-3 flex flex-col justify-between gap-8 border-b border-[#DCDCD8] py-8 lg:border-b-0 lg:py-10 lg:pr-8 min-w-0">
+                  <div>
+                    <p
+                      className="text-[10px] uppercase tracking-[0.16em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      00 · Manifiesto
+                    </p>
+                    <p className="mt-4 text-[14.5px] leading-[1.64] text-[#555552]">
                       Reunimos literatura escrita por mujeres, poesía, ensayo y
                       sellos independientes latinoamericanos cerca del Puente de
                       los Suspiros. Cada título llega a mesa tras una lectura
                       real, nunca por algoritmo.
                     </p>
+                  </div>
 
-                    <div className="mt-9 flex flex-col sm:flex-row gap-3">
+                  <div className="space-y-6">
+                    <div className="border-t border-[#DCDCD8] pt-5 space-y-1.5">
+                      <p
+                        className="text-[10px] uppercase tracking-[0.15em] text-[#555552]"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        Horario de sala
+                      </p>
+                      <p className="text-[13px] font-medium text-[#121212]">
+                        Lun–Sáb 10–19 h · Dom 12–19 h
+                      </p>
+                      <p
+                        className="italic text-[13.5px] text-[#555552]"
+                        style={{
+                          fontFamily: 'var(--font-newsreader), Georgia, serif',
+                        }}
+                      >
+                        Ingreso libre · Sala de lectura y galería
+                      </p>
+                    </div>
+
+                    <div className="flex flex-col gap-2.5">
                       <a
                         href="#catalogo"
-                        className="inline-flex items-center justify-center gap-2.5 bg-[#121212] px-6 py-3.5 text-[12px] font-medium uppercase tracking-[0.12em] text-[#FFFFFF] transition-colors hover:bg-[#2E2E2C] rounded-none whitespace-nowrap"
+                        className="inline-flex w-full items-center justify-center gap-2.5 bg-[#121212] px-5 py-3 text-[11.5px] font-medium uppercase tracking-[0.12em] text-[#FFFFFF] transition-colors hover:bg-[#2E2E2C] rounded-none whitespace-nowrap"
                       >
                         Explorar catálogo
                         <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                       </a>
                       <a
                         href="#recomendador"
-                        className="inline-flex items-center justify-center gap-2 border border-[#121212] bg-transparent px-6 py-3.5 text-[12px] font-medium uppercase tracking-[0.12em] text-[#121212] transition-colors hover:bg-[#FFFFFF] rounded-none whitespace-nowrap"
+                        className="inline-flex w-full items-center justify-center gap-2 border border-[#121212] bg-transparent px-5 py-3 text-[11.5px] font-medium uppercase tracking-[0.12em] text-[#121212] transition-colors hover:bg-[#FFFFFF] rounded-none whitespace-nowrap"
                       >
                         Recomendador
                       </a>
                     </div>
-                  </motion.div>
-
-                  {/* Quiet 3-column archival ledger below hero text */}
-                  <dl className="mt-12 lg:mt-16 grid grid-cols-1 sm:grid-cols-3 gap-6 border-t border-[#DCDCD8] pt-6">
-                    <div>
-                      <dt
-                        className="text-[10px] uppercase tracking-[0.15em] text-[#555552]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        01 · Curaduría
-                      </dt>
-                      <dd
-                        className="mt-1.5 text-[15.5px] leading-snug text-[#121212]"
-                        style={{
-                          fontFamily: 'var(--font-newsreader), Georgia, serif',
-                        }}
-                      >
-                        Narrativa, poesía y ensayo crítico
-                      </dd>
-                    </div>
-                    <div>
-                      <dt
-                        className="text-[10px] uppercase tracking-[0.15em] text-[#555552]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        02 · Fondo
-                      </dt>
-                      <dd
-                        className="mt-1.5 text-[15.5px] leading-snug text-[#121212]"
-                        style={{
-                          fontFamily: 'var(--font-newsreader), Georgia, serif',
-                        }}
-                      >
-                        Sellos independientes latinoamericanos
-                      </dd>
-                    </div>
-                    <div>
-                      <dt
-                        className="text-[10px] uppercase tracking-[0.15em] text-[#555552]"
-                        style={{ fontFamily: 'var(--font-mono), monospace' }}
-                      >
-                        03 · Encuentros
-                      </dt>
-                      <dd
-                        className="mt-1.5 text-[15.5px] leading-snug text-[#121212]"
-                        style={{
-                          fontFamily: 'var(--font-newsreader), Georgia, serif',
-                        }}
-                      >
-                        Lecturas en sala y galería gráfica
-                      </dd>
-                    </div>
-                  </dl>
+                  </div>
                 </div>
 
-                {/* Right 5 cols: Unobstructed sharp-edged photograph + Swiss caption */}
-                <div className="lg:col-span-5 flex flex-col justify-center pb-12 lg:py-20 lg:pl-12 min-w-0">
+                {/* Col 4–8: Unobstructed sharp-edged photograph + Swiss caption */}
+                <div className="lg:col-span-5 flex flex-col justify-center border-b border-[#DCDCD8] py-8 lg:border-b-0 lg:px-8 lg:py-10 min-w-0">
                   <motion.figure
-                    initial={{ opacity: 0, y: 12 }}
+                    initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{
                       duration: 0.45,
-                      delay: 0.06,
+                      delay: 0.05,
                       ease: EASE_SWISS,
                     }}
                     className="w-full"
@@ -1056,7 +1334,7 @@ export function LaRebeldeBookstoreSite() {
                         className="text-[10px] uppercase tracking-[0.14em] text-[#121212] leading-relaxed"
                         style={{ fontFamily: 'var(--font-mono), monospace' }}
                       >
-                        ARCHIVO BARRANCO · 08 TÍTULOS EN MESA · LUN–SÁB 10–19H
+                        ARCHIVO BARRANCO · 08 TÍTULOS EN MESA · 06 SELLOS
                       </p>
                       <p
                         className="mt-1 italic text-[14px] text-[#555552]"
@@ -1069,6 +1347,113 @@ export function LaRebeldeBookstoreSite() {
                       </p>
                     </figcaption>
                   </motion.figure>
+                </div>
+
+                {/* Col 9–12: Featured desk pick wired to live reading list */}
+                <div className="lg:col-span-4 flex flex-col justify-between gap-6 py-8 lg:py-10 lg:pl-8 min-w-0">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 border-b border-[#DCDCD8] pb-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          aria-hidden="true"
+                          className="h-[1px] w-5 shrink-0 bg-[#B91C1C]"
+                        />
+                        <span
+                          className="text-[10px] uppercase tracking-[0.15em] text-[#121212] truncate"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          En Mesa Esta Semana
+                        </span>
+                      </div>
+                      <span
+                        className="text-[10px] tabular-nums tracking-[0.1em] text-[#555552] shrink-0"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        {featuredBook.isbn}
+                      </span>
+                    </div>
+
+                    <div className="mt-5 flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-5 min-w-0">
+                      <BookPlate book={featuredBook} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className="text-[10px] uppercase tracking-[0.13em] text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          {featuredBook.secondaryLabel} · {featuredBook.pages}{' '}
+                          p.
+                        </p>
+                        <h2
+                          className="mt-1.5 text-[1.6rem] font-medium leading-[1.08] text-[#121212]"
+                          style={{
+                            fontFamily: 'var(--font-newsreader), Georgia, serif',
+                          }}
+                        >
+                          {featuredBook.title}
+                        </h2>
+                        <p className="mt-1 text-[13.5px] font-medium text-[#121212]">
+                          {featuredBook.author}
+                        </p>
+                        <p
+                          className="mt-1 text-[10.5px] text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          {featuredBook.publisher} · {featuredBook.editionYear}
+                        </p>
+                      </div>
+                    </div>
+
+                    <blockquote
+                      className="mt-5 border-l border-[#B91C1C] pl-3.5 italic text-[14.5px] leading-[1.58] text-[#121212]"
+                      style={{
+                        fontFamily: 'var(--font-newsreader), Georgia, serif',
+                      }}
+                    >
+                      “{featuredBook.note}”
+                    </blockquote>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#DCDCD8] pt-4">
+                    <div>
+                      <p
+                        className="text-[24px] font-medium tabular-nums leading-none text-[#121212]"
+                        style={{
+                          fontFamily: 'var(--font-newsreader), Georgia, serif',
+                        }}
+                      >
+                        S/ {featuredBook.price}
+                      </p>
+                      <p
+                        className="mt-1 text-[10px] uppercase tracking-[0.1em] text-[#555552]"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        {featuredBook.stockNote}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleReserve(featuredBook.id)}
+                      aria-pressed={isFeaturedReserved}
+                      className={`inline-flex items-center justify-center gap-2 border px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.12em] transition-colors rounded-none cursor-pointer whitespace-nowrap ${
+                        isFeaturedReserved
+                          ? 'border-[#121212] bg-[#121212] text-[#FFFFFF] hover:bg-[#2E2E2C]'
+                          : 'border-[#121212] bg-[#FFFFFF] text-[#121212] hover:bg-[#121212] hover:text-[#FFFFFF]'
+                      }`}
+                    >
+                      {isFeaturedReserved ? (
+                        <>
+                          <BookmarkCheck className="h-3.5 w-3.5 shrink-0" />
+                          En lista
+                        </>
+                      ) : (
+                        <>
+                          <Bookmark className="h-3.5 w-3.5 shrink-0" />
+                          Apartar
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1760,10 +2145,238 @@ export function LaRebeldeBookstoreSite() {
             </div>
           </section>
 
-          {/* Section 03: Mathematical Swiss Agenda Timetable */}
+          {/* Section 03: Independent Presses Directory & Print Gallery */}
+          <section
+            id="sellos"
+            className="scroll-mt-16 border-b border-[#DCDCD8] bg-[#F8F8F6] py-16 sm:py-20 lg:py-24"
+          >
+            <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[#DCDCD8] items-end">
+                <div className="lg:col-span-6">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-[1px] w-5 bg-[#B91C1C]"
+                    />
+                    <span
+                      className="text-[10.5px] uppercase tracking-[0.16em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      03 · Sellos y galería
+                    </span>
+                  </div>
+                  <h2
+                    className="mt-3 text-[2rem] sm:text-[2.65rem] font-medium leading-[1.02] tracking-[-0.03em] text-[#121212]"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    Sellos independientes y gráfica
+                  </h2>
+                </div>
+
+                <div className="lg:col-span-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+                  <p className="max-w-[46ch] text-[14.5px] leading-[1.6] text-[#555552]">
+                    Directorio de seis editoriales y talleres gráficos
+                    latinoamericanos que mantenemos en mesa y sala del fondo en
+                    Barranco.
+                  </p>
+                  <p
+                    className="shrink-0 text-[10.5px] uppercase tracking-[0.14em] text-[#555552] tabular-nums"
+                    style={{ fontFamily: 'var(--font-mono), monospace' }}
+                  >
+                    {totalPressTitles} títulos en stock
+                  </p>
+                </div>
+              </div>
+
+              {/* Filter tabs matching Section 01 */}
+              <div
+                role="tablist"
+                aria-label="Filtrar sellos por línea"
+                className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-[#DCDCD8] pt-6 pb-3"
+              >
+                {PRESS_FILTERS.map((filter) => {
+                  const isActive = activePressFilter === filter;
+                  const label =
+                    filter === 'Gráfica' ? 'Gráfica y risografía' : filter;
+                  return (
+                    <button
+                      key={filter}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActivePressFilter(filter)}
+                      className={`relative inline-flex items-baseline gap-1.5 pb-1 lg:pb-3 lg:-mb-[13px] text-[12px] uppercase tracking-[0.1em] transition-colors cursor-pointer whitespace-nowrap ${
+                        isActive
+                          ? 'text-[#121212] font-medium border-b-2 border-[#B91C1C]'
+                          : 'text-[#555552] border-b-2 border-transparent hover:text-[#121212]'
+                      }`}
+                    >
+                      <span>{label}</span>
+                      <span
+                        className="text-[10px] tabular-nums text-[#555552]"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        {String(pressCounts[filter]).padStart(2, '0')}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Swiss directory table */}
+              <div className="mt-6 border border-[#DCDCD8] bg-[#FFFFFF]">
+                <div
+                  className="hidden lg:grid lg:grid-cols-12 gap-6 border-b border-[#121212] bg-[#F8F8F6] px-6 py-3 text-[10px] uppercase tracking-[0.15em] text-[#555552]"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
+                  <div className="lg:col-span-3">Sello / Taller</div>
+                  <div className="lg:col-span-2">Ciudad / País</div>
+                  <div className="lg:col-span-5">Línea editorial y técnica</div>
+                  <div className="lg:col-span-2 text-right">En existencia</div>
+                </div>
+
+                <div className="divide-y divide-[#DCDCD8]">
+                  {filteredPresses.map((press) => (
+                    <motion.article
+                      key={press.id}
+                      layout
+                      initial={{ opacity: 0, y: 6 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.25, ease: EASE_SWISS }}
+                      className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-6 px-5 py-5 sm:px-6 lg:py-6 items-start lg:items-center"
+                    >
+                      <div className="lg:col-span-3 min-w-0">
+                        <p
+                          className="text-[10px] tabular-nums uppercase tracking-[0.14em] text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          {press.code} · {press.formatLabel}
+                        </p>
+                        <h3
+                          className="mt-1 text-[1.35rem] font-medium leading-[1.15] text-[#121212]"
+                          style={{
+                            fontFamily: 'var(--font-newsreader), Georgia, serif',
+                          }}
+                        >
+                          {press.name}
+                        </h3>
+                      </div>
+
+                      <div className="lg:col-span-2 min-w-0">
+                        <p className="text-[13.5px] font-medium text-[#121212]">
+                          {press.city}
+                        </p>
+                        <p
+                          className="text-[10.5px] uppercase tracking-[0.1em] text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          {press.country}
+                        </p>
+                      </div>
+
+                      <div className="lg:col-span-5 min-w-0">
+                        <p className="text-[13.5px] leading-[1.58] text-[#555552]">
+                          {press.focus}
+                        </p>
+                      </div>
+
+                      <div className="lg:col-span-2 flex lg:flex-col items-baseline lg:items-end justify-between gap-1 pt-2 lg:pt-0 border-t border-[#DCDCD8] lg:border-t-0">
+                        <span
+                          className="text-[1.45rem] font-medium tabular-nums leading-none text-[#121212]"
+                          style={{
+                            fontFamily: 'var(--font-newsreader), Georgia, serif',
+                          }}
+                        >
+                          {String(press.titlesInStock).padStart(2, '0')}
+                        </span>
+                        <span
+                          className="text-[10px] uppercase tracking-[0.12em] text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          títulos en sala
+                        </span>
+                      </div>
+                    </motion.article>
+                  ))}
+                </div>
+              </div>
+
+              {/* Companion 3-col Print Gallery archival strip */}
+              <div className="mt-8 grid grid-cols-1 md:grid-cols-3 border border-[#DCDCD8] bg-[#FFFFFF] divide-y md:divide-y-0 md:divide-x divide-[#DCDCD8]">
+                {GALLERY_FORMATS.map((item) => (
+                  <div
+                    key={item.code}
+                    className="flex flex-col justify-between gap-5 p-6 sm:p-7 min-w-0"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="text-[10px] uppercase tracking-[0.14em] text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          {item.code} · {item.technique}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 shrink-0 bg-[#B91C1C]"
+                        />
+                      </div>
+                      <h3
+                        className="mt-3 text-[1.4rem] font-medium leading-[1.15] text-[#121212]"
+                        style={{
+                          fontFamily: 'var(--font-newsreader), Georgia, serif',
+                        }}
+                      >
+                        {item.title}
+                      </h3>
+                      <p className="mt-2 text-[13.5px] leading-[1.58] text-[#555552]">
+                        {item.description}
+                      </p>
+                    </div>
+
+                    <div className="flex items-baseline justify-between gap-3 border-t border-[#DCDCD8] pt-3.5">
+                      <span
+                        className="text-[10px] uppercase tracking-[0.1em] text-[#555552]"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        {item.editionNote}
+                      </span>
+                      <span
+                        className="text-[14px] font-medium tabular-nums text-[#121212] shrink-0"
+                        style={{
+                          fontFamily: 'var(--font-newsreader), Georgia, serif',
+                        }}
+                      >
+                        {item.priceRange}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p
+                  className="text-[10.5px] uppercase tracking-[0.12em] text-[#555552]"
+                  style={{ fontFamily: 'var(--font-mono), monospace' }}
+                >
+                  Consignaciones mensuales: consignaciones@larebelde.pe
+                </p>
+                <a
+                  href="#agenda"
+                  className="inline-flex items-center gap-1.5 border-b border-[#121212] pb-0.5 text-[11px] uppercase tracking-[0.12em] text-[#121212] hover:border-[#B91C1C] hover:text-[#B91C1C] transition-colors"
+                >
+                  Ver inauguración de grabado en agenda
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 04: Mathematical Swiss Agenda Timetable, FAQ & Special Order */}
           <section
             id="agenda"
-            className="scroll-mt-16 bg-[#F8F8F6] py-16 sm:py-20 lg:py-24"
+            className="scroll-mt-16 border-b border-[#DCDCD8] bg-[#F8F8F6] py-16 sm:py-20 lg:py-24"
           >
             <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[#DCDCD8] items-end">
@@ -1777,14 +2390,14 @@ export function LaRebeldeBookstoreSite() {
                       className="text-[10.5px] uppercase tracking-[0.16em] text-[#555552]"
                       style={{ fontFamily: 'var(--font-mono), monospace' }}
                     >
-                      03 · Agenda
+                      04 · Agenda
                     </span>
                   </div>
                   <h2
                     className="mt-3 text-[2rem] sm:text-[2.65rem] font-medium leading-[1.02] tracking-[-0.03em] text-[#121212]"
                     style={{ fontFamily: 'var(--font-space), sans-serif' }}
                   >
-                    Agenda cultural
+                    Agenda cultural y clubes
                   </h2>
                 </div>
 
@@ -1966,6 +2579,461 @@ export function LaRebeldeBookstoreSite() {
                       </motion.article>
                     );
                   })}
+                </div>
+              </div>
+
+              {/* Expandable FAQ + Special Book-Order Request Form */}
+              <div className="mt-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+                {/* FAQ Accordion */}
+                <div className="lg:col-span-7 min-w-0">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-[1px] w-5 bg-[#B91C1C]"
+                    />
+                    <span
+                      className="text-[10.5px] uppercase tracking-[0.16em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      Consultas frecuentes
+                    </span>
+                  </div>
+                  <h3
+                    className="mt-2.5 text-[1.65rem] sm:text-[1.95rem] font-medium leading-[1.08] tracking-[-0.025em] text-[#121212]"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    Preguntas de sala y recojo
+                  </h3>
+
+                  <div className="mt-6 border-t border-b border-[#DCDCD8] divide-y divide-[#DCDCD8]">
+                    {FAQ_ITEMS.map((item) => {
+                      const isOpen = openFaqId === item.id;
+                      const panelId = `${item.id}-panel`;
+                      return (
+                        <div key={item.id} className="bg-[#FFFFFF]">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenFaqId((prev) =>
+                                prev === item.id ? null : item.id
+                              )
+                            }
+                            aria-expanded={isOpen}
+                            aria-controls={panelId}
+                            className="flex w-full items-start justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-[#F8F8F6] cursor-pointer"
+                          >
+                            <span className="flex items-baseline gap-3 min-w-0">
+                              <span
+                                className={`text-[10px] tabular-nums shrink-0 ${
+                                  isOpen ? 'text-[#B91C1C]' : 'text-[#555552]'
+                                }`}
+                                style={{
+                                  fontFamily: 'var(--font-mono), monospace',
+                                }}
+                              >
+                                {item.index}
+                              </span>
+                              <span
+                                className="text-[1.15rem] font-medium leading-[1.28] text-[#121212]"
+                                style={{
+                                  fontFamily:
+                                    'var(--font-newsreader), Georgia, serif',
+                                }}
+                              >
+                                {item.question}
+                              </span>
+                            </span>
+                            <span className="mt-1 shrink-0 text-[#121212]">
+                              {isOpen ? (
+                                <Minus className="h-4 w-4" aria-hidden="true" />
+                              ) : (
+                                <Plus className="h-4 w-4" aria-hidden="true" />
+                              )}
+                            </span>
+                          </button>
+
+                          <AnimatePresence initial={false}>
+                            {isOpen && (
+                              <motion.div
+                                id={panelId}
+                                role="region"
+                                initial={{ height: 0, opacity: 0 }}
+                                animate={{ height: 'auto', opacity: 1 }}
+                                exit={{ height: 0, opacity: 0 }}
+                                transition={{ duration: 0.24, ease: EASE_SWISS }}
+                                className="overflow-hidden"
+                              >
+                                <p className="border-t border-[#DCDCD8] bg-[#F8F8F6] px-5 py-4 pl-12 text-[14px] leading-[1.64] text-[#555552]">
+                                  {item.answer}
+                                </p>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Special Book-Order Request Form */}
+                <div className="lg:col-span-5 border border-[#DCDCD8] bg-[#FFFFFF] p-6 sm:p-8 min-w-0">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-[1px] w-5 bg-[#B91C1C]"
+                    />
+                    <span
+                      className="text-[10.5px] uppercase tracking-[0.16em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      Encargo de catálogo
+                    </span>
+                  </div>
+                  <h3
+                    className="mt-2.5 text-[1.65rem] font-medium leading-[1.12] text-[#121212]"
+                    style={{
+                      fontFamily: 'var(--font-newsreader), Georgia, serif',
+                    }}
+                  >
+                    ¿Buscas un título agotado?
+                  </h3>
+                  <p className="mt-2 text-[13.5px] leading-[1.6] text-[#555552]">
+                    Dinos qué edición o sello quieres rastrear en Perú o
+                    Latinoamérica. Te respondemos desde mostrador en 48 horas
+                    hábiles.
+                  </p>
+
+                  {requestReceipt ? (
+                    <div className="mt-6 border border-[#DCDCD8] border-l-2 border-l-[#B91C1C] bg-[#F8F8F6] p-5">
+                      <p
+                        className="text-[10px] uppercase tracking-[0.14em] text-[#555552] tabular-nums"
+                        style={{ fontFamily: 'var(--font-mono), monospace' }}
+                      >
+                        Folio {requestReceipt.folio} · Recibido (demo)
+                      </p>
+                      <p className="mt-2 flex items-start gap-2 text-[14px] font-medium text-[#121212]">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" />
+                        <span>
+                          Anotamos la búsqueda de “{requestReceipt.title}”.
+                        </span>
+                      </p>
+                      <p className="mt-2 text-[13px] leading-[1.6] text-[#555552]">
+                        Te escribiremos a{' '}
+                        <span className="text-[#121212]">
+                          {requestReceipt.email}
+                        </span>{' '}
+                        apenas confirmemos disponibilidad con nuestros sellos y
+                        librerías aliadas.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setRequestReceipt(null)}
+                        className="mt-5 border-b border-[#121212] pb-0.5 text-[11px] uppercase tracking-[0.12em] text-[#121212] hover:border-[#B91C1C] hover:text-[#B91C1C] transition-colors cursor-pointer"
+                      >
+                        Registrar otro encargo
+                      </button>
+                    </div>
+                  ) : (
+                    <form
+                      onSubmit={handleSpecialRequestSubmit}
+                      noValidate
+                      className="mt-6 space-y-5"
+                    >
+                      <div>
+                        <label
+                          htmlFor="request-title"
+                          className="block text-[10px] uppercase tracking-[0.14em] text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          Título o tema *
+                        </label>
+                        <input
+                          id="request-title"
+                          type="text"
+                          required
+                          value={requestTitle}
+                          onChange={(event) => {
+                            setRequestTitle(event.target.value);
+                            if (requestError) setRequestError('');
+                          }}
+                          placeholder="Ej. Poemas humanos (ed. anotada)"
+                          className="mt-1.5 w-full border-0 border-b border-[#121212] bg-transparent py-2 text-[13.5px] text-[#121212] placeholder:text-[#555552] rounded-none focus:outline-none focus:border-[#B91C1C]"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="request-author"
+                          className="block text-[10px] uppercase tracking-[0.14em] text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          Autor o sello editorial
+                        </label>
+                        <input
+                          id="request-author"
+                          type="text"
+                          value={requestAuthor}
+                          onChange={(event) =>
+                            setRequestAuthor(event.target.value)
+                          }
+                          placeholder="Opcional"
+                          className="mt-1.5 w-full border-0 border-b border-[#DCDCD8] bg-transparent py-2 text-[13.5px] text-[#121212] placeholder:text-[#555552] rounded-none focus:outline-none focus:border-[#121212]"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="request-email"
+                          className="block text-[10px] uppercase tracking-[0.14em] text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          Correo de contacto *
+                        </label>
+                        <input
+                          id="request-email"
+                          type="email"
+                          required
+                          value={requestEmail}
+                          onChange={(event) => {
+                            setRequestEmail(event.target.value);
+                            if (requestError) setRequestError('');
+                          }}
+                          placeholder="lector@correo.pe"
+                          className="mt-1.5 w-full border-0 border-b border-[#121212] bg-transparent py-2 text-[13.5px] text-[#121212] placeholder:text-[#555552] rounded-none focus:outline-none focus:border-[#B91C1C]"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="request-notes"
+                          className="block text-[10px] uppercase tracking-[0.14em] text-[#555552]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          Notas de edición
+                        </label>
+                        <textarea
+                          id="request-notes"
+                          rows={2}
+                          value={requestNotes}
+                          onChange={(event) =>
+                            setRequestNotes(event.target.value)
+                          }
+                          placeholder="Tapa dura, traducción específica o regalo..."
+                          className="mt-1.5 w-full resize-none border-0 border-b border-[#DCDCD8] bg-transparent py-2 text-[13.5px] text-[#121212] placeholder:text-[#555552] rounded-none focus:outline-none focus:border-[#121212]"
+                        />
+                      </div>
+
+                      {requestError && (
+                        <p
+                          role="alert"
+                          className="text-[11px] uppercase tracking-[0.1em] text-[#B91C1C]"
+                          style={{ fontFamily: 'var(--font-mono), monospace' }}
+                        >
+                          {requestError}
+                        </p>
+                      )}
+
+                      <button
+                        type="submit"
+                        className="w-full bg-[#121212] px-5 py-3.5 text-[11.5px] font-medium uppercase tracking-[0.12em] text-[#FFFFFF] transition-colors hover:bg-[#2E2E2C] rounded-none cursor-pointer"
+                      >
+                        Enviar encargo a mostrador
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 05: Visit the Casona */}
+          <section
+            id="visita"
+            className="scroll-mt-16 bg-[#F8F8F6] py-16 sm:py-20 lg:py-24"
+          >
+            <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-8 border-b border-[#DCDCD8] items-end">
+                <div className="lg:col-span-5">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="h-[1px] w-5 bg-[#B91C1C]"
+                    />
+                    <span
+                      className="text-[10.5px] uppercase tracking-[0.16em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      05 · Visita
+                    </span>
+                  </div>
+                  <h2
+                    className="mt-3 text-[2rem] sm:text-[2.65rem] font-medium leading-[1.02] tracking-[-0.03em] text-[#121212]"
+                    style={{ fontFamily: 'var(--font-space), sans-serif' }}
+                  >
+                    Visita la casona
+                  </h2>
+                </div>
+                <div className="lg:col-span-7">
+                  <p className="max-w-[56ch] text-[14.5px] leading-[1.6] text-[#555552]">
+                    Estamos en Jr. Batalla de Junín 260, Barranco, a media
+                    cuadra del Puente de los Suspiros. Pasa sin prisa a hojear,
+                    recoger apartados o conversar sobre tu próxima lectura.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 border border-[#DCDCD8] bg-[#FFFFFF] divide-y lg:divide-y-0 lg:divide-x divide-[#DCDCD8]">
+                {/* Col 1: Directions from Puente de los Suspiros */}
+                <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 min-w-0">
+                  <div>
+                    <p
+                      className="text-[10px] uppercase tracking-[0.16em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      01 · Cómo llegar
+                    </p>
+                    <h3
+                      className="mt-2.5 text-[1.45rem] font-medium leading-[1.15] text-[#121212]"
+                      style={{
+                        fontFamily: 'var(--font-newsreader), Georgia, serif',
+                      }}
+                    >
+                      Desde el Puente de los Suspiros
+                    </h3>
+
+                    <ol className="mt-5 divide-y divide-[#DCDCD8] border-y border-[#DCDCD8]">
+                      {VISIT_DIRECTIONS.map((item) => (
+                        <li
+                          key={item.step}
+                          className="flex items-baseline gap-3 py-3.5 text-[13.5px] leading-[1.58] text-[#555552]"
+                        >
+                          <span
+                            className="text-[10px] tabular-nums text-[#B91C1C] shrink-0"
+                            style={{
+                              fontFamily: 'var(--font-mono), monospace',
+                            }}
+                          >
+                            {item.step}
+                          </span>
+                          <span>{item.text}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <p
+                      className="text-[10px] uppercase tracking-[0.14em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      Transporte y bicicleta
+                    </p>
+                    <p className="text-[13px] leading-[1.55] text-[#121212]">
+                      Metropolitano Estación Bulevar · 6 min a pie.
+                    </p>
+                    <p className="text-[13px] leading-[1.55] text-[#555552]">
+                      Contamos con ganchos interiores para bicicleta en el
+                      patio.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Col 2: Hours ledger & pickup info */}
+                <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 min-w-0">
+                  <div>
+                    <p
+                      className="text-[10px] uppercase tracking-[0.16em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      02 · Horario y recojo
+                    </p>
+                    <h3
+                      className="mt-2.5 text-[1.45rem] font-medium leading-[1.15] text-[#121212]"
+                      style={{
+                        fontFamily: 'var(--font-newsreader), Georgia, serif',
+                      }}
+                    >
+                      Mostrador abierto toda la semana
+                    </h3>
+
+                    <dl className="mt-5 divide-y divide-[#DCDCD8] border-y border-[#DCDCD8]">
+                      {HOURS_LEDGER.map((row) => (
+                        <div
+                          key={row.label}
+                          className="flex items-baseline justify-between gap-4 py-3 text-[13px]"
+                        >
+                          <dt className="text-[#555552]">{row.label}</dt>
+                          <dd
+                            className="text-[11px] tabular-nums text-[#121212] text-right shrink-0"
+                            style={{
+                              fontFamily: 'var(--font-mono), monospace',
+                            }}
+                          >
+                            {row.value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setListDrawerOpen(true)}
+                    className="inline-flex w-full items-center justify-center gap-2 border border-[#121212] bg-[#FFFFFF] px-5 py-3 text-[11px] font-medium uppercase tracking-[0.12em] text-[#121212] transition-colors hover:bg-[#121212] hover:text-[#FFFFFF] rounded-none cursor-pointer"
+                  >
+                    <Bookmark className="h-3.5 w-3.5 shrink-0" />
+                    Ver lista de recojo ({reservedIds.length})
+                  </button>
+                </div>
+
+                {/* Col 3: Reading room rules & direct contact */}
+                <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 min-w-0">
+                  <div>
+                    <p
+                      className="text-[10px] uppercase tracking-[0.16em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      03 · Sala de lectura y contacto
+                    </p>
+                    <h3
+                      className="mt-2.5 text-[1.45rem] font-medium leading-[1.15] text-[#121212]"
+                      style={{
+                        fontFamily: 'var(--font-newsreader), Georgia, serif',
+                      }}
+                    >
+                      Normas de convivencia
+                    </h3>
+
+                    <ul className="mt-5 space-y-2.5 border-t border-[#DCDCD8] pt-4 text-[13.5px] leading-[1.58] text-[#555552]">
+                      {ROOM_RULES.map((rule) => (
+                        <li key={rule} className="flex items-start gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            className="mt-2 h-1 w-1 shrink-0 bg-[#B91C1C]"
+                          />
+                          <span>{rule}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="space-y-2 border-t border-[#DCDCD8] pt-4">
+                    <p
+                      className="text-[10px] uppercase tracking-[0.14em] text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      Consultas y consignaciones
+                    </p>
+                    <p className="text-[13.5px] font-medium text-[#121212]">
+                      hola@larebelde.pe
+                    </p>
+                    <p
+                      className="text-[11px] tabular-nums text-[#555552]"
+                      style={{ fontFamily: 'var(--font-mono), monospace' }}
+                    >
+                      +51 1 247 0814 · Barranco, Lima
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>

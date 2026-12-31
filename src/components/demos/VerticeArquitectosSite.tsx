@@ -1281,7 +1281,7 @@ export function VerticeArquitectosSite() {
         <header className="sticky top-0 z-40 w-full">
           <div className="grid grid-cols-1 lg:grid-cols-2">
             {/* Left dark panel half */}
-            <div className="bg-[#111214]/95 backdrop-blur-md text-[#F8F8F6] border-b border-[#F8F8F6]/12 px-5 sm:px-8 lg:px-12 xl:px-14 h-16 flex items-center justify-between gap-4">
+            <div className="bg-[#111214] text-[#F8F8F6] border-b border-[#F8F8F6]/12 px-5 sm:px-8 lg:px-12 xl:px-14 h-16 flex items-center justify-between gap-4">
               <a
                 href="#inicio"
                 onClick={() => setMobileMenuOpen(false)}
@@ -1335,7 +1335,7 @@ export function VerticeArquitectosSite() {
             </div>
 
             {/* Right gallery-white nav half (desktop) */}
-            <div className="hidden lg:flex bg-[#F8F8F6]/95 backdrop-blur-md text-[#111214] border-b border-[#D8D8D4] px-10 xl:px-14 h-16 items-center justify-between gap-6">
+            <div className="hidden lg:flex bg-[#F8F8F6] text-[#111214] border-b border-[#D8D8D4] px-10 xl:px-14 h-16 items-center justify-between gap-6">
               <nav aria-label="Navegación principal" className="flex items-center gap-8">
                 {NAV_LINKS.map((item) => (
                   <a
@@ -1620,12 +1620,6 @@ export function VerticeArquitectosSite() {
                 transition={{ duration: 0.85, ease: ARCH_EASE }}
               />
 
-              {/* Subtle architectural contrast vignette for HUD legibility */}
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-[#111214]/75 via-[#111214]/10 to-[#111214]/35 pointer-events-none"
-              />
-
               {/* Dynamic Technical Ochre Crosshair Lines */}
               <motion.div
                 aria-hidden="true"
@@ -1651,7 +1645,7 @@ export function VerticeArquitectosSite() {
                 transition={{ duration: 0.7, ease: ARCH_EASE }}
               >
                 <span className="w-2 h-2 bg-[#C49A6C]" />
-                <span className="absolute -top-5 left-0 whitespace-nowrap text-[9px] tracking-[0.14em] uppercase text-[#F8F8F6] bg-[#111214]/85 px-1.5 py-0.5"
+                <span className="absolute -top-5 left-0 whitespace-nowrap text-[9px] tracking-[0.14em] uppercase text-[#F8F8F6] bg-[#111214] px-1.5 py-0.5"
                   style={{ fontFamily: 'var(--font-mono), monospace' }}
                 >
                   {activeFeaturedMeta.axisCode}
@@ -1664,7 +1658,7 @@ export function VerticeArquitectosSite() {
 
               {/* Top-left scale & code pill */}
               <div
-                className="absolute top-6 left-6 sm:top-8 sm:left-8 flex items-center gap-2.5 bg-[#111214]/85 backdrop-blur-sm border border-[#C49A6C]/50 px-3.5 py-2 text-[10px] tracking-[0.14em] uppercase text-[#F8F8F6]"
+                className="absolute top-6 left-6 sm:top-8 sm:left-8 flex items-center gap-2.5 bg-[#111214] border border-[#C49A6C]/50 px-3.5 py-2 text-[10px] tracking-[0.14em] uppercase text-[#F8F8F6]"
                 style={{ fontFamily: 'var(--font-mono), monospace' }}
               >
                 <span className="text-[#C49A6C] font-semibold">
@@ -1686,7 +1680,7 @@ export function VerticeArquitectosSite() {
               >
                 {activeFeaturedProject.datumTicks.map((tick) => (
                   <div key={tick} className="flex items-center gap-1.5">
-                    <span className="text-[9px] tracking-[0.1em] text-[#F8F8F6] bg-[#111214]/70 px-1 py-0.5">
+                    <span className="text-[9px] tracking-[0.1em] text-[#F8F8F6] bg-[#111214] px-1 py-0.5">
                       {tick}
                     </span>
                     <span className="w-2.5 h-px bg-[#C49A6C]" />
@@ -1702,7 +1696,7 @@ export function VerticeArquitectosSite() {
               </div>
 
               {/* Bottom datum caption bar */}
-              <div className="absolute inset-x-0 bottom-0 bg-[#111214]/90 backdrop-blur-md border-t border-[#C49A6C]/50 px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="absolute inset-x-0 bottom-0 bg-[#111214] border-t border-[#C49A6C]/50 px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0">
                   <p
                     className="text-[10px] tracking-[0.14em] uppercase text-[#C49A6C]"
@@ -2857,7 +2851,7 @@ export function VerticeArquitectosSite() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.22 }}
-              className="fixed inset-0 z-50 bg-[#111214]/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-6"
+              className="fixed inset-0 z-50 bg-[#111214]/85 flex items-center justify-center p-2.5 sm:p-6"
               onClick={() => setSelectedProjectId(null)}
             >
               <motion.div

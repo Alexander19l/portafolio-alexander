@@ -1094,7 +1094,7 @@ export function RiderLabSite() {
   return (
     <div className="min-h-screen w-full overflow-x-clip bg-[#ECEEEB] font-sans text-[#14181B] selection:bg-[#1F4FE0] selection:text-white">
       {/* SECTION 01: TECHNICAL SPEC-SHEET HEADER */}
-      <header className="sticky top-0 z-40 border-b border-[#CBD0CB] bg-[#ECEEEB]/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-40 border-b border-[#CBD0CB] bg-[#FFFFFF]">
         <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10">
           <div className="flex min-w-0 items-center gap-4 lg:gap-6">
             <a
@@ -1225,18 +1225,10 @@ export function RiderLabSite() {
       </header>
 
       {/* SECTION 02: SWISS ARCHITECTURAL HERO */}
-      <section
-        id="rl-top"
-        className="border-b border-[#CBD0CB]"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(20, 24, 27, 0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(20, 24, 27, 0.035) 1px, transparent 1px)",
-          backgroundSize: "64px 64px",
-        }}
-      >
+      <section id="rl-top" className="border-b border-[#CBD0CB] bg-[#F3F5F8]">
         <div className="mx-auto w-full max-w-[1440px] border-x-0 border-[#CBD0CB] xl:border-x">
           {/* Exposed grid coordinate rail */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD0CB] bg-[#ECEEEB]/90 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.09em] text-[#4A5258] sm:px-6 lg:px-10">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#CBD0CB] bg-[#FFFFFF] px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.09em] text-[#4A5258] sm:px-6 lg:px-10">
             <div className="flex items-center gap-3">
               <span className="font-semibold text-[#14181B]">DOC // RL-01</span>
               <span className="hidden text-[#CBD0CB] sm:inline">|</span>

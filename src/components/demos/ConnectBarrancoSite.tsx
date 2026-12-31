@@ -43,10 +43,10 @@ const VISIT_CONFIRMATION_CODE = 'EDB-1350-04';
 const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
 
 const FONT_DISPLAY: React.CSSProperties = {
-  fontFamily: 'var(--font-syne), sans-serif',
+  fontFamily: 'var(--font-jakarta), sans-serif',
 };
 const FONT_SUB: React.CSSProperties = {
-  fontFamily: 'var(--font-space), sans-serif',
+  fontFamily: 'var(--font-jakarta), sans-serif',
 };
 const FONT_BODY: React.CSSProperties = {
   fontFamily: 'var(--font-dm-sans), sans-serif',
@@ -80,7 +80,6 @@ interface MenuSection {
   swatch: string;
   accentHex: string;
   objectPosition: string;
-  tintOverlay: string;
 }
 
 interface FloorSpec {
@@ -191,9 +190,8 @@ const MENU_SECTIONS: readonly MenuSection[] = [
     previewDetail:
       'Concreto expuesto, terrazas en voladizo y una silueta contemporánea frente al horizonte del Pacífico.',
     swatch: '#1D39F6',
-    accentHex: '#6F86FF',
+    accentHex: '#1D39F6',
     objectPosition: '50% 42%',
-    tintOverlay: 'linear-gradient(145deg, rgba(29,57,246,0.34), rgba(11,13,20,0.58))',
   },
   {
     id: 'torre',
@@ -204,10 +202,9 @@ const MENU_SECTIONS: readonly MenuSection[] = [
     previewMeta: 'Piso 03 al Rooftop 18 · 3 vistas',
     previewDetail:
       'Gira el modelo volumétrico interactivo y evalúa orientación solar, brisa marina y perfil de pisos.',
-    swatch: '#0F2299',
-    accentHex: '#93A7FF',
+    swatch: '#1D39F6',
+    accentHex: '#1D39F6',
     objectPosition: '18% 35%',
-    tintOverlay: 'linear-gradient(160deg, rgba(11,13,20,0.52), rgba(29,57,246,0.42))',
   },
   {
     id: 'tipologias',
@@ -218,10 +215,9 @@ const MENU_SECTIONS: readonly MenuSection[] = [
     previewMeta: 'Distribución funcional y terraza',
     previewDetail:
       'Revisa la proporción de cada ambiente en planta y traslada el valor referencial directo al simulador.',
-    swatch: '#2744FF',
-    accentHex: '#B6C3FF',
+    swatch: '#1D39F6',
+    accentHex: '#1D39F6',
     objectPosition: '24% 62%',
-    tintOverlay: 'linear-gradient(145deg, rgba(29,57,246,0.22), rgba(11,13,20,0.62))',
   },
   {
     id: 'areas',
@@ -232,10 +228,9 @@ const MENU_SECTIONS: readonly MenuSection[] = [
     previewMeta: 'Lobby a Piscina rooftop',
     previewDetail:
       'Sala Bar, Game Zone, Gimnasio, Piscina rooftop, Grill & Lounge, Lobby y Laundry Room integrados.',
-    swatch: '#1A34DC',
-    accentHex: '#7B93FF',
+    swatch: '#1D39F6',
+    accentHex: '#1D39F6',
     objectPosition: '76% 68%',
-    tintOverlay: 'linear-gradient(155deg, rgba(18,32,82,0.28), rgba(11,13,20,0.52))',
   },
   {
     id: 'hipotecario',
@@ -246,10 +241,9 @@ const MENU_SECTIONS: readonly MenuSection[] = [
     previewMeta: 'PEN S/ ↔ USD $ · TEA referencial',
     previewDetail:
       'Calcula tu cuota mensual con fórmula real TEA → TEM, inicial entre 10% y 30% y plazos de 10 a 25 años.',
-    swatch: '#1327B2',
-    accentHex: '#A7B6FF',
+    swatch: '#1D39F6',
+    accentHex: '#1D39F6',
     objectPosition: '88% 45%',
-    tintOverlay: 'linear-gradient(140deg, rgba(11,13,20,0.65), rgba(29,57,246,0.34))',
   },
   {
     id: 'visita',
@@ -261,9 +255,8 @@ const MENU_SECTIONS: readonly MenuSection[] = [
     previewDetail:
       'Coordina visita presencial o videollamada guiada con código de confirmación y resumen para compartir.',
     swatch: '#1D39F6',
-    accentHex: '#C5CFFF',
+    accentHex: '#1D39F6',
     objectPosition: '58% 58%',
-    tintOverlay: 'linear-gradient(150deg, rgba(29,57,246,0.26), rgba(11,13,20,0.62))',
   },
 ];
 
@@ -1180,18 +1173,18 @@ function CustomCursor() {
           marginLeft: hasTextLabel ? -42 : -16,
           marginTop: hasTextLabel ? -16 : -16,
           backgroundColor: hasTextLabel
-            ? 'rgba(29, 57, 246, 0.92)'
+            ? '#1D39F6'
             : isInteractive
-              ? 'rgba(29, 57, 246, 0.14)'
-              : 'rgba(29, 57, 246, 0.0)',
+              ? 'rgba(29, 57, 246, 0.10)'
+              : 'transparent',
           borderColor: hasTextLabel
-            ? 'rgba(29, 57, 246, 1)'
+            ? '#1D39F6'
             : isInteractive
-              ? 'rgba(29, 57, 246, 0.72)'
-              : 'rgba(29, 57, 246, 0.38)',
+              ? '#1D39F6'
+              : 'rgba(29, 57, 246, 0.45)',
         }}
         transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-        className="flex items-center justify-center rounded-full border backdrop-blur-[2px]"
+        className="flex items-center justify-center rounded-full border"
       >
         {hasTextLabel ? (
           <span
@@ -1214,7 +1207,7 @@ function CustomCursor() {
 
 function MagneticWrap({
   children,
-  className = '',
+  className = 'inline-flex',
   strength = 0.22,
 }: {
   children: React.ReactNode;
@@ -1248,7 +1241,7 @@ function MagneticWrap({
       style={{ x: springX, y: springY }}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
-      className={`inline-flex ${className}`}
+      className={className}
     >
       {children}
     </motion.div>
@@ -1431,26 +1424,26 @@ function TowerCanvas3D({
 
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle architectural backdrop aura
-      const aura = ctx.createRadialGradient(
-        cx,
-        cy * 0.92,
-        width * 0.02,
-        cx,
-        cy,
-        Math.max(width, height) * 0.55
-      );
-      if (isDark) {
-        aura.addColorStop(0, 'rgba(29, 57, 246, 0.28)');
-        aura.addColorStop(0.55, 'rgba(29, 57, 246, 0.06)');
-        aura.addColorStop(1, 'rgba(11, 13, 20, 0)');
-      } else {
-        aura.addColorStop(0, 'rgba(29, 57, 246, 0.14)');
-        aura.addColorStop(0.55, 'rgba(29, 57, 246, 0.04)');
-        aura.addColorStop(1, 'rgba(234, 235, 242, 0)');
-      }
-      ctx.fillStyle = aura;
+      // Flat solid architectural drafting backdrop
+      ctx.fillStyle = isDark ? '#0E1117' : '#FFFFFF';
       ctx.fillRect(0, 0, width, height);
+
+      // Crisp architectural drafting grid hairlines
+      ctx.strokeStyle = isDark
+        ? 'rgba(216, 220, 227, 0.06)'
+        : 'rgba(216, 220, 227, 0.55)';
+      ctx.lineWidth = 1;
+      const gridStep = 48;
+      ctx.beginPath();
+      for (let gx = gridStep; gx < width; gx += gridStep) {
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, height);
+      }
+      for (let gy = gridStep; gy < height; gy += gridStep) {
+        ctx.moveTo(0, gy);
+        ctx.lineTo(width, gy);
+      }
+      ctx.stroke();
 
       // Compass base rings & cardinal axes
       const baseY = towerBaseY - 0.12;
@@ -1470,12 +1463,12 @@ function TowerCanvas3D({
         }
         ctx.strokeStyle = isDark
           ? rIdx === 0
-            ? 'rgba(255,255,255,0.16)'
-            : 'rgba(29,57,246,0.34)'
+            ? 'rgba(216, 220, 227, 0.22)'
+            : 'rgba(29, 57, 246, 0.55)'
           : rIdx === 0
-            ? 'rgba(11,13,20,0.12)'
-            : 'rgba(29,57,246,0.22)';
-        ctx.lineWidth = rIdx === 0 ? 1 : 1.1;
+            ? '#D8DCE3'
+            : '#1D39F6';
+        ctx.lineWidth = rIdx === 0 ? 1 : 1;
         if (rIdx === 1) ctx.setLineDash([4, 6]);
         else ctx.setLineDash([]);
         ctx.stroke();
@@ -1500,15 +1493,37 @@ function TowerCanvas3D({
         ctx.moveTo(pa.x, pa.y);
         ctx.lineTo(pb.x, pb.y);
         ctx.strokeStyle = isDark
-          ? 'rgba(255,255,255,0.09)'
-          : 'rgba(11,13,20,0.08)';
+          ? 'rgba(216, 220, 227, 0.14)'
+          : '#D8DCE3';
         ctx.lineWidth = 1;
         ctx.stroke();
       });
 
-      // Vertical corner spine guide lines (full structural datum)
+      // Vertical structural corner datum lines
+      const spineTopY = towerBaseY + totalFloors * floorStep + 0.18;
+      const spineCorners: Array<[number, number]> = [
+        [-0.56, -0.4],
+        [0.56, -0.4],
+        [0.56, 0.4],
+        [-0.56, 0.4],
+      ];
+      ctx.strokeStyle = isDark
+        ? 'rgba(216, 220, 227, 0.12)'
+        : 'rgba(82, 88, 102, 0.16)';
+      ctx.lineWidth = 0.75;
+      ctx.setLineDash([2, 4]);
+      spineCorners.forEach(([sx, sz]) => {
+        const p0 = project({ x: sx, y: baseY, z: sz });
+        const p1 = project({ x: sx, y: spineTopY, z: sz });
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      // Real architectural inspiration: podium lobby wider, rhythmic upper cantilevers, inset rooftop crown
       const slabSizeForFloor = (lvl: number) => {
-        // Real architectural inspiration: podium lobby wider, rhythmic upper cantilevers, inset rooftop crown
         if (lvl === 1) return { w: 1.08, d: 0.78, offsetX: 0, offsetZ: 0 };
         if (lvl === 2) return { w: 1.02, d: 0.75, offsetX: 0.02, offsetZ: 0 };
         if (lvl >= 14 && lvl <= 17) {
@@ -1559,7 +1574,7 @@ function TowerCanvas3D({
 
         faces.sort((a, b) => b.avgZ - a.avgZ);
 
-        // Draw side walls
+        // Draw side walls — flat solid architectural fills & crisp wireframes
         faces.forEach((f) => {
           ctx.beginPath();
           ctx.moveTo(pb[f.i0].x, pb[f.i0].y);
@@ -1569,34 +1584,27 @@ function TowerCanvas3D({
           ctx.closePath();
 
           if (isActive) {
-            const alpha = f.normShade > 0.9 ? 0.95 : 0.78;
-            ctx.fillStyle = `rgba(29, 57, 246, ${alpha})`;
-            ctx.strokeStyle = 'rgba(204, 214, 255, 0.95)';
-            ctx.lineWidth = 1.2;
+            ctx.fillStyle = '#1D39F6';
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 1.25;
           } else if (isRoof) {
-            ctx.fillStyle = isDark
-              ? `rgba(116, 145, 255, ${0.28 * f.normShade})`
-              : `rgba(29, 57, 246, ${0.18 * f.normShade})`;
-            ctx.strokeStyle = isDark
-              ? 'rgba(147, 167, 255, 0.6)'
-              : 'rgba(29, 57, 246, 0.45)';
-            ctx.lineWidth = 0.85;
+            ctx.fillStyle = isDark ? '#1D39F6' : '#F2F3F5';
+            ctx.strokeStyle = isDark ? '#FFFFFF' : '#1D39F6';
+            ctx.lineWidth = 1;
           } else if (isDark) {
-            const baseAlpha = 0.16 + (lvl / totalFloors) * 0.12;
-            ctx.fillStyle = `rgba(190, 202, 238, ${baseAlpha * f.normShade})`;
-            ctx.strokeStyle = `rgba(255, 255, 255, ${0.16 + f.normShade * 0.14})`;
+            ctx.fillStyle = f.normShade > 0.9 ? '#1C2230' : '#151923';
+            ctx.strokeStyle = 'rgba(216, 220, 227, 0.34)';
             ctx.lineWidth = 0.75;
           } else {
-            const lum = Math.round(212 + (f.normShade - 0.78) * 145);
-            ctx.fillStyle = `rgba(${lum}, ${lum + 3}, ${Math.min(255, lum + 12)}, 0.82)`;
-            ctx.strokeStyle = 'rgba(11, 13, 20, 0.16)';
+            ctx.fillStyle = f.normShade > 0.9 ? '#FFFFFF' : '#F2F3F5';
+            ctx.strokeStyle = '#525866';
             ctx.lineWidth = 0.75;
           }
 
           ctx.fill();
           ctx.stroke();
 
-          // Subtle vertical facade mullions on visible walls
+          // Crisp vertical facade mullions on visible walls
           if (!isLobby && f.avgZ < camDist + 0.15) {
             const divs = 3;
             ctx.beginPath();
@@ -1610,10 +1618,10 @@ function TowerCanvas3D({
               ctx.lineTo(tx, ty);
             }
             ctx.strokeStyle = isActive
-              ? 'rgba(255, 255, 255, 0.42)'
+              ? 'rgba(255, 255, 255, 0.5)'
               : isDark
-                ? 'rgba(255, 255, 255, 0.08)'
-                : 'rgba(11, 13, 20, 0.07)';
+                ? 'rgba(216, 220, 227, 0.16)'
+                : '#D8DCE3';
             ctx.lineWidth = 0.65;
             ctx.stroke();
           }
@@ -1628,28 +1636,26 @@ function TowerCanvas3D({
         ctx.closePath();
 
         if (isActive) {
-          ctx.fillStyle = 'rgba(72, 98, 255, 0.96)';
+          ctx.fillStyle = '#1D39F6';
           ctx.strokeStyle = '#FFFFFF';
           ctx.lineWidth = 1.3;
         } else if (isRoof) {
-          ctx.fillStyle = isDark
-            ? 'rgba(29, 57, 246, 0.52)'
-            : 'rgba(29, 57, 246, 0.28)';
-          ctx.strokeStyle = '#6B83FF';
-          ctx.lineWidth = 1.0;
+          ctx.fillStyle = isDark ? '#151923' : '#FFFFFF';
+          ctx.strokeStyle = '#1D39F6';
+          ctx.lineWidth = 1.1;
         } else if (isDark) {
-          ctx.fillStyle = 'rgba(30, 38, 66, 0.58)';
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.fillStyle = '#0E1117';
+          ctx.strokeStyle = 'rgba(216, 220, 227, 0.28)';
           ctx.lineWidth = 0.7;
         } else {
-          ctx.fillStyle = 'rgba(244, 245, 250, 0.9)';
-          ctx.strokeStyle = 'rgba(11, 13, 20, 0.14)';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#D8DCE3';
           ctx.lineWidth = 0.7;
         }
         ctx.fill();
         ctx.stroke();
 
-        // Rooftop infinity pool water shimmer inset on floor 18
+        // Rooftop infinity pool solid architectural inset on floor 18
         if (isRoof) {
           const inset = 0.18;
           const poolPts = [
@@ -1664,21 +1670,17 @@ function TowerCanvas3D({
           ctx.lineTo(poolPts[2].x, poolPts[2].y);
           ctx.lineTo(poolPts[3].x, poolPts[3].y);
           ctx.closePath();
-          ctx.fillStyle = isDark
-            ? 'rgba(115, 195, 255, 0.72)'
-            : 'rgba(29, 108, 246, 0.52)';
+          ctx.fillStyle = '#1D39F6';
           ctx.fill();
         }
 
         if (isActive) {
-          // Anchor leader point on the rightmost edge of the active slab
           const rightmost = pt.reduce((best, p) => (p.x > best.x ? p : best), pt[0]);
           highlightAnchor = rightmost;
 
-          // Subtle cobalt halo ring around active level
+          // Crisp technical datum frame around active level
           ctx.beginPath();
-          const pulse = reducedMotion ? 1 : 1 + Math.sin(time * 2.8) * 0.04;
-          const ringR = 0.88 * pulse;
+          const ringR = 0.88;
           for (let i = 0; i <= 48; i++) {
             const a = (i / 48) * Math.PI * 2;
             const rp = project({
@@ -1689,10 +1691,8 @@ function TowerCanvas3D({
             if (i === 0) ctx.moveTo(rp.x, rp.y);
             else ctx.lineTo(rp.x, rp.y);
           }
-          ctx.strokeStyle = isDark
-            ? 'rgba(110, 134, 255, 0.65)'
-            : 'rgba(29, 57, 246, 0.45)';
-          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = '#1D39F6';
+          ctx.lineWidth = 1.25;
           ctx.stroke();
         }
       }
@@ -1700,21 +1700,21 @@ function TowerCanvas3D({
       // Leader callout line & spec tag rendered cleanly on canvas
       if (st.showFloorTag && highlightAnchor && width > 390) {
         const anchor: Projected = highlightAnchor;
-        const flipLeft = anchor.x > width - 165;
+        const flipLeft = anchor.x > width - 175;
         const elbowX = flipLeft
-          ? Math.max(150, anchor.x - 30)
-          : Math.min(width - 150, anchor.x + 34);
+          ? Math.max(152, anchor.x - 28)
+          : Math.min(width - 152, anchor.x + 32);
         const endX = flipLeft
-          ? Math.max(16, elbowX - 118)
-          : Math.min(width - 16, elbowX + 118);
-        const tagY = Math.max(48, Math.min(height - 34, anchor.y - 12));
+          ? Math.max(16, elbowX - 124)
+          : Math.min(width - 16, elbowX + 124);
+        const tagY = Math.max(54, Math.min(height - 38, anchor.y - 12));
 
         ctx.beginPath();
         ctx.moveTo(anchor.x, anchor.y);
         ctx.lineTo(elbowX, tagY);
         ctx.lineTo(endX, tagY);
-        ctx.strokeStyle = isDark ? '#7B93FF' : '#1D39F6';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#1D39F6';
+        ctx.lineWidth = 1.25;
         ctx.stroke();
 
         ctx.beginPath();
@@ -1728,11 +1728,11 @@ function TowerCanvas3D({
         ctx.textAlign = flipLeft ? 'right' : 'left';
         const textX = flipLeft ? elbowX - 4 : elbowX + 4;
         ctx.font = '600 11px "JetBrains Mono", monospace';
-        ctx.fillStyle = isDark ? '#F4F5FA' : '#0B0D14';
+        ctx.fillStyle = isDark ? '#FFFFFF' : '#0E1117';
         ctx.fillText(title.toUpperCase(), textX, tagY - 7);
 
         ctx.font = '500 9.5px "JetBrains Mono", monospace';
-        ctx.fillStyle = isDark ? '#9BA8D9' : '#1D39F6';
+        ctx.fillStyle = isDark ? '#D8DCE3' : '#1D39F6';
         ctx.fillText(sub, textX, tagY + 13);
         ctx.textAlign = 'left';
       }
@@ -1820,34 +1820,28 @@ function FullScreenMenu({
           animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
           exit={{ clipPath: 'inset(100% 0% 0% 0%)' }}
           transition={{ duration: 0.52, ease: EASE_OUT_EXPO }}
-          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0B0D14] text-[#F4F5FA]"
+          className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0E1117] text-[#FFFFFF]"
         >
-          {/* Ambient blueprint lines & dynamic cobalt glow */}
+          {/* Architectural structural column hairlines */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-20"
-            style={{
-              backgroundImage:
-                'linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)',
-              backgroundSize: '88px 88px',
-            }}
-          />
-          <motion.div
-            aria-hidden="true"
-            animate={{ backgroundColor: previewItem.swatch }}
-            transition={{ duration: 0.55 }}
-            className="pointer-events-none absolute -right-24 top-1/4 h-[28rem] w-[28rem] rounded-full opacity-20 blur-[120px]"
-          />
+            className="pointer-events-none absolute inset-0 mx-auto grid w-full max-w-[1440px] grid-cols-2 px-5 sm:px-8 lg:grid-cols-4 lg:px-12"
+          >
+            <div className="border-l border-white/10" />
+            <div className="hidden border-l border-white/10 lg:block" />
+            <div className="border-l border-white/10" />
+            <div className="hidden border-l border-r border-white/10 lg:block" />
+          </div>
 
           {/* Top spacer for floating header */}
-          <div className="h-20 shrink-0 sm:h-24" />
+          <div className="h-16 shrink-0 sm:h-20" />
 
-          {/* Main 2-column menu canvas */}
-          <div className="relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-8 overflow-y-auto px-5 py-4 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:px-12">
-            {/* Left column: Giant stacked kinetic nav items */}
+          {/* Main 2-column menu canvas — all 6 items fit cleanly at 1280x800 */}
+          <div className="relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-6 overflow-y-auto px-5 py-3 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:px-12">
+            {/* Left column: Stacked kinetic nav items */}
             <nav
               aria-label="Secciones de Connect Barranco"
-              className="flex flex-col gap-1 lg:col-span-7"
+              className="flex flex-col lg:col-span-7"
             >
               {MENU_SECTIONS.map((item, idx) => {
                 const isActive = item.id === hoveredId;
@@ -1855,39 +1849,39 @@ function FullScreenMenu({
                   <motion.button
                     key={item.id}
                     type="button"
-                    initial={{ opacity: 0, y: 24 }}
+                    initial={{ opacity: 0, y: 18 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{
-                      delay: 0.1 + idx * 0.045,
-                      duration: 0.48,
+                      delay: 0.08 + idx * 0.04,
+                      duration: 0.42,
                       ease: EASE_OUT_EXPO,
                     }}
                     onMouseEnter={() => setHoveredId(item.id)}
                     onFocus={() => setHoveredId(item.id)}
                     onClick={() => onSelectSection(item.id)}
                     data-cursor="IR"
-                    className="group flex w-full flex-col border-b border-white/10 py-2.5 text-left transition-colors sm:py-2.5"
+                    className="group flex w-full flex-col border-b border-white/12 py-2.5 text-left transition-colors"
                   >
                     <div className="flex items-center justify-between gap-3">
                       <motion.div
-                        animate={{ x: isActive ? 14 : 0 }}
+                        animate={{ x: isActive ? 12 : 0 }}
                         transition={{ type: 'spring', stiffness: 360, damping: 28 }}
                         className="flex items-baseline gap-3 sm:gap-5"
                       >
                         <span
                           style={FONT_MONO}
                           className={`text-xs tracking-[0.14em] transition-colors sm:text-sm ${
-                            isActive ? 'text-[#7B93FF]' : 'text-white/40'
+                            isActive ? 'text-[#FFFFFF]' : 'text-white/45'
                           }`}
                         >
                           {item.index}
                         </span>
                         <span
                           style={FONT_DISPLAY}
-                          className={`text-[clamp(1.55rem,3.2vw,2.7rem)] font-bold leading-[1.0] tracking-[-0.03em] transition-colors sm:whitespace-nowrap ${
+                          className={`text-[clamp(1.45rem,2.6vw,2.35rem)] font-semibold leading-[1.06] tracking-[-0.025em] transition-colors sm:whitespace-nowrap ${
                             isActive
-                              ? 'text-white'
-                              : 'text-white/55 group-hover:text-white'
+                              ? 'text-[#FFFFFF]'
+                              : 'text-white/60 group-hover:text-[#FFFFFF]'
                           }`}
                         >
                           {item.label}
@@ -1900,14 +1894,14 @@ function FullScreenMenu({
                           opacity: isActive ? 1 : 0,
                         }}
                         transition={{ type: 'spring', stiffness: 400, damping: 24 }}
-                        className="h-3.5 w-3.5 shrink-0 rounded-full bg-[#1D39F6] shadow-[0_0_24px_rgba(29,57,246,0.9)]"
+                        className="h-3 w-3 shrink-0 rounded-full bg-[#1D39F6]"
                       />
                     </div>
-                    <div className="mt-1.5 flex items-center justify-between pl-7 sm:pl-11">
+                    <div className="mt-1 flex items-center justify-between pl-7 sm:pl-11">
                       <span
                         style={FONT_MONO}
-                        className={`text-[10px] uppercase tracking-[0.16em] transition-colors sm:text-[11px] ${
-                          isActive ? 'text-[#9BAEFF]' : 'text-white/35'
+                        className={`text-[10px] uppercase tracking-[0.14em] transition-colors sm:text-[11px] ${
+                          isActive ? 'text-[#D8DCE3]' : 'text-white/40'
                         }`}
                       >
                         {item.scope}
@@ -1915,7 +1909,7 @@ function FullScreenMenu({
                       <ArrowUpRight
                         className={`h-4 w-4 transition-all duration-200 ${
                           isActive
-                            ? 'translate-x-0 text-[#7B93FF] opacity-100'
+                            ? 'translate-x-0 text-[#1D39F6] opacity-100'
                             : '-translate-x-2 text-white/30 opacity-0'
                         }`}
                       />
@@ -1929,7 +1923,7 @@ function FullScreenMenu({
                 <button
                   type="button"
                   onClick={() => onSelectSection('visita')}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1D39F6] px-6 py-3.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-[#0B0D14]"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1D39F6] px-6 py-3.5 text-sm font-medium text-white transition-colors hover:bg-white hover:text-[#0E1117]"
                 >
                   <span style={FONT_SUB}>HABLEMOS</span>
                   <ArrowRight className="h-4 w-4" />
@@ -1937,73 +1931,64 @@ function FullScreenMenu({
               </div>
             </nav>
 
-            {/* Right column (desktop): LIVE Dynamic Preview Panel */}
+            {/* Right column (desktop): LIVE Dynamic Preview Panel — zero overlays on image */}
             <div className="hidden lg:col-span-5 lg:block">
-              <div className="overflow-hidden rounded-[24px] border border-white/14 bg-white/[0.04] p-4 backdrop-blur-md">
+              <div className="overflow-hidden rounded-2xl border border-[#D8DCE3] bg-[#FFFFFF] text-[#0E1117]">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={previewItem.id}
-                    initial={{ opacity: 0, y: 12, scale: 0.985 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -12, scale: 0.985 }}
-                    transition={{ duration: 0.32, ease: EASE_OUT_EXPO }}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
                   >
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-[18px]">
+                    <div className="aspect-[16/10] w-full overflow-hidden border-b border-[#D8DCE3] bg-[#F2F3F5]">
                       <img
                         src={HERO_IMAGE}
                         alt="Connect Barranco — piscina rooftop con vista al Pacífico"
                         style={{ objectPosition: previewItem.objectPosition }}
-                        className="h-full w-full object-cover transition-transform duration-700"
+                        className="h-full w-full object-cover"
                       />
-                      <div
-                        className="absolute inset-0 transition-opacity duration-500"
-                        style={{ background: previewItem.tintOverlay }}
-                      />
-                      <div className="absolute inset-x-4 top-4 flex items-center justify-between">
+                    </div>
+
+                    <div className="p-5">
+                      <div className="flex items-center justify-between gap-2">
                         <span
                           style={FONT_MONO}
-                          className="rounded-full border border-white/25 bg-[#0B0D14]/65 px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-white backdrop-blur-sm"
+                          className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#1D39F6]"
                         >
                           {previewItem.index} · {previewItem.label}
                         </span>
-                        <span
-                          className="h-3 w-3 rounded-full border border-white/40"
-                          style={{ backgroundColor: previewItem.swatch }}
-                        />
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#1D39F6]" />
                       </div>
-                      <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-4">
-                        <div>
-                          <p
-                            style={FONT_SUB}
-                            className="text-lg font-semibold leading-tight text-white"
-                          >
-                            {previewItem.previewTitle}
-                          </p>
-                          <p
-                            style={FONT_MONO}
-                            className="mt-1 text-[11px] uppercase tracking-[0.1em] text-white/80"
-                          >
-                            {previewItem.previewMeta}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex items-start justify-between gap-4 px-1 pb-1">
                       <p
-                        style={FONT_BODY}
-                        className="text-sm leading-relaxed text-[#C7CDE0]"
+                        style={FONT_DISPLAY}
+                        className="mt-2 text-lg font-semibold leading-snug tracking-[-0.02em] text-[#0E1117]"
                       >
-                        {previewItem.previewDetail}
+                        {previewItem.previewTitle}
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => onSelectSection(previewItem.id)}
-                        className="shrink-0 rounded-full border border-white/20 p-2.5 text-white transition-colors hover:border-[#1D39F6] hover:bg-[#1D39F6]"
-                        aria-label={`Ir a ${previewItem.label}`}
+                      <p
+                        style={FONT_MONO}
+                        className="mt-1 text-[11px] uppercase tracking-[0.08em] text-[#525866]"
                       >
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
+                        {previewItem.previewMeta}
+                      </p>
+                      <div className="mt-3 flex items-start justify-between gap-4 border-t border-[#D8DCE3] pt-3">
+                        <p
+                          style={FONT_BODY}
+                          className="text-sm leading-relaxed text-[#525866]"
+                        >
+                          {previewItem.previewDetail}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => onSelectSection(previewItem.id)}
+                          className="shrink-0 rounded-full border border-[#0E1117] bg-[#0E1117] p-2.5 text-white transition-colors hover:border-[#1D39F6] hover:bg-[#1D39F6]"
+                          aria-label={`Ir a ${previewItem.label}`}
+                        >
+                          <ArrowRight className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   </motion.div>
                 </AnimatePresence>
@@ -2012,18 +1997,18 @@ function FullScreenMenu({
           </div>
 
           {/* Bottom bar */}
-          <div className="relative z-10 border-t border-white/12 px-5 py-4 sm:px-8 lg:px-12">
+          <div className="relative z-10 border-t border-white/12 px-5 py-3.5 sm:px-8 lg:px-12">
             <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3">
               <p
                 style={FONT_MONO}
-                className="text-[11px] tracking-[0.06em] text-[#B8C0D9]"
+                className="text-[11px] tracking-[0.06em] text-[#D8DCE3]"
               >
                 Av. Almirante Grau 1350, Barranco, Lima · Sala de ventas · Esc para cerrar
               </p>
               <button
                 type="button"
                 onClick={onClose}
-                className="hidden items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-white/70 transition-colors hover:text-white sm:inline-flex"
+                className="hidden items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-white/80 transition-colors hover:text-white sm:inline-flex"
                 style={FONT_MONO}
               >
                 <X className="h-3.5 w-3.5" />
@@ -2051,36 +2036,35 @@ function ArchitecturalBlueprint({
   onSelectRoom: (id: string) => void;
 }) {
   const roomStyles: Record<BlueprintRoom['kind'], string> = {
-    social: 'bg-[#FFFFFF] text-[#0B0D14] border-[#0B0D14]/25',
-    private: 'bg-[#EAEBF2] text-[#0B0D14] border-[#0B0D14]/22',
-    service: 'bg-[#DFE2EC] text-[#0B0D14] border-[#0B0D14]/22',
-    outdoor:
-      'bg-[repeating-linear-gradient(-45deg,rgba(29,57,246,0.06),rgba(29,57,246,0.06)_6px,transparent_6px,transparent_12px)] text-[#0B0D14] border-[#1D39F6]/45',
+    social: 'bg-[#FFFFFF] text-[#0E1117] border-[#D8DCE3]',
+    private: 'bg-[#F2F3F5] text-[#0E1117] border-[#D8DCE3]',
+    service: 'bg-[#E6E8EE] text-[#0E1117] border-[#D8DCE3]',
+    outdoor: 'bg-[#FFFFFF] text-[#0E1117] border-dashed border-[#1D39F6]',
   };
 
   return (
-    <div className="rounded-[20px] border border-[#0B0D14]/14 bg-[#F4F5FA] p-4 sm:p-6">
+    <div className="rounded-2xl border border-[#D8DCE3] bg-[#F2F3F5] p-4 sm:p-6">
       {/* Blueprint drafting ruler header */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-[#0B0D14]/15 pb-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-[#D8DCE3] pb-3">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-[#1D39F6]" />
           <span
             style={FONT_MONO}
-            className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#0B0D14]"
+            className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#0E1117]"
           >
             Esquema proporcional · {variant.areaM2} m² totales
           </span>
         </div>
         <span
           style={FONT_MONO}
-          className="text-[10px] uppercase tracking-[0.12em] text-[#4A4F63]"
+          className="text-[10px] uppercase tracking-[0.12em] text-[#525866]"
         >
           Escala esquemática referencial
         </span>
       </div>
 
       {/* Structural outer wall frame */}
-      <div className="relative rounded-[10px] border-[3px] border-[#0B0D14]/85 bg-[#0B0D14]/10 p-2 sm:p-2.5">
+      <div className="relative rounded-lg border-2 border-[#0E1117] bg-[#D8DCE3] p-2 sm:p-2.5">
         <div
           className="grid min-h-[250px] gap-1.5 sm:min-h-[300px] sm:gap-2"
           style={{
@@ -2097,9 +2081,9 @@ function ArchitecturalBlueprint({
                 onClick={() => onSelectRoom(room.id)}
                 style={{ gridArea: room.gridArea }}
                 data-cursor="DETALLE"
-                className={`group relative flex flex-col justify-between overflow-hidden rounded-[4px] border p-2.5 text-left transition-all sm:p-3.5 ${
+                className={`group relative flex flex-col justify-between overflow-hidden rounded border p-2.5 text-left transition-colors sm:p-3.5 ${
                   isSelected
-                    ? 'border-[#1D39F6] bg-[#1D39F6] text-white shadow-[0_12px_30px_rgba(29,57,246,0.28)]'
+                    ? 'border-[#1D39F6] bg-[#1D39F6] text-white'
                     : `${roomStyles[room.kind]} hover:border-[#1D39F6]`
                 }`}
               >
@@ -2109,7 +2093,7 @@ function ArchitecturalBlueprint({
                   className={`absolute right-0 top-0 h-2.5 w-2.5 border-b border-l ${
                     isSelected
                       ? 'border-white/40'
-                      : 'border-[#0B0D14]/15 group-hover:border-[#1D39F6]/50'
+                      : 'border-[#D8DCE3] group-hover:border-[#1D39F6]'
                   }`}
                 />
 
@@ -2117,7 +2101,7 @@ function ArchitecturalBlueprint({
                   <span
                     style={FONT_MONO}
                     className={`text-[10px] font-medium uppercase tracking-[0.1em] ${
-                      isSelected ? 'text-white/80' : 'text-[#4A4F63]'
+                      isSelected ? 'text-white/85' : 'text-[#525866]'
                     }`}
                   >
                     {room.sharePct}%
@@ -2135,7 +2119,7 @@ function ArchitecturalBlueprint({
                 <span
                   style={FONT_SUB}
                   className={`mt-2 text-xs font-semibold leading-snug sm:text-sm ${
-                    isSelected ? 'text-white' : 'text-[#0B0D14]'
+                    isSelected ? 'text-white' : 'text-[#0E1117]'
                   }`}
                 >
                   {room.name}
@@ -2147,21 +2131,21 @@ function ArchitecturalBlueprint({
       </div>
 
       {/* Legend */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-[#4A4F63]">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-[#525866]">
         <span className="inline-flex items-center gap-1.5" style={FONT_MONO}>
-          <span className="h-2.5 w-2.5 border border-[#0B0D14]/25 bg-white" />
+          <span className="h-2.5 w-2.5 border border-[#D8DCE3] bg-[#FFFFFF]" />
           Social
         </span>
         <span className="inline-flex items-center gap-1.5" style={FONT_MONO}>
-          <span className="h-2.5 w-2.5 border border-[#0B0D14]/25 bg-[#EAEBF2]" />
+          <span className="h-2.5 w-2.5 border border-[#D8DCE3] bg-[#F2F3F5]" />
           Privado
         </span>
         <span className="inline-flex items-center gap-1.5" style={FONT_MONO}>
-          <span className="h-2.5 w-2.5 border border-[#0B0D14]/25 bg-[#DFE2EC]" />
+          <span className="h-2.5 w-2.5 border border-[#D8DCE3] bg-[#E6E8EE]" />
           Servicio
         </span>
         <span className="inline-flex items-center gap-1.5" style={FONT_MONO}>
-          <span className="h-2.5 w-2.5 border border-[#1D39F6]/50 bg-[#1D39F6]/15" />
+          <span className="h-2.5 w-2.5 border border-dashed border-[#1D39F6] bg-[#FFFFFF]" />
           Exterior
         </span>
       </div>
@@ -2176,7 +2160,6 @@ function ArchitecturalBlueprint({
 export function ConnectBarrancoSite() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<SectionId>('portada');
-  const [isScrolled, setIsScrolled] = useState(false);
 
   // Interactive Tower 3D state
   const [selectedFloorId, setSelectedFloorId] = useState<string>('p12');
@@ -2234,10 +2217,9 @@ export function ConnectBarrancoSite() {
   });
   const heroTitleY = useTransform(heroScroll, [0, 1], [0, 48]);
 
-  // Track scrolled state + active section for header pill contrast
+  // Track active section
   useEffect(() => {
     const onScroll = () => {
-      setIsScrolled(window.scrollY > 40);
       const ids: SectionId[] = [
         'portada',
         'torre',
@@ -2432,9 +2414,6 @@ export function ConnectBarrancoSite() {
     window.setTimeout(() => setCopiedSummary(false), 2600);
   };
 
-  const isHeaderDark =
-    menuOpen || activeSection === 'torre' || activeSection === 'areas';
-
   const principalSharePct = Math.min(
     100,
     Math.round((mortgage.principal / Math.max(mortgage.totalPaid + mortgage.downPayment, 1)) * 100)
@@ -2449,12 +2428,12 @@ export function ConnectBarrancoSite() {
     <MotionConfig reducedMotion="user">
       <div
         style={FONT_BODY}
-        className="relative min-h-screen w-full overflow-x-clip bg-[#EAEBF2] text-[#0B0D14] selection:bg-[#1D39F6] selection:text-white"
+        className="relative min-h-screen w-full overflow-x-clip bg-[#F2F3F5] text-[#0E1117] selection:bg-[#1D39F6] selection:text-white"
       >
         <CustomCursor />
 
         {/* ================================================================= */}
-        {/* FLOATING MINIMAL HEADER (Lusion.co Grammar)                       */}
+        {/* FLOATING SOLID OPAQUE CAPSULE HEADER                              */}
         {/* ================================================================= */}
         <header className="fixed inset-x-0 top-0 z-[60] px-4 pt-3.5 sm:px-7 sm:pt-5">
           <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2">
@@ -2463,13 +2442,7 @@ export function ConnectBarrancoSite() {
               type="button"
               onClick={() => navigateToSection('portada')}
               data-cursor="INICIO"
-              className={`group inline-flex items-center gap-2.5 rounded-full border px-3 py-2 backdrop-blur-md transition-colors duration-300 sm:px-4 ${
-                isHeaderDark
-                  ? 'border-white/15 bg-[#0B0D14]/75 text-white'
-                  : isScrolled
-                    ? 'border-[#0B0D14]/12 bg-white/80 text-[#0B0D14]'
-                    : 'border-[#0B0D14]/10 bg-[#EAEBF2]/70 text-[#0B0D14]'
-              }`}
+              className="group inline-flex items-center gap-2.5 rounded-full border border-[#0E1117]/15 bg-[#FFFFFF] px-3 py-2 text-[#0E1117] transition-colors duration-200 hover:border-[#1D39F6] sm:px-4"
             >
               {/* Crisp geometric cantilever mark */}
               <svg
@@ -2480,31 +2453,13 @@ export function ConnectBarrancoSite() {
                 aria-hidden="true"
                 className="shrink-0"
               >
-                <rect
-                  x="2"
-                  y="3"
-                  width="13"
-                  height="4.5"
-                  fill={isHeaderDark ? '#FFFFFF' : '#0B0D14'}
-                />
-                <rect
-                  x="6"
-                  y="9.75"
-                  width="16"
-                  height="4.5"
-                  fill="#1D39F6"
-                />
-                <rect
-                  x="2"
-                  y="16.5"
-                  width="12"
-                  height="4.5"
-                  fill={isHeaderDark ? '#FFFFFF' : '#0B0D14'}
-                />
+                <rect x="2" y="3" width="13" height="4.5" fill="#0E1117" />
+                <rect x="6" y="9.75" width="16" height="4.5" fill="#1D39F6" />
+                <rect x="2" y="16.5" width="12" height="4.5" fill="#0E1117" />
               </svg>
               <span
                 style={FONT_SUB}
-                className="text-[11px] font-bold uppercase tracking-[0.16em] whitespace-nowrap sm:text-xs"
+                className="whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.1em] sm:text-xs sm:tracking-[0.14em]"
               >
                 CONNECT BARRANCO
               </span>
@@ -2523,11 +2478,7 @@ export function ConnectBarrancoSite() {
                 }
                 aria-pressed={audioPlaying}
                 data-cursor={audioPlaying ? 'MUTE' : 'AUDIO'}
-                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-md transition-colors duration-300 sm:h-10 sm:w-10 ${
-                  isHeaderDark
-                    ? 'border-white/16 bg-[#0B0D14]/75 text-white hover:border-[#7B93FF]'
-                    : 'border-[#0B0D14]/12 bg-white/80 text-[#0B0D14] hover:border-[#1D39F6]'
-                }`}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#0E1117]/15 bg-[#FFFFFF] text-[#0E1117] transition-colors duration-200 hover:border-[#1D39F6] sm:h-10 sm:w-10"
               >
                 <span className="flex h-3.5 items-end gap-[2.5px]">
                   {[0.38, 0.85, 0.55, 0.72].map((h, i) => (
@@ -2549,11 +2500,7 @@ export function ConnectBarrancoSite() {
                       }
                       style={{ transformOrigin: 'bottom' }}
                       className={`h-3.5 w-[2px] rounded-full ${
-                        audioPlaying
-                          ? 'bg-[#1D39F6]'
-                          : isHeaderDark
-                            ? 'bg-white/75'
-                            : 'bg-[#0B0D14]/70'
+                        audioPlaying ? 'bg-[#1D39F6]' : 'bg-[#0E1117]'
                       }`}
                     />
                   ))}
@@ -2566,10 +2513,10 @@ export function ConnectBarrancoSite() {
                   type="button"
                   onClick={() => navigateToSection('visita')}
                   data-cursor="AGENDA"
-                  className={`group inline-flex h-10 items-center gap-2 rounded-full border px-4 text-xs font-medium tracking-[0.08em] backdrop-blur-md transition-colors duration-300 ${
-                    isHeaderDark
-                      ? 'border-white/20 bg-white text-[#0B0D14] hover:border-[#1D39F6] hover:bg-[#1D39F6] hover:text-white'
-                      : 'border-[#0B0D14] bg-[#0B0D14] text-white hover:border-[#1D39F6] hover:bg-[#1D39F6]'
+                  className={`group inline-flex h-10 items-center gap-2 rounded-full border px-4 text-xs font-medium tracking-[0.08em] text-[#FFFFFF] transition-colors duration-200 hover:border-[#1D39F6] hover:bg-[#1D39F6] ${
+                    menuOpen
+                      ? 'border-[#FFFFFF]/30 bg-[#151923]'
+                      : 'border-[#0E1117] bg-[#0E1117]'
                   }`}
                 >
                   <span style={FONT_SUB}>HABLEMOS</span>
@@ -2584,18 +2531,16 @@ export function ConnectBarrancoSite() {
                 aria-expanded={menuOpen}
                 aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
                 data-cursor={menuOpen ? 'CERRAR' : 'MENÚ'}
-                className={`inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[11px] font-medium uppercase tracking-[0.12em] backdrop-blur-md transition-all duration-300 sm:h-10 sm:px-4 sm:text-xs ${
+                className={`inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-[11px] font-medium uppercase tracking-[0.12em] transition-colors duration-200 sm:h-10 sm:px-4 sm:text-xs ${
                   menuOpen
-                    ? 'border-[#1D39F6] bg-[#1D39F6] text-white'
-                    : isHeaderDark
-                      ? 'border-white/16 bg-[#0B0D14]/75 text-white hover:border-white/40'
-                      : 'border-[#0B0D14]/14 bg-white/85 text-[#0B0D14] hover:border-[#0B0D14]'
+                    ? 'border-[#1D39F6] bg-[#1D39F6] text-[#FFFFFF]'
+                    : 'border-[#0E1117]/15 bg-[#FFFFFF] text-[#0E1117] hover:border-[#0E1117]'
                 }`}
               >
                 <span style={FONT_SUB}>{menuOpen ? 'CERRAR' : 'MENÚ'}</span>
                 <span className="inline-flex h-3 w-3 items-center justify-center">
                   {menuOpen ? (
-                    <span className="block h-[2px] w-2.5 rounded-full bg-white" />
+                    <span className="block h-[2px] w-2.5 rounded-full bg-[#FFFFFF]" />
                   ) : (
                     <span className="block h-2 w-2 rounded-full bg-[#1D39F6]" />
                   )}
@@ -2615,208 +2560,234 @@ export function ConnectBarrancoSite() {
 
         <main>
           {/* =============================================================== */}
-          {/* 01 · HERO — Luminous Lavender-Alabaster #EAEBF2 + 3D Tower      */}
+          {/* 01 · HERO — Architectural Limestone #F2F3F5 + Balanced 6/6 Grid */}
           {/* =============================================================== */}
           <section
             id="portada"
             ref={heroRef}
-            className="relative flex min-h-[100svh] flex-col justify-between overflow-x-clip bg-[#EAEBF2] pt-20 sm:pt-24"
+            className="relative flex min-h-[100svh] flex-col justify-between overflow-x-clip bg-[#F2F3F5] pt-20 sm:pt-24"
           >
-            {/* Subtle Swiss-Lusion blueprint lines */}
+            {/* Subtle structural hairline grid columns */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                backgroundImage:
-                  'linear-gradient(to right, rgba(11,13,20,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(11,13,20,0.045) 1px, transparent 1px)',
-                backgroundSize: '96px 96px',
-              }}
-            />
-
-            {/* Interactive 3D Architectural Tower Canvas Background */}
-            <div className="pointer-events-none absolute inset-y-0 right-0 w-full opacity-55 sm:w-[68%] sm:opacity-85 lg:w-[62%] lg:opacity-100">
-              <TowerCanvas3D
-                activeFloorLevel={activeFloor.level}
-                orientation={activeOrientation}
-                theme="light"
-                showFloorTag={true}
-                labelText={activeFloor.label}
-                elevationText={`${activeFloor.elevationM.toFixed(1)} m · ${activeOrientation.shortLabel}`}
-              />
+              className="pointer-events-none absolute inset-0 mx-auto grid w-full max-w-[1440px] grid-cols-2 px-5 sm:px-8 lg:grid-cols-4 lg:px-12"
+            >
+              <div className="border-l border-[#D8DCE3]" />
+              <div className="hidden border-l border-[#D8DCE3] lg:block" />
+              <div className="border-l border-[#D8DCE3]" />
+              <div className="hidden border-l border-r border-[#D8DCE3] lg:block" />
             </div>
 
-            {/* Soft left readability scrim for mobile */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#EAEBF2]/80 via-[#EAEBF2]/65 to-[#EAEBF2]/95 sm:bg-gradient-to-r sm:from-[#EAEBF2] sm:via-[#EAEBF2]/78 sm:to-transparent"
-            />
-
-            {/* Hero editorial composition */}
+            {/* Balanced 6/6 Hero editorial & 3D tower grid */}
             <motion.div
               style={{ y: heroTitleY }}
-              className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center px-5 pb-12 pt-8 sm:px-8 lg:px-12"
+              className="relative z-10 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-10 px-5 pb-12 pt-6 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:px-12"
             >
-              {/* Cobalt project pill */}
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, ease: EASE_OUT_EXPO }}
-                className="mb-6 inline-flex w-fit flex-wrap items-center gap-2 rounded-full bg-[#1D39F6] px-4 py-1.5 text-white shadow-[0_10px_28px_rgba(29,57,246,0.24)]"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                <span
-                  style={FONT_MONO}
-                  className="text-[10px] font-medium uppercase tracking-[0.14em] sm:text-[11px]"
+              {/* Left 6 cols: Crisp upright architectural headline */}
+              <div className="lg:col-span-6">
+                {/* Flat cobalt project pill */}
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.55, ease: EASE_OUT_EXPO }}
+                  className="mb-6 inline-flex w-fit flex-wrap items-center gap-2 rounded-full bg-[#1D39F6] px-4 py-1.5 text-white"
                 >
-                  Av. Almirante Grau 1350 · Desde 36 m²
-                </span>
-              </motion.div>
-
-              {/* Monumental Syne Headline */}
-              <h1
-                style={FONT_DISPLAY}
-                className="max-w-[13ch] text-[clamp(2.85rem,9.2vw,7.4rem)] font-bold leading-[0.9] tracking-[-0.04em] text-[#0B0D14]"
-              >
-                {['VIVIR', 'SOBRE EL', 'PACÍFICO'].map((line, i) => (
-                  <span key={line} className="block overflow-hidden">
-                    <motion.span
-                      className="block"
-                      initial={{ y: '108%' }}
-                      animate={{ y: '0%' }}
-                      transition={{
-                        delay: 0.08 + i * 0.09,
-                        duration: 0.72,
-                        ease: EASE_OUT_EXPO,
-                      }}
-                    >
-                      {line === 'PACÍFICO' ? (
-                        <span className="text-[#1D39F6]">{line}</span>
-                      ) : (
-                        line
-                      )}
-                    </motion.span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                  <span
+                    style={FONT_MONO}
+                    className="text-[10px] font-medium uppercase tracking-[0.14em] sm:text-[11px]"
+                  >
+                    Av. Almirante Grau 1350 · Desde 36 m²
                   </span>
-                ))}
-              </h1>
+                </motion.div>
 
-              {/* Concise real project intro */}
-              <motion.p
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.34, duration: 0.58, ease: EASE_OUT_EXPO }}
-                className="mt-6 max-w-[46ch] text-base leading-relaxed text-[#383D50] sm:text-lg"
-              >
-                Departamentos de 1, 2 y 3 dormitorios diseñados por{' '}
-                <strong className="font-semibold text-[#0B0D14]">Edifica</strong>{' '}
-                en el eje cultural de Barranco. Concreto visto, terrazas abiertas
-                y piscina rooftop mirando la Costa Verde.
-              </motion.p>
+                {/* Crisp upright Plus Jakarta Sans Display Headline */}
+                <h1
+                  style={FONT_DISPLAY}
+                  className="text-[clamp(2.65rem,5.2vw,4.75rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-[#0E1117]"
+                >
+                  {['Vivir', 'sobre el', 'Pacífico'].map((line, i) => (
+                    <span key={line} className="block overflow-hidden pb-0.5">
+                      <motion.span
+                        className="block"
+                        initial={{ y: '108%' }}
+                        animate={{ y: '0%' }}
+                        transition={{
+                          delay: 0.08 + i * 0.08,
+                          duration: 0.68,
+                          ease: EASE_OUT_EXPO,
+                        }}
+                      >
+                        {line === 'Pacífico' ? (
+                          <span className="text-[#1D39F6]">{line}</span>
+                        ) : (
+                          line
+                        )}
+                      </motion.span>
+                    </span>
+                  ))}
+                </h1>
 
-              {/* Hero CTAs */}
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.44, duration: 0.55, ease: EASE_OUT_EXPO }}
-                className="mt-8 flex flex-wrap items-center gap-3"
-              >
-                <MagneticWrap>
+                {/* Generous readable paragraph */}
+                <motion.p
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3, duration: 0.56, ease: EASE_OUT_EXPO }}
+                  className="mt-6 max-w-2xl text-base leading-relaxed text-[#525866] sm:text-lg"
+                >
+                  Departamentos de 1, 2 y 3 dormitorios diseñados por{' '}
+                  <strong className="font-semibold text-[#0E1117]">Edifica</strong>{' '}
+                  en el eje cultural de Barranco. Concreto visto, terrazas abiertas
+                  y piscina rooftop mirando la Costa Verde.
+                </motion.p>
+
+                {/* Hero CTAs */}
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.4, duration: 0.54, ease: EASE_OUT_EXPO }}
+                  className="mt-8 flex flex-wrap items-center gap-3"
+                >
+                  <MagneticWrap>
+                    <button
+                      type="button"
+                      onClick={() => navigateToSection('torre')}
+                      data-cursor="3D"
+                      className="group inline-flex items-center gap-2.5 rounded-full bg-[#0E1117] px-6 py-3.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-[#1D39F6]"
+                    >
+                      <span style={FONT_SUB}>Explorar torre 3D</span>
+                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </button>
+                  </MagneticWrap>
+
                   <button
                     type="button"
-                    onClick={() => navigateToSection('torre')}
-                    data-cursor="3D"
-                    className="group inline-flex items-center gap-2.5 rounded-full bg-[#0B0D14] px-6 py-3.5 text-sm font-medium text-white transition-colors duration-300 hover:bg-[#1D39F6]"
+                    onClick={() => navigateToSection('hipotecario')}
+                    data-cursor="CUOTA"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#0E1117]/15 bg-[#FFFFFF] px-5 py-3.5 text-sm font-medium text-[#0E1117] transition-colors duration-200 hover:border-[#1D39F6] hover:text-[#1D39F6]"
                   >
-                    <span style={FONT_SUB}>Explorar torre 3D</span>
-                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    <Calculator className="h-4 w-4" />
+                    <span style={FONT_SUB}>Simular cuota</span>
                   </button>
-                </MagneticWrap>
+                </motion.div>
 
-                <button
-                  type="button"
-                  onClick={() => navigateToSection('hipotecario')}
-                  data-cursor="CUOTA"
-                  className="inline-flex items-center gap-2 rounded-full border border-[#0B0D14]/20 bg-white/75 px-5 py-3.5 text-sm font-medium text-[#0B0D14] backdrop-blur-sm transition-colors duration-200 hover:border-[#1D39F6] hover:text-[#1D39F6]"
+                {/* Quick floor & specs bar */}
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.52, duration: 0.52, ease: EASE_OUT_EXPO }}
+                  className="mt-10 grid max-w-2xl grid-cols-2 gap-x-6 gap-y-4 border-t border-[#D8DCE3] pt-5 sm:grid-cols-4"
                 >
-                  <Calculator className="h-4 w-4" />
-                  <span style={FONT_SUB}>Simular cuota</span>
-                </button>
-              </motion.div>
+                  <div>
+                    <span
+                      style={FONT_MONO}
+                      className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
+                    >
+                      Tipologías
+                    </span>
+                    <span
+                      style={FONT_SUB}
+                      className="mt-0.5 block text-sm font-semibold text-[#0E1117]"
+                    >
+                      1, 2 y 3 dorms
+                    </span>
+                  </div>
+                  <div>
+                    <span
+                      style={FONT_MONO}
+                      className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
+                    >
+                      Superficie
+                    </span>
+                    <span
+                      style={FONT_SUB}
+                      className="mt-0.5 block text-sm font-semibold text-[#0E1117]"
+                    >
+                      Desde 36 m²
+                    </span>
+                  </div>
+                  <div>
+                    <span
+                      style={FONT_MONO}
+                      className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
+                    >
+                      Áreas comunes
+                    </span>
+                    <span
+                      style={FONT_SUB}
+                      className="mt-0.5 block text-sm font-semibold text-[#0E1117]"
+                    >
+                      7 espacios
+                    </span>
+                  </div>
+                  <div>
+                    <span
+                      style={FONT_MONO}
+                      className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
+                    >
+                      Nivel activo
+                    </span>
+                    <span
+                      style={FONT_SUB}
+                      className="mt-0.5 block text-sm font-semibold text-[#1D39F6]"
+                    >
+                      {activeFloor.label}
+                    </span>
+                  </div>
+                </motion.div>
+              </div>
 
-              {/* Quick floor & specs bar */}
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.56, duration: 0.55, ease: EASE_OUT_EXPO }}
-                className="mt-10 flex max-w-xl flex-wrap items-center gap-x-6 gap-y-3 border-t border-[#0B0D14]/12 pt-5"
-              >
-                <div>
-                  <span
-                    style={FONT_MONO}
-                    className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
-                  >
-                    Tipologías
-                  </span>
-                  <span
-                    style={FONT_SUB}
-                    className="text-sm font-semibold text-[#0B0D14]"
-                  >
-                    1, 2 y 3 dorms
-                  </span>
+              {/* Right 6 cols: Dedicated flat architectural 3D tower frame (zero overlap) */}
+              <div className="lg:col-span-6">
+                <div className="overflow-hidden rounded-2xl border border-[#D8DCE3] bg-[#FFFFFF]">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#D8DCE3] px-4 py-3">
+                    <span
+                      style={FONT_MONO}
+                      className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#0E1117]"
+                    >
+                      Modelo volumétrico · 18 niveles
+                    </span>
+                    <span
+                      style={FONT_MONO}
+                      className="text-[10px] uppercase tracking-[0.14em] text-[#1D39F6]"
+                    >
+                      {activeOrientation.compass}
+                    </span>
+                  </div>
+                  <div className="h-[360px] w-full sm:h-[440px] lg:h-[500px]">
+                    <TowerCanvas3D
+                      activeFloorLevel={activeFloor.level}
+                      orientation={activeOrientation}
+                      theme="light"
+                      showFloorTag={true}
+                      labelText={activeFloor.label}
+                      elevationText={`${activeFloor.elevationM.toFixed(1)} m · ${activeOrientation.shortLabel}`}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#D8DCE3] bg-[#F2F3F5] px-4 py-2.5">
+                    <span
+                      style={FONT_MONO}
+                      className="text-[10px] uppercase tracking-[0.12em] text-[#525866]"
+                    >
+                      Mueve el cursor para girar la proyección
+                    </span>
+                    <span
+                      style={FONT_MONO}
+                      className="text-[10px] font-medium uppercase tracking-[0.12em] text-[#0E1117]"
+                    >
+                      {activeFloor.shortLabel} / 18 · +{activeFloor.elevationM.toFixed(1)} m
+                    </span>
+                  </div>
                 </div>
-                <div className="h-7 w-px bg-[#0B0D14]/12" />
-                <div>
-                  <span
-                    style={FONT_MONO}
-                    className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
-                  >
-                    Superficie
-                  </span>
-                  <span
-                    style={FONT_SUB}
-                    className="text-sm font-semibold text-[#0B0D14]"
-                  >
-                    Desde 36 m²
-                  </span>
-                </div>
-                <div className="h-7 w-px bg-[#0B0D14]/12" />
-                <div>
-                  <span
-                    style={FONT_MONO}
-                    className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
-                  >
-                    Áreas comunes
-                  </span>
-                  <span
-                    style={FONT_SUB}
-                    className="text-sm font-semibold text-[#0B0D14]"
-                  >
-                    7 espacios
-                  </span>
-                </div>
-                <div className="h-7 w-px bg-[#0B0D14]/12" />
-                <div>
-                  <span
-                    style={FONT_MONO}
-                    className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
-                  >
-                    Nivel activo
-                  </span>
-                  <span
-                    style={FONT_SUB}
-                    className="text-sm font-semibold text-[#1D39F6]"
-                  >
-                    {activeFloor.label}
-                  </span>
-                </div>
-              </motion.div>
+              </div>
             </motion.div>
 
             {/* Bottom architectural editorial strip */}
-            <div className="relative z-10 border-t border-[#0B0D14]/10 bg-[#EAEBF2]/85 px-5 py-3.5 backdrop-blur-sm sm:px-8 lg:px-12">
+            <div className="relative z-10 border-t border-[#D8DCE3] bg-[#FFFFFF] px-5 py-3.5 sm:px-8 lg:px-12">
               <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-3">
                 <p
                   style={FONT_MONO}
-                  className="text-[10px] uppercase tracking-[0.16em] text-[#4A4F63] sm:text-[11px]"
+                  className="text-[10px] uppercase tracking-[0.16em] text-[#525866] sm:text-[11px]"
                 >
                   Connect Barranco · Edifica · Lima 04
                 </p>
@@ -2824,7 +2795,7 @@ export function ConnectBarrancoSite() {
                   type="button"
                   onClick={() => navigateToSection('torre')}
                   style={FONT_MONO}
-                  className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#0B0D14] transition-colors hover:text-[#1D39F6] sm:text-[11px]"
+                  className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-[#0E1117] transition-colors hover:text-[#1D39F6] sm:text-[11px]"
                 >
                   Desliza para explorar
                   <span className="inline-block h-px w-8 bg-current" />
@@ -2834,15 +2805,15 @@ export function ConnectBarrancoSite() {
           </section>
 
           {/* =============================================================== */}
-          {/* SCROLL-REVEAL TWILIGHT ROOFTOP PHOTOGRAPH SHOWCASE              */}
+          {/* UNOBSTRUCTED ROOFTOP PHOTOGRAPH SHOWCASE (Caption cleanly below)*/}
           {/* =============================================================== */}
           <section
             ref={showcaseRef}
-            className="relative bg-[#EAEBF2] px-4 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20"
+            className="relative border-t border-[#D8DCE3] bg-[#F2F3F5] px-4 py-14 sm:px-8 sm:py-16 lg:px-12 lg:py-20"
           >
             <div className="mx-auto w-full max-w-[1440px]">
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-                <div>
+              <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end">
+                <div className="lg:col-span-7">
                   <p
                     style={FONT_MONO}
                     className="text-[11px] uppercase tracking-[0.16em] text-[#1D39F6]"
@@ -2851,14 +2822,14 @@ export function ConnectBarrancoSite() {
                   </p>
                   <h2
                     style={FONT_DISPLAY}
-                    className="mt-2 text-[clamp(1.65rem,3.6vw,3rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[#0B0D14]"
+                    className="mt-2 text-[clamp(1.75rem,3.4vw,2.85rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-[#0E1117]"
                   >
                     Concreto expuesto frente al crepúsculo de la Costa Verde
                   </h2>
                 </div>
                 <p
                   style={FONT_BODY}
-                  className="max-w-sm text-sm leading-relaxed text-[#4A4F63]"
+                  className="max-w-2xl text-sm leading-relaxed text-[#525866] sm:text-base lg:col-span-5"
                 >
                   Piscina de borde infinito en la corona del edificio, conectada
                   al Lounge, la Sala Bar y la zona de parrillas.
@@ -2867,29 +2838,28 @@ export function ConnectBarrancoSite() {
 
               <motion.div
                 style={{ borderRadius: frameRadius }}
-                className="relative aspect-[16/10] w-full overflow-hidden border border-[#0B0D14]/12 bg-[#0B0D14] sm:aspect-[16/8.2]"
+                className="overflow-hidden border border-[#D8DCE3] bg-[#FFFFFF]"
               >
-                <motion.img
-                  src={HERO_IMAGE}
-                  alt="Piscina rooftop infinity de Connect Barranco al atardecer frente al mar"
-                  style={{ scale: photoScale, y: photoY }}
-                  className="h-full w-full object-cover object-center will-change-transform"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0D14]/65 via-transparent to-[#0B0D14]/12"
-                />
-                <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-end justify-between gap-3 sm:inset-x-7 sm:bottom-7">
-                  <div className="flex flex-wrap items-center gap-2">
+                <div className="relative aspect-[16/10] w-full overflow-hidden sm:aspect-[16/8.2]">
+                  <motion.img
+                    src={HERO_IMAGE}
+                    alt="Piscina rooftop infinity de Connect Barranco al atardecer frente al mar"
+                    style={{ scale: photoScale, y: photoY }}
+                    className="h-full w-full object-cover object-center will-change-transform"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#D8DCE3] bg-[#FFFFFF] px-5 py-4 sm:px-7">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
                     <span
                       style={FONT_MONO}
-                      className="rounded-full border border-white/25 bg-[#0B0D14]/60 px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-white backdrop-blur-md"
+                      className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#0E1117]"
                     >
                       Piscina rooftop · Nivel 18
                     </span>
+                    <span className="hidden h-3 w-px bg-[#D8DCE3] sm:inline-block" />
                     <span
                       style={FONT_MONO}
-                      className="hidden rounded-full border border-white/25 bg-[#0B0D14]/60 px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-white backdrop-blur-md sm:inline-flex"
+                      className="text-[11px] uppercase tracking-[0.14em] text-[#525866]"
                     >
                       Horizonte Oeste · Pacífico
                     </span>
@@ -2898,7 +2868,7 @@ export function ConnectBarrancoSite() {
                     type="button"
                     onClick={() => navigateToSection('areas')}
                     data-cursor="ÁREAS"
-                    className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-medium text-[#0B0D14] transition-colors hover:bg-[#1D39F6] hover:text-white"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#0E1117] bg-[#0E1117] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:border-[#1D39F6] hover:bg-[#1D39F6]"
                   >
                     <span style={FONT_SUB}>Ver las 7 áreas comunes</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -2909,11 +2879,11 @@ export function ConnectBarrancoSite() {
           </section>
 
           {/* =============================================================== */}
-          {/* 02 · #torre — Obsidian #0B0D14 Interactive 3D Floor Explorer    */}
+          {/* 02 · #torre — Obsidian #0E1117 Interactive 3D Floor Explorer    */}
           {/* =============================================================== */}
           <section
             id="torre"
-            className="relative overflow-x-clip bg-[#0B0D14] py-20 text-[#F4F5FA] sm:py-24 lg:py-28"
+            className="relative overflow-x-clip bg-[#0E1117] py-20 text-[#FFFFFF] sm:py-24 lg:py-28"
           >
             <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
               {/* Section header */}
@@ -2921,20 +2891,20 @@ export function ConnectBarrancoSite() {
                 <div>
                   <span
                     style={FONT_MONO}
-                    className="text-[11px] uppercase tracking-[0.18em] text-[#7B93FF]"
+                    className="text-[11px] uppercase tracking-[0.18em] text-[#D8DCE3]"
                   >
                     02 · Torre interactiva 3D
                   </span>
                   <h2
                     style={FONT_DISPLAY}
-                    className="mt-2.5 text-[clamp(2rem,5vw,4.1rem)] font-bold leading-[0.98] tracking-[-0.03em] text-white"
+                    className="mt-2.5 text-[clamp(2rem,4.4vw,3.6rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-white"
                   >
                     Elige tu altura y orientación
                   </h2>
                 </div>
                 <p
                   style={FONT_BODY}
-                  className="max-w-md text-sm leading-relaxed text-[#A8B0C8] sm:text-base"
+                  className="max-w-2xl text-sm leading-relaxed text-[#D8DCE3] sm:text-base"
                 >
                   Selecciona un piso y gira la proyección arquitectónica según
                   tu vista favorita. El modelo responde a tu cursor y al ángulo
@@ -2948,7 +2918,7 @@ export function ConnectBarrancoSite() {
                 <div className="flex flex-col gap-3 lg:col-span-3">
                   <p
                     style={FONT_MONO}
-                    className="text-[10px] uppercase tracking-[0.16em] text-[#A8B0C8]"
+                    className="text-[10px] uppercase tracking-[0.16em] text-[#D8DCE3]"
                   >
                     Niveles destacados
                   </p>
@@ -2961,10 +2931,10 @@ export function ConnectBarrancoSite() {
                           type="button"
                           onClick={() => setSelectedFloorId(floor.id)}
                           data-cursor="NIVEL"
-                          className={`group flex items-center justify-between rounded-2xl border px-4 py-3 text-left transition-all duration-200 ${
+                          className={`group flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-colors duration-200 ${
                             active
-                              ? 'border-[#1D39F6] bg-[#1D39F6] text-white shadow-[0_14px_34px_rgba(29,57,246,0.34)]'
-                              : 'border-white/14 bg-white/[0.03] text-[#F4F5FA] hover:border-white/35 hover:bg-white/[0.07]'
+                              ? 'border-[#1D39F6] bg-[#1D39F6] text-white'
+                              : 'border-white/15 bg-[#151923] text-[#FFFFFF] hover:border-white/40'
                           }`}
                         >
                           <div>
@@ -2977,7 +2947,7 @@ export function ConnectBarrancoSite() {
                             <span
                               style={FONT_MONO}
                               className={`text-[10px] uppercase tracking-[0.1em] ${
-                                active ? 'text-white/80' : 'text-[#A8B0C8]'
+                                active ? 'text-white/80' : 'text-[#D8DCE3]'
                               }`}
                             >
                               +{floor.elevationM.toFixed(1)} m
@@ -2999,10 +2969,10 @@ export function ConnectBarrancoSite() {
                   {/* Orientation toggle */}
                   <div className="mt-4 border-t border-white/12 pt-5">
                     <div className="mb-2.5 flex items-center gap-2">
-                      <Compass className="h-3.5 w-3.5 text-[#7B93FF]" />
+                      <Compass className="h-3.5 w-3.5 text-[#FFFFFF]" />
                       <span
                         style={FONT_MONO}
-                        className="text-[10px] uppercase tracking-[0.16em] text-[#A8B0C8]"
+                        className="text-[10px] uppercase tracking-[0.16em] text-[#D8DCE3]"
                       >
                         Orientación del modelo
                       </span>
@@ -3017,8 +2987,8 @@ export function ConnectBarrancoSite() {
                             onClick={() => setOrientationId(orient.id)}
                             className={`rounded-full border px-3.5 py-2 text-xs font-medium transition-colors ${
                               active
-                                ? 'border-white bg-white text-[#0B0D14]'
-                                : 'border-white/16 bg-transparent text-[#C7CDE0] hover:border-white/40 hover:text-white'
+                                ? 'border-white bg-white text-[#0E1117]'
+                                : 'border-white/16 bg-transparent text-[#D8DCE3] hover:border-white/40 hover:text-white'
                             }`}
                           >
                             <span style={FONT_SUB}>{orient.label}</span>
@@ -3029,27 +2999,18 @@ export function ConnectBarrancoSite() {
                   </div>
                 </div>
 
-                {/* Center: 3D Projected Tower Hologram Canvas */}
-                <div className="relative h-[380px] overflow-hidden rounded-[26px] border border-white/14 bg-[#0E111B] sm:h-[480px] lg:col-span-5 lg:h-[540px]">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 opacity-20"
-                    style={{
-                      backgroundImage:
-                        'radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1px)',
-                      backgroundSize: '26px 26px',
-                    }}
-                  />
+                {/* Center: 3D Projected Tower Canvas */}
+                <div className="relative h-[380px] overflow-hidden rounded-2xl border border-white/15 bg-[#0E1117] sm:h-[480px] lg:col-span-5 lg:h-[540px]">
                   <div className="pointer-events-none absolute inset-x-4 top-4 z-10 flex items-center justify-between gap-2">
                     <span
                       style={FONT_MONO}
-                      className="rounded-full border border-white/15 bg-[#0B0D14]/70 px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-[#C7CDE0] backdrop-blur-sm"
+                      className="rounded-full border border-white/20 bg-[#0E1117] px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-[#FFFFFF]"
                     >
                       Proyección 3D · 60fps
                     </span>
                     <span
                       style={FONT_MONO}
-                      className="rounded-full border border-[#1D39F6]/60 bg-[#1D39F6]/20 px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-[#B8C6FF]"
+                      className="rounded-full border border-[#1D39F6] bg-[#1D39F6] px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-[#FFFFFF]"
                     >
                       {activeOrientation.compass}
                     </span>
@@ -3074,7 +3035,7 @@ export function ConnectBarrancoSite() {
                     </span>
                     <span
                       style={FONT_MONO}
-                      className="text-[10px] uppercase tracking-[0.12em] text-[#9BAEFF]"
+                      className="text-[10px] uppercase tracking-[0.12em] text-[#D8DCE3]"
                     >
                       {activeFloor.shortLabel} / 18
                     </span>
@@ -3082,7 +3043,7 @@ export function ConnectBarrancoSite() {
                 </div>
 
                 {/* Right: Dynamic Floor Specification Readout */}
-                <div className="rounded-[24px] border border-white/14 bg-white/[0.03] p-6 sm:p-7 lg:col-span-4">
+                <div className="rounded-2xl border border-white/14 bg-[#151923] p-6 sm:p-7 lg:col-span-4">
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={`${activeFloor.id}-${activeOrientation.id}`}
@@ -3094,29 +3055,29 @@ export function ConnectBarrancoSite() {
                       <div className="flex items-center justify-between gap-3">
                         <span
                           style={FONT_MONO}
-                          className="rounded-full bg-[#1D39F6]/20 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#9BAEFF]"
+                          className="rounded-full bg-[#1D39F6] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-[#FFFFFF]"
                         >
                           {activeFloor.zoneTag}
                         </span>
-                        <Layers className="h-4 w-4 text-[#7B93FF]" />
+                        <Layers className="h-4 w-4 text-[#FFFFFF]" />
                       </div>
 
                       <h3
                         style={FONT_DISPLAY}
-                        className="mt-4 text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl"
+                        className="mt-4 text-3xl font-semibold tracking-[-0.025em] text-white sm:text-4xl"
                       >
                         {activeFloor.label}
                       </h3>
                       <p
                         style={FONT_SUB}
-                        className="mt-1 text-sm font-medium text-[#9BAEFF]"
+                        className="mt-1 text-sm font-medium text-[#D8DCE3]"
                       >
                         {activeFloor.unitsLabel}
                       </p>
 
                       <p
                         style={FONT_BODY}
-                        className="mt-4 text-sm leading-relaxed text-[#C7CDE0]"
+                        className="mt-4 text-sm leading-relaxed text-[#D8DCE3]"
                       >
                         {activeFloor.highlight}
                       </p>
@@ -3125,7 +3086,7 @@ export function ConnectBarrancoSite() {
                         <div>
                           <span
                             style={FONT_MONO}
-                            className="block text-[10px] uppercase tracking-[0.12em] text-[#A8B0C8]"
+                            className="block text-[10px] uppercase tracking-[0.12em] text-[#D8DCE3]"
                           >
                             Cota referencial
                           </span>
@@ -3139,7 +3100,7 @@ export function ConnectBarrancoSite() {
                         <div>
                           <span
                             style={FONT_MONO}
-                            className="block text-[10px] uppercase tracking-[0.12em] text-[#A8B0C8]"
+                            className="block text-[10px] uppercase tracking-[0.12em] text-[#D8DCE3]"
                           >
                             Altura libre
                           </span>
@@ -3154,23 +3115,23 @@ export function ConnectBarrancoSite() {
 
                       <div className="mt-5 space-y-2.5 text-sm">
                         <div className="flex items-start gap-2.5">
-                          <Sun className="mt-0.5 h-4 w-4 shrink-0 text-[#7B93FF]" />
+                          <Sun className="mt-0.5 h-4 w-4 shrink-0 text-[#FFFFFF]" />
                           <div>
                             <span className="font-medium text-white">
                               {activeFloor.sunsetScore}
                             </span>
-                            <p className="text-xs text-[#A8B0C8]">
+                            <p className="text-xs text-[#D8DCE3]">
                               {activeOrientation.lightNote}
                             </p>
                           </div>
                         </div>
                         <div className="flex items-start gap-2.5">
-                          <Compass className="mt-0.5 h-4 w-4 shrink-0 text-[#7B93FF]" />
+                          <Compass className="mt-0.5 h-4 w-4 shrink-0 text-[#FFFFFF]" />
                           <div>
                             <span className="font-medium text-white">
                               {activeOrientation.label}
                             </span>
-                            <p className="text-xs text-[#A8B0C8]">
+                            <p className="text-xs text-[#D8DCE3]">
                               {activeOrientation.viewNote}
                             </p>
                           </div>
@@ -3185,7 +3146,7 @@ export function ConnectBarrancoSite() {
                             handleSwitchTypology(firstKey);
                             navigateToSection('tipologias');
                           }}
-                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-xs font-semibold text-[#0B0D14] transition-colors hover:bg-[#1D39F6] hover:text-white"
+                          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-xs font-semibold text-[#0E1117] transition-colors hover:bg-[#1D39F6] hover:text-white"
                         >
                           <span style={FONT_SUB}>Ver tipologías</span>
                           <ArrowRight className="h-3.5 w-3.5" />
@@ -3199,14 +3160,14 @@ export function ConnectBarrancoSite() {
           </section>
 
           {/* =============================================================== */}
-          {/* 03 · #tipologias — Platinum #F4F5FA Unit Explorer & Blueprint   */}
+          {/* 03 · #tipologias — Pure White #FFFFFF Unit Explorer & Blueprint   */}
           {/* =============================================================== */}
           <section
             id="tipologias"
-            className="relative overflow-x-clip bg-[#F4F5FA] py-20 text-[#0B0D14] sm:py-24 lg:py-28"
+            className="relative overflow-x-clip bg-[#FFFFFF] py-20 text-[#0E1117] sm:py-24 lg:py-28"
           >
             <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
-              <div className="flex flex-col gap-6 border-b border-[#0B0D14]/12 pb-8 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex flex-col gap-6 border-b border-[#D8DCE3] pb-8 lg:flex-row lg:items-end lg:justify-between">
                 <div>
                   <span
                     style={FONT_MONO}
@@ -3216,7 +3177,7 @@ export function ConnectBarrancoSite() {
                   </span>
                   <h2
                     style={FONT_DISPLAY}
-                    className="mt-2.5 text-[clamp(2rem,5vw,4.1rem)] font-bold leading-[0.98] tracking-[-0.03em] text-[#0B0D14]"
+                    className="mt-2.5 text-[clamp(2rem,4.4vw,3.6rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-[#0E1117]"
                   >
                     Espacios pensados desde 36 m²
                   </h2>
@@ -3239,8 +3200,8 @@ export function ConnectBarrancoSite() {
                         onClick={() => handleSwitchTypology(group.key)}
                         className={`rounded-full border px-4 py-2.5 text-xs font-medium transition-all sm:text-sm ${
                           active
-                            ? 'border-[#0B0D14] bg-[#0B0D14] text-white'
-                            : 'border-[#0B0D14]/14 bg-white text-[#0B0D14] hover:border-[#1D39F6] hover:text-[#1D39F6]'
+                            ? 'border-[#0E1117] bg-[#0E1117] text-white'
+                            : 'border-[#D8DCE3] bg-white text-[#0E1117] hover:border-[#1D39F6] hover:text-[#1D39F6]'
                         }`}
                       >
                         <span style={FONT_SUB}>{group.tabLabel}</span>
@@ -3272,8 +3233,8 @@ export function ConnectBarrancoSite() {
                             onClick={() => handleSwitchVariant(idx)}
                             className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-left transition-colors ${
                               isActive
-                                ? 'border-[#1D39F6] bg-[#1D39F6]/8 text-[#0B0D14]'
-                                : 'border-[#0B0D14]/12 bg-white text-[#4A4F63] hover:border-[#0B0D14]/35'
+                                ? 'border-[#1D39F6] bg-[#F2F3F5] text-[#0E1117]'
+                                : 'border-[#D8DCE3] bg-white text-[#525866] hover:border-[#0E1117]/35'
                             }`}
                           >
                             <span
@@ -3284,7 +3245,7 @@ export function ConnectBarrancoSite() {
                             </span>
                             <span
                               style={FONT_MONO}
-                              className="rounded-md bg-[#0B0D14]/6 px-1.5 py-0.5 text-[10px] text-[#0B0D14]"
+                              className="rounded-md bg-[#0E1117]/6 px-1.5 py-0.5 text-[10px] text-[#0E1117]"
                             >
                               {variant.areaM2} m²
                             </span>
@@ -3300,7 +3261,7 @@ export function ConnectBarrancoSite() {
                     />
 
                     {/* Active room detail bar */}
-                    <div className="mt-4 flex flex-col justify-between gap-3 rounded-2xl border border-[#0B0D14]/12 bg-white p-4 sm:flex-row sm:items-center sm:p-5">
+                    <div className="mt-4 flex flex-col justify-between gap-3 rounded-2xl border border-[#D8DCE3] bg-white p-4 sm:flex-row sm:items-center sm:p-5">
                       <div>
                         <p
                           style={FONT_MONO}
@@ -3310,17 +3271,17 @@ export function ConnectBarrancoSite() {
                         </p>
                         <p
                           style={FONT_SUB}
-                          className="mt-1 text-base font-semibold text-[#0B0D14]"
+                          className="mt-1 text-base font-semibold text-[#0E1117]"
                         >
                           {activeRoom.name}
                         </p>
-                        <p className="mt-0.5 text-sm text-[#4A4F63]">
+                        <p className="mt-0.5 text-sm text-[#525866]">
                           {activeRoom.note}
                         </p>
                       </div>
                       <span
                         style={FONT_MONO}
-                        className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-[#4A4F63]"
+                        className="shrink-0 text-[10px] uppercase tracking-[0.12em] text-[#525866]"
                       >
                         Pulsa otro bloque para inspeccionar
                       </span>
@@ -3328,36 +3289,36 @@ export function ConnectBarrancoSite() {
                   </div>
 
                   {/* Right: Pricing & specs card */}
-                  <div className="flex flex-col justify-between rounded-[24px] border border-[#0B0D14]/14 bg-white p-6 sm:p-8 lg:col-span-5">
+                  <div className="flex flex-col justify-between rounded-2xl border border-[#D8DCE3] bg-white p-6 sm:p-8 lg:col-span-5">
                     <div>
                       <span
                         style={FONT_MONO}
-                        className="text-[10px] uppercase tracking-[0.16em] text-[#4A4F63]"
+                        className="text-[10px] uppercase tracking-[0.16em] text-[#525866]"
                       >
                         {activeVariant.floorRange} · {activeVariant.orientation}
                       </span>
                       <h3
                         style={FONT_DISPLAY}
-                        className="mt-2 text-2xl font-bold tracking-[-0.02em] text-[#0B0D14] sm:text-3xl"
+                        className="mt-2 text-2xl font-semibold tracking-[-0.025em] text-[#0E1117] sm:text-3xl"
                       >
                         {activeVariant.name}
                       </h3>
-                      <p className="mt-3 text-sm leading-relaxed text-[#4A4F63]">
+                      <p className="mt-3 text-sm leading-relaxed text-[#525866]">
                         {activeTypology.headline}. {activeTypology.summary}
                       </p>
 
                       {/* Referential Dual Currency Price */}
-                      <div className="mt-6 rounded-2xl bg-[#EAEBF2] p-5">
+                      <div className="mt-6 rounded-2xl bg-[#F2F3F5] p-5">
                         <span
                           style={FONT_MONO}
-                          className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                          className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                         >
                           Precio referencial desde
                         </span>
                         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                           <span
                             style={FONT_DISPLAY}
-                            className="text-3xl font-bold tracking-[-0.03em] text-[#0B0D14] sm:text-4xl"
+                            className="text-3xl font-semibold tracking-[-0.025em] text-[#0E1117] sm:text-4xl"
                           >
                             {formatMoney(activeVariant.pricePen, 'PEN')}
                           </span>
@@ -3374,24 +3335,24 @@ export function ConnectBarrancoSite() {
                         </div>
                         <p
                           style={FONT_MONO}
-                          className="mt-2 text-[10px] text-[#4A4F63]"
+                          className="mt-2 text-[10px] text-[#525866]"
                         >
                           T.C. referencial S/ {FX_RATE_PEN_PER_USD.toFixed(2)} · No incluye estacionamiento ni depósito
                         </p>
                       </div>
 
                       {/* Unit metrics */}
-                      <div className="mt-6 grid grid-cols-3 gap-3 border-t border-[#0B0D14]/12 pt-5">
+                      <div className="mt-6 grid grid-cols-3 gap-3 border-t border-[#D8DCE3] pt-5">
                         <div>
                           <span
                             style={FONT_MONO}
-                            className="block text-[10px] uppercase tracking-[0.1em] text-[#4A4F63]"
+                            className="block text-[10px] uppercase tracking-[0.1em] text-[#525866]"
                           >
                             Área total
                           </span>
                           <span
                             style={FONT_SUB}
-                            className="mt-1 block text-lg font-bold text-[#0B0D14]"
+                            className="mt-1 block text-lg font-bold text-[#0E1117]"
                           >
                             {activeVariant.areaM2} m²
                           </span>
@@ -3399,13 +3360,13 @@ export function ConnectBarrancoSite() {
                         <div>
                           <span
                             style={FONT_MONO}
-                            className="block text-[10px] uppercase tracking-[0.1em] text-[#4A4F63]"
+                            className="block text-[10px] uppercase tracking-[0.1em] text-[#525866]"
                           >
                             Terraza
                           </span>
                           <span
                             style={FONT_SUB}
-                            className="mt-1 block text-lg font-bold text-[#0B0D14]"
+                            className="mt-1 block text-lg font-bold text-[#0E1117]"
                           >
                             {activeVariant.terraceM2} m²
                           </span>
@@ -3413,13 +3374,13 @@ export function ConnectBarrancoSite() {
                         <div>
                           <span
                             style={FONT_MONO}
-                            className="block text-[10px] uppercase tracking-[0.1em] text-[#4A4F63]"
+                            className="block text-[10px] uppercase tracking-[0.1em] text-[#525866]"
                           >
                             Baños
                           </span>
                           <span
                             style={FONT_SUB}
-                            className="mt-1 block text-lg font-bold text-[#0B0D14]"
+                            className="mt-1 block text-lg font-bold text-[#0E1117]"
                           >
                             {activeVariant.bathrooms}
                           </span>
@@ -3432,7 +3393,7 @@ export function ConnectBarrancoSite() {
                         type="button"
                         onClick={() => handleLoadUnitIntoSimulator(activeVariant)}
                         data-cursor="SIMULAR"
-                        className="group inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#1D39F6] px-6 py-3.5 text-sm font-medium text-white transition-colors hover:bg-[#0B0D14]"
+                        className="group inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#1D39F6] px-6 py-3.5 text-sm font-medium text-white transition-colors hover:bg-[#0E1117]"
                       >
                         <Calculator className="h-4 w-4" />
                         <span style={FONT_SUB}>Simular cuota</span>
@@ -3449,7 +3410,7 @@ export function ConnectBarrancoSite() {
                           );
                           navigateToSection('visita');
                         }}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#0B0D14]/20 px-5 py-3.5 text-sm font-medium text-[#0B0D14] transition-colors hover:border-[#0B0D14]"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#0E1117]/20 px-5 py-3.5 text-sm font-medium text-[#0E1117] transition-colors hover:border-[#0E1117]"
                       >
                         <span style={FONT_SUB}>Agendar</span>
                         <ArrowUpRight className="h-4 w-4" />
@@ -3462,29 +3423,29 @@ export function ConnectBarrancoSite() {
           </section>
 
           {/* =============================================================== */}
-          {/* 04 · #areas — Obsidian #0B0D14 Bento Showcase (7 Real Amenities)*/}
+          {/* 04 · #areas — Obsidian #0E1117 Bento Showcase (7 Real Amenities)*/}
           {/* =============================================================== */}
           <section
             id="areas"
-            className="relative overflow-x-clip bg-[#0B0D14] py-20 text-[#F4F5FA] sm:py-24 lg:py-28"
+            className="relative overflow-x-clip bg-[#0E1117] py-20 text-[#FFFFFF] sm:py-24 lg:py-28"
           >
             <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
               <div className="flex flex-col gap-5 border-b border-white/14 pb-8 lg:flex-row lg:items-end lg:justify-between">
                 <div>
                   <span
                     style={FONT_MONO}
-                    className="text-[11px] uppercase tracking-[0.18em] text-[#7B93FF]"
+                    className="text-[11px] uppercase tracking-[0.18em] text-[#FFFFFF]"
                   >
                     04 · Áreas comunes
                   </span>
                   <h2
                     style={FONT_DISPLAY}
-                    className="mt-2.5 text-[clamp(2rem,5vw,4.1rem)] font-bold leading-[0.98] tracking-[-0.03em] text-white"
+                    className="mt-2.5 text-[clamp(2rem,4.4vw,3.6rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-white"
                   >
                     Siete espacios reales para compartir
                   </h2>
                 </div>
-                <p className="max-w-md text-sm leading-relaxed text-[#A8B0C8] sm:text-base">
+                <p className="max-w-2xl text-sm leading-relaxed text-[#D8DCE3] sm:text-base">
                   Del Lobby en Av. Grau a la Piscina rooftop en el último nivel:
                   cada ambiente extiende tu departamento hacia la vida social de
                   Barranco.
@@ -3504,82 +3465,114 @@ export function ConnectBarrancoSite() {
                       type="button"
                       onClick={() => setActiveAmenityId(item.id)}
                       data-cursor="VER"
-                      className={`group relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-[22px] border p-5 text-left transition-all duration-300 sm:p-6 ${
+                      className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border text-left transition-colors duration-200 ${
                         isFeatured
                           ? 'sm:col-span-2 lg:col-span-2 lg:row-span-2 lg:min-h-[436px]'
                           : isWideBottom
-                            ? 'lg:col-span-2 lg:min-h-[196px]'
-                            : ''
+                            ? 'min-h-[210px] p-5 sm:p-6 lg:col-span-2 lg:min-h-[196px]'
+                            : 'min-h-[210px] p-5 sm:p-6'
                       } ${
                         isActive
-                          ? 'border-[#1D39F6] ring-1 ring-[#1D39F6]/60'
-                          : 'border-white/14 hover:border-white/35'
-                      } ${isFeatured ? 'bg-[#0E1220]' : 'bg-white/[0.035] hover:bg-white/[0.065]'}`}
+                          ? 'border-[#1D39F6]'
+                          : 'border-white/15 hover:border-white/40'
+                      } ${isFeatured ? 'bg-[#151923]' : 'bg-[#151923] hover:bg-[#1A202D]'}`}
                     >
-                      {isFeatured && (
+                      {isFeatured ? (
                         <>
-                          <img
-                            src={HERO_IMAGE}
-                            alt="Piscina rooftop en Connect Barranco"
-                            className="absolute inset-0 h-full w-full object-cover object-right transition-transform duration-700 group-hover:scale-[1.04]"
-                          />
-                          <div
-                            aria-hidden="true"
-                            className="absolute inset-0 bg-gradient-to-t from-[#0B0D14]/92 via-[#0B0D14]/38 to-[#0B0D14]/25"
-                          />
+                          {/* Unobstructed rooftop photograph — zero scrims or floating overlay badges */}
+                          <div className="relative aspect-[16/10] w-full flex-1 overflow-hidden border-b border-white/12 bg-[#0E1117]">
+                            <img
+                              src={HERO_IMAGE}
+                              alt="Piscina rooftop en Connect Barranco"
+                              className="h-full w-full object-cover object-center transition-transform duration-700 group-hover:scale-[1.03]"
+                            />
+                          </div>
+
+                          <div className="flex flex-col justify-between gap-4 p-5 sm:p-6">
+                            <div className="flex items-start justify-between gap-3">
+                              <span
+                                style={FONT_MONO}
+                                className={`rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] ${
+                                  isActive
+                                    ? 'border-[#1D39F6] bg-[#1D39F6] text-white'
+                                    : 'border-white/20 bg-[#0E1117] text-white/85'
+                                }`}
+                              >
+                                {item.index} · {item.category}
+                              </span>
+                              <span
+                                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
+                                  isActive
+                                    ? 'border-white bg-white text-[#0E1117]'
+                                    : 'border-white/20 bg-[#0E1117] text-white group-hover:border-[#1D39F6] group-hover:bg-[#1D39F6]'
+                                }`}
+                              >
+                                {renderAmenityIcon(item.iconName, 'h-4 w-4')}
+                              </span>
+                            </div>
+
+                            <div>
+                              <span
+                                style={FONT_MONO}
+                                className="text-[10px] uppercase tracking-[0.12em] text-[#D8DCE3]"
+                              >
+                                {item.level}
+                              </span>
+                              <h3
+                                style={FONT_DISPLAY}
+                                className="mt-1 text-2xl font-semibold tracking-[-0.025em] text-white sm:text-3xl"
+                              >
+                                {item.name}
+                              </h3>
+                              <p className="mt-1.5 text-sm leading-relaxed text-[#D8DCE3]">
+                                {item.tagline}
+                              </p>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="relative z-10 flex items-start justify-between gap-3">
+                            <span
+                              style={FONT_MONO}
+                              className={`rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] ${
+                                isActive
+                                  ? 'border-[#1D39F6] bg-[#1D39F6] text-white'
+                                  : 'border-white/20 bg-[#0E1117] text-white/85'
+                              }`}
+                            >
+                              {item.index} · {item.category}
+                            </span>
+                            <span
+                              className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
+                                isActive
+                                  ? 'border-white bg-white text-[#0E1117]'
+                                  : 'border-white/20 bg-[#0E1117] text-white group-hover:border-[#1D39F6] group-hover:bg-[#1D39F6]'
+                              }`}
+                            >
+                              {renderAmenityIcon(item.iconName, 'h-4 w-4')}
+                            </span>
+                          </div>
+
+                          <div className="relative z-10 mt-8">
+                            <span
+                              style={FONT_MONO}
+                              className="text-[10px] uppercase tracking-[0.12em] text-[#D8DCE3]"
+                            >
+                              {item.level}
+                            </span>
+                            <h3
+                              style={FONT_DISPLAY}
+                              className="mt-1 text-xl font-semibold tracking-[-0.025em] text-white sm:text-2xl"
+                            >
+                              {item.name}
+                            </h3>
+                            <p className="mt-2 text-sm leading-relaxed text-[#D8DCE3]">
+                              {item.tagline}
+                            </p>
+                          </div>
                         </>
                       )}
-
-                      {!isFeatured && isActive && (
-                        <div
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#1D39F6]/30 blur-3xl"
-                        />
-                      )}
-
-                      <div className="relative z-10 flex items-start justify-between gap-3">
-                        <span
-                          style={FONT_MONO}
-                          className={`rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] ${
-                            isActive
-                              ? 'border-[#1D39F6] bg-[#1D39F6] text-white'
-                              : 'border-white/20 bg-[#0B0D14]/55 text-white/80'
-                          }`}
-                        >
-                          {item.index} · {item.category}
-                        </span>
-                        <span
-                          className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors ${
-                            isActive
-                              ? 'border-white/30 bg-white text-[#0B0D14]'
-                              : 'border-white/16 bg-white/5 text-[#9BAEFF] group-hover:border-[#1D39F6] group-hover:bg-[#1D39F6] group-hover:text-white'
-                          }`}
-                        >
-                          {renderAmenityIcon(item.iconName, 'h-4 w-4')}
-                        </span>
-                      </div>
-
-                      <div className="relative z-10 mt-8">
-                        <span
-                          style={FONT_MONO}
-                          className="text-[10px] uppercase tracking-[0.12em] text-[#B8C2E0]"
-                        >
-                          {item.level}
-                        </span>
-                        <h3
-                          style={FONT_DISPLAY}
-                          className={`mt-1 font-bold tracking-[-0.02em] text-white ${
-                            isFeatured
-                              ? 'text-3xl sm:text-4xl'
-                              : 'text-xl sm:text-2xl'
-                          }`}
-                        >
-                          {item.name}
-                        </h3>
-                        <p className="mt-2 text-sm leading-relaxed text-[#D0D6EA]">
-                          {item.tagline}
-                        </p>
-                      </div>
                     </button>
                   );
                 })}
@@ -3593,31 +3586,31 @@ export function ConnectBarrancoSite() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
-                  className="mt-6 grid grid-cols-1 gap-6 rounded-[24px] border border-white/14 bg-white/[0.04] p-6 sm:p-8 lg:grid-cols-12 lg:items-center"
+                  className="mt-6 grid grid-cols-1 gap-6 rounded-2xl border border-white/14 bg-[#151923] p-6 sm:p-8 lg:grid-cols-12 lg:items-center"
                 >
                   <div className="lg:col-span-6">
                     <div className="flex flex-wrap items-center gap-3">
                       <span
                         style={FONT_MONO}
-                        className="text-[11px] uppercase tracking-[0.14em] text-[#7B93FF]"
+                        className="text-[11px] uppercase tracking-[0.14em] text-[#FFFFFF]"
                       >
                         Ficha activa · {activeAmenity.index} / 07
                       </span>
                       <span className="h-1 w-1 rounded-full bg-white/30" />
                       <span
                         style={FONT_MONO}
-                        className="text-[11px] text-[#B8C2E0]"
+                        className="text-[11px] text-[#D8DCE3]"
                       >
                         Horario ref. {activeAmenity.schedule}
                       </span>
                     </div>
                     <h3
                       style={FONT_DISPLAY}
-                      className="mt-2 text-2xl font-bold text-white sm:text-3xl"
+                      className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-white sm:text-3xl"
                     >
                       {activeAmenity.name}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#C7CDE0] sm:text-base">
+                    <p className="mt-2 text-sm leading-relaxed text-[#D8DCE3] sm:text-base">
                       {activeAmenity.description}
                     </p>
                   </div>
@@ -3625,10 +3618,10 @@ export function ConnectBarrancoSite() {
                     {activeAmenity.highlights.map((hl) => (
                       <div
                         key={hl}
-                        className="flex items-start gap-2 rounded-2xl border border-white/12 bg-[#0B0D14]/60 p-3.5"
+                        className="flex items-start gap-2 rounded-2xl border border-white/12 bg-[#0E1117]/60 p-3.5"
                       >
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7B93FF]" />
-                        <span className="text-xs leading-snug text-[#F4F5FA]">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#FFFFFF]" />
+                        <span className="text-xs leading-snug text-[#FFFFFF]">
                           {hl}
                         </span>
                       </div>
@@ -3640,14 +3633,14 @@ export function ConnectBarrancoSite() {
           </section>
 
           {/* =============================================================== */}
-          {/* 05 · #hipotecario — Lavender #EAEBF2 Real Mortgage Simulator    */}
+          {/* 05 · #hipotecario — Limestone #F2F3F5 Real Mortgage Simulator    */}
           {/* =============================================================== */}
           <section
             id="hipotecario"
-            className="relative overflow-x-clip bg-[#EAEBF2] py-20 text-[#0B0D14] sm:py-24 lg:py-28"
+            className="relative overflow-x-clip bg-[#F2F3F5] py-20 text-[#0E1117] sm:py-24 lg:py-28"
           >
             <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
-              <div className="flex flex-col gap-5 border-b border-[#0B0D14]/12 pb-8 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex flex-col gap-5 border-b border-[#D8DCE3] pb-8 lg:flex-row lg:items-end lg:justify-between">
                 <div>
                   <span
                     style={FONT_MONO}
@@ -3657,14 +3650,14 @@ export function ConnectBarrancoSite() {
                   </span>
                   <h2
                     style={FONT_DISPLAY}
-                    className="mt-2.5 text-[clamp(2rem,5vw,4.1rem)] font-bold leading-[0.98] tracking-[-0.03em] text-[#0B0D14]"
+                    className="mt-2.5 text-[clamp(2rem,4.4vw,3.6rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-[#0E1117]"
                   >
                     Calcula tu cuota mensual
                   </h2>
                 </div>
 
                 {/* Currency toggle PEN <-> USD */}
-                <div className="inline-flex w-fit items-center rounded-full border border-[#0B0D14]/16 bg-white p-1">
+                <div className="inline-flex w-fit items-center rounded-full border border-[#D8DCE3] bg-white p-1">
                   {(['PEN', 'USD'] as const).map((curr) => {
                     const active = currency === curr;
                     return (
@@ -3675,7 +3668,7 @@ export function ConnectBarrancoSite() {
                         className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
                           active
                             ? 'bg-[#1D39F6] text-white'
-                            : 'text-[#0B0D14] hover:text-[#1D39F6]'
+                            : 'text-[#0E1117] hover:text-[#1D39F6]'
                         }`}
                       >
                         <span style={FONT_MONO}>
@@ -3694,7 +3687,7 @@ export function ConnectBarrancoSite() {
                     initial={{ opacity: 0, y: -8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
-                    className="mt-6 flex items-center gap-2 rounded-full border border-[#1D39F6]/30 bg-[#1D39F6]/10 px-4 py-2 text-xs font-medium text-[#1D39F6] sm:w-fit"
+                    className="mt-6 flex items-center gap-2 rounded-full border border-[#1D39F6]/30 bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#1D39F6] sm:w-fit"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     <span style={FONT_SUB}>
@@ -3706,13 +3699,13 @@ export function ConnectBarrancoSite() {
 
               <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
                 {/* Left Controls */}
-                <div className="space-y-6 rounded-[24px] border border-[#0B0D14]/12 bg-white p-6 sm:p-8 lg:col-span-6">
+                <div className="space-y-6 rounded-2xl border border-[#D8DCE3] bg-white p-6 sm:p-8 lg:col-span-6">
                   {/* Unit selector */}
                   <div>
                     <label
                       htmlFor="cb-unit-select"
                       style={FONT_MONO}
-                      className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                      className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                     >
                       Departamento seleccionado
                     </label>
@@ -3729,7 +3722,7 @@ export function ConnectBarrancoSite() {
                           setSimUnitArea(chosen.areaM2);
                         }
                       }}
-                      className="mt-2 w-full rounded-xl border border-[#0B0D14]/16 bg-[#F4F5FA] px-4 py-3 text-sm font-medium text-[#0B0D14] outline-none transition-colors focus:border-[#1D39F6]"
+                      className="mt-2 w-full rounded-xl border border-[#D8DCE3] bg-[#F2F3F5] px-4 py-3 text-sm font-medium text-[#0E1117] outline-none transition-colors focus:border-[#1D39F6]"
                     >
                       {allUnitOptions.map((opt) => (
                         <option key={opt.id} value={opt.label}>
@@ -3749,7 +3742,7 @@ export function ConnectBarrancoSite() {
                   <div>
                     <span
                       style={FONT_MONO}
-                      className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                      className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                     >
                       Entidad financiera (TEA referencial)
                     </span>
@@ -3764,7 +3757,7 @@ export function ConnectBarrancoSite() {
                             className={`rounded-xl border px-3 py-3 text-left transition-all ${
                               active
                                 ? 'border-[#1D39F6] bg-[#1D39F6] text-white'
-                                : 'border-[#0B0D14]/14 bg-[#F4F5FA] text-[#0B0D14] hover:border-[#1D39F6]'
+                                : 'border-[#D8DCE3] bg-[#F2F3F5] text-[#0E1117] hover:border-[#1D39F6]'
                             }`}
                           >
                             <span
@@ -3776,7 +3769,7 @@ export function ConnectBarrancoSite() {
                             <span
                               style={FONT_MONO}
                               className={`text-[11px] ${
-                                active ? 'text-white/85' : 'text-[#4A4F63]'
+                                active ? 'text-white/85' : 'text-[#525866]'
                               }`}
                             >
                               {bank.teaPct.toFixed(2)}%
@@ -3793,13 +3786,13 @@ export function ConnectBarrancoSite() {
                       <label
                         htmlFor="cb-down-slider"
                         style={FONT_MONO}
-                        className="text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                        className="text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                       >
                         Cuota inicial (10% – 30%)
                       </label>
                       <span
                         style={FONT_SUB}
-                        className="text-sm font-bold text-[#0B0D14]"
+                        className="text-sm font-bold text-[#0E1117]"
                       >
                         {downPaymentPct}% ·{' '}
                         {formatMoney(mortgage.downPayment, currency)}
@@ -3813,11 +3806,11 @@ export function ConnectBarrancoSite() {
                       step={1}
                       value={downPaymentPct}
                       onChange={(e) => setDownPaymentPct(Number(e.target.value))}
-                      className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-[#EAEBF2] accent-[#1D39F6]"
+                      className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-[#F2F3F5] accent-[#1D39F6]"
                     />
                     <div
                       style={FONT_MONO}
-                      className="mt-1.5 flex justify-between text-[10px] text-[#4A4F63]"
+                      className="mt-1.5 flex justify-between text-[10px] text-[#525866]"
                     >
                       <span>10%</span>
                       <span>20%</span>
@@ -3831,13 +3824,13 @@ export function ConnectBarrancoSite() {
                       <label
                         htmlFor="cb-term-slider"
                         style={FONT_MONO}
-                        className="text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                        className="text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                       >
                         Plazo del crédito (10 – 25 años)
                       </label>
                       <span
                         style={FONT_SUB}
-                        className="text-sm font-bold text-[#0B0D14]"
+                        className="text-sm font-bold text-[#0E1117]"
                       >
                         {termYears} años ({mortgage.months} cuotas)
                       </span>
@@ -3850,11 +3843,11 @@ export function ConnectBarrancoSite() {
                       step={1}
                       value={termYears}
                       onChange={(e) => setTermYears(Number(e.target.value))}
-                      className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-[#EAEBF2] accent-[#1D39F6]"
+                      className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-[#F2F3F5] accent-[#1D39F6]"
                     />
                     <div
                       style={FONT_MONO}
-                      className="mt-1.5 flex justify-between text-[10px] text-[#4A4F63]"
+                      className="mt-1.5 flex justify-between text-[10px] text-[#525866]"
                     >
                       <span>10 años</span>
                       <span>18 años</span>
@@ -3862,8 +3855,8 @@ export function ConnectBarrancoSite() {
                     </div>
                   </div>
 
-                  <p className="rounded-xl bg-[#F4F5FA] p-3.5 text-xs leading-relaxed text-[#4A4F63]">
-                    <strong className="font-semibold text-[#0B0D14]">
+                  <p className="rounded-xl bg-[#F2F3F5] p-3.5 text-xs leading-relaxed text-[#525866]">
+                    <strong className="font-semibold text-[#0E1117]">
                       Cálculo estrictamente referencial:
                     </strong>{' '}
                     conversión real de TEA ({activeBank.teaPct.toFixed(2)}%) a
@@ -3874,12 +3867,12 @@ export function ConnectBarrancoSite() {
                 </div>
 
                 {/* Right Live Result Panel */}
-                <div className="flex flex-col justify-between rounded-[24px] bg-[#0B0D14] p-6 text-[#F4F5FA] sm:p-8 lg:col-span-6">
+                <div className="flex flex-col justify-between rounded-2xl bg-[#0E1117] p-6 text-[#FFFFFF] sm:p-8 lg:col-span-6">
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
                         style={FONT_MONO}
-                        className="text-[10px] uppercase tracking-[0.16em] text-[#9BAEFF]"
+                        className="text-[10px] uppercase tracking-[0.16em] text-[#D8DCE3]"
                       >
                         Cuota mensual referencial · {activeBank.name}
                       </span>
@@ -3894,13 +3887,13 @@ export function ConnectBarrancoSite() {
                     <div className="mt-3 flex flex-wrap items-baseline gap-3">
                       <p
                         style={FONT_DISPLAY}
-                        className="text-[clamp(2.4rem,6vw,4.35rem)] font-bold leading-none tracking-[-0.04em] text-white"
+                        className="text-[clamp(2.4rem,5.2vw,4rem)] font-semibold leading-[1.04] tracking-[-0.025em] text-white"
                       >
                         {formatMoney(mortgage.monthlyPayment, currency)}
                       </p>
                       <span
                         style={FONT_MONO}
-                        className="text-xs uppercase tracking-[0.14em] text-[#9BAEFF]"
+                        className="text-xs uppercase tracking-[0.14em] text-[#D8DCE3]"
                       >
                         / mes ref.
                       </span>
@@ -3919,12 +3912,12 @@ export function ConnectBarrancoSite() {
                         />
                         <div
                           style={{ width: `${interestSharePct}%` }}
-                          className="h-full bg-[#52629E] transition-all duration-300"
+                          className="h-full bg-[#525866] transition-all duration-300"
                         />
                       </div>
                       <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
                         <div>
-                          <span className="inline-flex items-center gap-1.5 text-[#C7CDE0]">
+                          <span className="inline-flex items-center gap-1.5 text-[#D8DCE3]">
                             <span className="h-2 w-2 rounded-full bg-white" />
                             Inicial
                           </span>
@@ -3936,7 +3929,7 @@ export function ConnectBarrancoSite() {
                           </p>
                         </div>
                         <div>
-                          <span className="inline-flex items-center gap-1.5 text-[#C7CDE0]">
+                          <span className="inline-flex items-center gap-1.5 text-[#D8DCE3]">
                             <span className="h-2 w-2 rounded-full bg-[#1D39F6]" />
                             Financiado
                           </span>
@@ -3948,8 +3941,8 @@ export function ConnectBarrancoSite() {
                           </p>
                         </div>
                         <div>
-                          <span className="inline-flex items-center gap-1.5 text-[#C7CDE0]">
-                            <span className="h-2 w-2 rounded-full bg-[#52629E]" />
+                          <span className="inline-flex items-center gap-1.5 text-[#D8DCE3]">
+                            <span className="h-2 w-2 rounded-full bg-[#525866]" />
                             Intereses ref.
                           </span>
                           <p
@@ -3966,7 +3959,7 @@ export function ConnectBarrancoSite() {
                     <div className="mt-7 border-t border-white/12 pt-5">
                       <p
                         style={FONT_MONO}
-                        className="mb-3 text-[10px] uppercase tracking-[0.14em] text-[#A8B0C8]"
+                        className="mb-3 text-[10px] uppercase tracking-[0.14em] text-[#D8DCE3]"
                       >
                         Comparativa rápida con los mismos parámetros
                       </p>
@@ -3986,13 +3979,15 @@ export function ConnectBarrancoSite() {
                               onClick={() => setSelectedBankId(bank.id)}
                               className={`rounded-xl border p-2.5 text-left transition-colors ${
                                 isCurrent
-                                  ? 'border-[#1D39F6] bg-[#1D39F6]/20'
-                                  : 'border-white/10 bg-white/[0.03] hover:border-white/30'
+                                  ? 'border-[#1D39F6] bg-[#1D39F6]'
+                                  : 'border-white/10 bg-[#151923] hover:border-white/30'
                               }`}
                             >
                               <span
                                 style={FONT_MONO}
-                                className="block text-[10px] text-[#A8B0C8]"
+                                className={`block text-[10px] ${
+                                  isCurrent ? 'text-[#FFFFFF]' : 'text-[#D8DCE3]'
+                                }`}
                               >
                                 {bank.shortName} · {bank.teaPct.toFixed(2)}%
                               </span>
@@ -4014,7 +4009,7 @@ export function ConnectBarrancoSite() {
                     <div>
                       <span
                         style={FONT_MONO}
-                        className="block text-[10px] uppercase tracking-[0.12em] text-[#A8B0C8]"
+                        className="block text-[10px] uppercase tracking-[0.12em] text-[#D8DCE3]"
                       >
                         Ingreso neto familiar sugerido (35%)
                       </span>
@@ -4029,7 +4024,7 @@ export function ConnectBarrancoSite() {
                       type="button"
                       onClick={handleAttachSimulationToVisit}
                       data-cursor="ENVIAR"
-                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1D39F6] px-5 py-3 text-xs font-semibold text-white transition-colors hover:bg-white hover:text-[#0B0D14]"
+                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1D39F6] px-5 py-3 text-xs font-semibold text-white transition-colors hover:bg-white hover:text-[#0E1117]"
                     >
                       <span style={FONT_SUB}>Agendar con esta simulación</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -4045,7 +4040,7 @@ export function ConnectBarrancoSite() {
           {/* =============================================================== */}
           <section
             id="visita"
-            className="relative overflow-x-clip bg-[#F4F5FA] py-20 text-[#0B0D14] sm:py-24 lg:py-28"
+            className="relative overflow-x-clip bg-[#FFFFFF] py-20 text-[#0E1117] sm:py-24 lg:py-28"
           >
             <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
               <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
@@ -4059,17 +4054,17 @@ export function ConnectBarrancoSite() {
                   </span>
                   <h2
                     style={FONT_DISPLAY}
-                    className="mt-2.5 text-[clamp(2rem,4.8vw,3.9rem)] font-bold leading-[0.98] tracking-[-0.03em] text-[#0B0D14]"
+                    className="mt-2.5 text-[clamp(2rem,4.2vw,3.5rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-[#0E1117]"
                   >
                     Coordina tu visita en Barranco
                   </h2>
-                  <p className="mt-4 text-sm leading-relaxed text-[#4A4F63] sm:text-base">
+                  <p className="mt-4 text-sm leading-relaxed text-[#525866] sm:text-base">
                     Te esperamos en la sala de ventas para revisar planos a
                     escala, acabados reales y financiamiento disponible según tu
                     tipología.
                   </p>
 
-                  <div className="mt-8 space-y-4 border-t border-[#0B0D14]/12 pt-6">
+                  <div className="mt-8 space-y-4 border-t border-[#D8DCE3] pt-6">
                     <div className="flex items-start gap-3">
                       <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1D39F6] text-white">
                         <MapPin className="h-4 w-4" />
@@ -4077,13 +4072,13 @@ export function ConnectBarrancoSite() {
                       <div>
                         <p
                           style={FONT_MONO}
-                          className="text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                          className="text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                         >
                           Dirección del proyecto
                         </p>
                         <p
                           style={FONT_SUB}
-                          className="text-base font-semibold text-[#0B0D14]"
+                          className="text-base font-semibold text-[#0E1117]"
                         >
                           Av. Almirante Grau 1350, Barranco, Lima
                         </p>
@@ -4091,19 +4086,19 @@ export function ConnectBarrancoSite() {
                     </div>
 
                     <div className="flex items-start gap-3">
-                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0B0D14]/14 bg-white text-[#0B0D14]">
+                      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#D8DCE3] bg-white text-[#0E1117]">
                         <Clock className="h-4 w-4" />
                       </span>
                       <div>
                         <p
                           style={FONT_MONO}
-                          className="text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                          className="text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                         >
                           Horario de atención referencial
                         </p>
                         <p
                           style={FONT_SUB}
-                          className="text-base font-semibold text-[#0B0D14]"
+                          className="text-base font-semibold text-[#0E1117]"
                         >
                           Lunes a domingo · 10:00 a.m. – 7:00 p.m.
                         </p>
@@ -4112,7 +4107,7 @@ export function ConnectBarrancoSite() {
                   </div>
 
                   {/* Neighborhood context */}
-                  <div className="mt-8 rounded-[20px] border border-[#0B0D14]/12 bg-[#EAEBF2] p-5">
+                  <div className="mt-8 rounded-2xl border border-[#D8DCE3] bg-[#F2F3F5] p-5">
                     <p
                       style={FONT_MONO}
                       className="text-[10px] uppercase tracking-[0.14em] text-[#1D39F6]"
@@ -4128,7 +4123,7 @@ export function ConnectBarrancoSite() {
                       ].map((place) => (
                         <div
                           key={place}
-                          className="flex items-center gap-2 text-[#0B0D14]"
+                          className="flex items-center gap-2 text-[#0E1117]"
                         >
                           <span className="h-1.5 w-1.5 rounded-full bg-[#1D39F6]" />
                           <span className="text-xs font-medium sm:text-sm">
@@ -4152,13 +4147,13 @@ export function ConnectBarrancoSite() {
                           </p>
                           <p
                             style={FONT_SUB}
-                            className="mt-1 text-sm font-semibold text-[#0B0D14]"
+                            className="mt-1 text-sm font-semibold text-[#0E1117]"
                           >
                             {attachedSim.unitName}
                           </p>
                           <p
                             style={FONT_MONO}
-                            className="mt-0.5 text-[11px] text-[#4A4F63]"
+                            className="mt-0.5 text-[11px] text-[#525866]"
                           >
                             {attachedSim.bankName} · Inicial{' '}
                             {attachedSim.downPaymentPct}% ·{' '}
@@ -4173,7 +4168,7 @@ export function ConnectBarrancoSite() {
                         <button
                           type="button"
                           onClick={() => setAttachedSim(null)}
-                          className="rounded-full p-1 text-[#4A4F63] hover:bg-[#EAEBF2] hover:text-[#0B0D14]"
+                          className="rounded-full p-1 text-[#525866] hover:bg-[#F2F3F5] hover:text-[#0E1117]"
                           aria-label="Quitar simulación adjunta"
                         >
                           <X className="h-4 w-4" />
@@ -4184,7 +4179,7 @@ export function ConnectBarrancoSite() {
                 </div>
 
                 {/* Right Column: Scheduler Form or Confirmation */}
-                <div className="rounded-[26px] border border-[#0B0D14]/14 bg-white p-6 shadow-[0_20px_50px_rgba(11,13,20,0.04)] sm:p-8 lg:col-span-7">
+                <div className="rounded-2xl border border-[#D8DCE3] bg-[#FFFFFF] p-6 sm:p-8 lg:col-span-7">
                   <AnimatePresence mode="wait">
                     {!submitted ? (
                       <motion.form
@@ -4198,7 +4193,7 @@ export function ConnectBarrancoSite() {
                         className="space-y-5"
                       >
                         {/* Modality toggle */}
-                        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#EAEBF2] p-1.5">
+                        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-[#F2F3F5] p-1.5">
                           {(
                             [
                               ['presencial', 'Presencial en sala'],
@@ -4213,8 +4208,8 @@ export function ConnectBarrancoSite() {
                                 onClick={() => setModality(value)}
                                 className={`rounded-xl px-3 py-2.5 text-xs font-semibold transition-all sm:text-sm ${
                                   active
-                                    ? 'bg-[#0B0D14] text-white'
-                                    : 'text-[#0B0D14] hover:text-[#1D39F6]'
+                                    ? 'bg-[#0E1117] text-white'
+                                    : 'text-[#0E1117] hover:text-[#1D39F6]'
                                 }`}
                               >
                                 <span style={FONT_SUB}>{label}</span>
@@ -4228,7 +4223,7 @@ export function ConnectBarrancoSite() {
                             <label
                               htmlFor="cb-name"
                               style={FONT_MONO}
-                              className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                              className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                             >
                               Nombre y apellido *
                             </label>
@@ -4238,14 +4233,14 @@ export function ConnectBarrancoSite() {
                               value={fullName}
                               onChange={(e) => setFullName(e.target.value)}
                               placeholder="Ej. Valeria Paredes"
-                              className="mt-1.5 w-full rounded-xl border border-[#0B0D14]/15 bg-[#F4F5FA] px-4 py-3 text-sm text-[#0B0D14] outline-none transition-colors focus:border-[#1D39F6] focus:bg-white"
+                              className="mt-1.5 w-full rounded-xl border border-[#0E1117]/15 bg-[#F2F3F5] px-4 py-3 text-sm text-[#0E1117] outline-none transition-colors focus:border-[#1D39F6] focus:bg-[#FFFFFF]"
                             />
                           </div>
                           <div>
                             <label
                               htmlFor="cb-phone"
                               style={FONT_MONO}
-                              className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                              className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                             >
                               Celular / WhatsApp *
                             </label>
@@ -4255,7 +4250,7 @@ export function ConnectBarrancoSite() {
                               value={phone}
                               onChange={(e) => setPhone(e.target.value)}
                               placeholder="Ej. 994 123 456"
-                              className="mt-1.5 w-full rounded-xl border border-[#0B0D14]/15 bg-[#F4F5FA] px-4 py-3 text-sm text-[#0B0D14] outline-none transition-colors focus:border-[#1D39F6] focus:bg-white"
+                              className="mt-1.5 w-full rounded-xl border border-[#0E1117]/15 bg-[#F2F3F5] px-4 py-3 text-sm text-[#0E1117] outline-none transition-colors focus:border-[#1D39F6] focus:bg-[#FFFFFF]"
                             />
                           </div>
                         </div>
@@ -4265,7 +4260,7 @@ export function ConnectBarrancoSite() {
                             <label
                               htmlFor="cb-email"
                               style={FONT_MONO}
-                              className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                              className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                             >
                               Correo electrónico *
                             </label>
@@ -4275,14 +4270,14 @@ export function ConnectBarrancoSite() {
                               value={email}
                               onChange={(e) => setEmail(e.target.value)}
                               placeholder="valeria@ejemplo.pe"
-                              className="mt-1.5 w-full rounded-xl border border-[#0B0D14]/15 bg-[#F4F5FA] px-4 py-3 text-sm text-[#0B0D14] outline-none transition-colors focus:border-[#1D39F6] focus:bg-white"
+                              className="mt-1.5 w-full rounded-xl border border-[#0E1117]/15 bg-[#F2F3F5] px-4 py-3 text-sm text-[#0E1117] outline-none transition-colors focus:border-[#1D39F6] focus:bg-[#FFFFFF]"
                             />
                           </div>
                           <div>
                             <label
                               htmlFor="cb-interest"
                               style={FONT_MONO}
-                              className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                              className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                             >
                               Me interesa
                             </label>
@@ -4290,7 +4285,7 @@ export function ConnectBarrancoSite() {
                               id="cb-interest"
                               value={interest}
                               onChange={(e) => setInterest(e.target.value)}
-                              className="mt-1.5 w-full rounded-xl border border-[#0B0D14]/15 bg-[#F4F5FA] px-4 py-3 text-sm text-[#0B0D14] outline-none transition-colors focus:border-[#1D39F6] focus:bg-white"
+                              className="mt-1.5 w-full rounded-xl border border-[#0E1117]/15 bg-[#F2F3F5] px-4 py-3 text-sm text-[#0E1117] outline-none transition-colors focus:border-[#1D39F6] focus:bg-[#FFFFFF]"
                             >
                               {INTEREST_OPTIONS.map((opt) => (
                                 <option key={opt} value={opt}>
@@ -4305,7 +4300,7 @@ export function ConnectBarrancoSite() {
                         <div>
                           <span
                             style={FONT_MONO}
-                            className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                            className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                           >
                             <Calendar className="h-3.5 w-3.5 text-[#1D39F6]" />
                             Día preferido
@@ -4321,7 +4316,7 @@ export function ConnectBarrancoSite() {
                                   className={`rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors ${
                                     active
                                       ? 'border-[#1D39F6] bg-[#1D39F6] text-white'
-                                      : 'border-[#0B0D14]/14 bg-[#F4F5FA] text-[#0B0D14] hover:border-[#1D39F6]'
+                                      : 'border-[#D8DCE3] bg-[#F2F3F5] text-[#0E1117] hover:border-[#1D39F6]'
                                   }`}
                                 >
                                   {day}
@@ -4335,7 +4330,7 @@ export function ConnectBarrancoSite() {
                         <div>
                           <span
                             style={FONT_MONO}
-                            className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                            className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                           >
                             <Clock className="h-3.5 w-3.5 text-[#1D39F6]" />
                             Horario preferido
@@ -4350,8 +4345,8 @@ export function ConnectBarrancoSite() {
                                   onClick={() => setVisitTime(timeSlot)}
                                   className={`rounded-xl border px-2 py-2.5 text-xs font-semibold transition-colors ${
                                     active
-                                      ? 'border-[#0B0D14] bg-[#0B0D14] text-white'
-                                      : 'border-[#0B0D14]/14 bg-[#F4F5FA] text-[#0B0D14] hover:border-[#0B0D14]'
+                                      ? 'border-[#0E1117] bg-[#0E1117] text-white'
+                                      : 'border-[#D8DCE3] bg-[#F2F3F5] text-[#0E1117] hover:border-[#0E1117]'
                                   }`}
                                 >
                                   <span style={FONT_MONO}>{timeSlot}</span>
@@ -4365,7 +4360,7 @@ export function ConnectBarrancoSite() {
                           <label
                             htmlFor="cb-notes"
                             style={FONT_MONO}
-                            className="block text-[10px] uppercase tracking-[0.14em] text-[#4A4F63]"
+                            className="block text-[10px] uppercase tracking-[0.14em] text-[#525866]"
                           >
                             Comentario opcional
                           </label>
@@ -4375,7 +4370,7 @@ export function ConnectBarrancoSite() {
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
                             placeholder="Ej. Quisiera consultar estacionamientos y pisos con vista al mar."
-                            className="mt-1.5 w-full resize-none rounded-xl border border-[#0B0D14]/15 bg-[#F4F5FA] px-4 py-3 text-sm text-[#0B0D14] outline-none transition-colors focus:border-[#1D39F6] focus:bg-white"
+                            className="mt-1.5 w-full resize-none rounded-xl border border-[#0E1117]/15 bg-[#F2F3F5] px-4 py-3 text-sm text-[#0E1117] outline-none transition-colors focus:border-[#1D39F6] focus:bg-[#FFFFFF]"
                           />
                         </div>
 
@@ -4391,7 +4386,7 @@ export function ConnectBarrancoSite() {
                         <button
                           type="submit"
                           data-cursor="CONFIRMAR"
-                          className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1D39F6] px-6 py-4 text-sm font-semibold text-white transition-colors hover:bg-[#0B0D14]"
+                          className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1D39F6] px-6 py-4 text-sm font-semibold text-white transition-colors hover:bg-[#0E1117]"
                         >
                           <span style={FONT_SUB}>Confirmar solicitud de visita</span>
                           <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -4418,21 +4413,21 @@ export function ConnectBarrancoSite() {
                           </p>
                           <h3
                             style={FONT_DISPLAY}
-                            className="mt-1.5 text-2xl font-bold text-[#0B0D14] sm:text-3xl"
+                            className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-[#0E1117] sm:text-3xl"
                           >
                             Tu visita quedó lista, {fullName.trim().split(' ')[0]}
                           </h3>
-                          <p className="mt-2 text-sm text-[#4A4F63]">
+                          <p className="mt-2 text-sm text-[#525866]">
                             Usa este código de referencia al llegar a la sala de
                             ventas o compartir la información por correo o
                             WhatsApp.
                           </p>
 
-                          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0B0D14] p-5 text-white">
+                          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0E1117] p-5 text-white">
                             <div>
                               <span
                                 style={FONT_MONO}
-                                className="block text-[10px] uppercase tracking-[0.14em] text-[#9BAEFF]"
+                                className="block text-[10px] uppercase tracking-[0.14em] text-[#D8DCE3]"
                               >
                                 Código de confirmación
                               </span>
@@ -4453,7 +4448,7 @@ export function ConnectBarrancoSite() {
 
                           <pre
                             style={FONT_MONO}
-                            className="mt-4 whitespace-pre-wrap rounded-2xl border border-[#0B0D14]/12 bg-[#F4F5FA] p-4 text-[11px] leading-relaxed text-[#0B0D14]"
+                            className="mt-4 whitespace-pre-wrap rounded-2xl border border-[#D8DCE3] bg-[#F2F3F5] p-4 text-[11px] leading-relaxed text-[#0E1117]"
                           >
                             {buildSummaryText()}
                           </pre>
@@ -4463,7 +4458,7 @@ export function ConnectBarrancoSite() {
                           <button
                             type="button"
                             onClick={handleCopySummary}
-                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#1D39F6] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#0B0D14]"
+                            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#1D39F6] px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#0E1117]"
                           >
                             {copiedSummary ? (
                               <>
@@ -4480,7 +4475,7 @@ export function ConnectBarrancoSite() {
                           <button
                             type="button"
                             onClick={() => setSubmitted(false)}
-                            className="inline-flex items-center justify-center rounded-full border border-[#0B0D14]/20 px-5 py-3.5 text-sm font-medium text-[#0B0D14] transition-colors hover:border-[#0B0D14]"
+                            className="inline-flex items-center justify-center rounded-full border border-[#0E1117]/20 px-5 py-3.5 text-sm font-medium text-[#0E1117] transition-colors hover:border-[#0E1117]"
                           >
                             <span style={FONT_SUB}>Editar datos</span>
                           </button>
@@ -4495,20 +4490,20 @@ export function ConnectBarrancoSite() {
         </main>
 
         {/* ================================================================= */}
-        {/* OBSIDIAN #0B0D14 FOOTER (pb-28 clearance for ShowcaseFloatingBar) */}
+        {/* OBSIDIAN #0E1117 FOOTER (pb-28 clearance for ShowcaseFloatingBar) */}
         {/* ================================================================= */}
-        <footer className="relative overflow-x-clip bg-[#0B0D14] pb-28 pt-16 text-[#F4F5FA] sm:pt-20">
+        <footer className="relative overflow-x-clip bg-[#0E1117] pb-28 pt-16 text-[#FFFFFF] sm:pt-20">
           <div className="mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12">
             {/* Top footer grid */}
             <div className="grid grid-cols-1 gap-10 border-b border-white/12 pb-12 sm:grid-cols-2 lg:grid-cols-12">
               <div className="lg:col-span-5">
                 <p
                   style={FONT_MONO}
-                  className="text-[11px] uppercase tracking-[0.16em] text-[#7B93FF]"
+                  className="text-[11px] uppercase tracking-[0.16em] text-[#FFFFFF]"
                 >
                   Edifica · Proyecto en Barranco
                 </p>
-                <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#A8B0C8]">
+                <p className="mt-3 max-w-md text-sm leading-relaxed text-[#D8DCE3]">
                   Av. Almirante Grau 1350, Barranco, Lima. Departamentos de 1, 2
                   y 3 dormitorios desde 36 m² con Piscina rooftop, Sala Bar,
                   Game Zone, Gimnasio, Grill &amp; Lounge, Lobby y Laundry Room.
@@ -4528,7 +4523,7 @@ export function ConnectBarrancoSite() {
                       <button
                         type="button"
                         onClick={() => navigateToSection(s.id)}
-                        className="text-[#C7CDE0] transition-colors hover:text-[#7B93FF]"
+                        className="text-[#D8DCE3] transition-colors hover:text-[#FFFFFF]"
                       >
                         {s.index} · {s.label}
                       </button>
@@ -4550,7 +4545,7 @@ export function ConnectBarrancoSite() {
                 >
                   Av. Almirante Grau 1350
                 </p>
-                <p className="text-sm text-[#A8B0C8]">Barranco, Lima — Perú</p>
+                <p className="text-sm text-[#D8DCE3]">Barranco, Lima — Perú</p>
                 <button
                   type="button"
                   onClick={() => navigateToSection('visita')}
@@ -4566,14 +4561,14 @@ export function ConnectBarrancoSite() {
             <div className="py-8 sm:py-12">
               <p
                 style={FONT_DISPLAY}
-                className="select-none text-[clamp(2.8rem,12.5vw,10.5rem)] font-bold leading-[0.86] tracking-[-0.05em] text-white/[0.92]"
+                className="select-none text-[clamp(2.8rem,11vw,9rem)] font-semibold leading-[1.0] tracking-[-0.025em] text-white/[0.92]"
               >
                 CONNECT<span className="text-[#1D39F6]">.</span>
               </p>
             </div>
 
             {/* Legal / reference note */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-5 text-[11px] text-[#9BA3BC]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-5 text-[11px] text-[#D8DCE3]">
               <p style={FONT_MONO}>
                 Connect Barranco · Edifica — Experiencia interactiva de referencia
               </p>

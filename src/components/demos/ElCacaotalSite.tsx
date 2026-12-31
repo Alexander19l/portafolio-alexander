@@ -662,7 +662,7 @@ export function ElCacaotalSite() {
       {/* ------------------------------------------------------------------ */}
       {/*  1. Monograph Header                                               */}
       {/* ------------------------------------------------------------------ */}
-      <header className="sticky top-0 z-40 border-b border-[#EFE7D9]/15 bg-[#201511]/95 text-[#EFE7D9] backdrop-blur-sm">
+      <header className="sticky top-0 z-40 border-b border-[#EFE7D9]/15 bg-[#201511] text-[#EFE7D9]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-10">
           <a
             href="#inicio"
@@ -775,33 +775,9 @@ export function ElCacaotalSite() {
         {/* ---------------------------------------------------------------- */}
         <section
           id="inicio"
-          className="relative isolate flex min-h-[600px] w-full flex-col justify-between overflow-hidden bg-[#201511] text-[#EFE7D9] lg:min-h-[720px]"
+          className="relative flex min-h-[600px] w-full flex-col justify-between overflow-hidden bg-[#201511] text-[#EFE7D9] lg:min-h-[700px]"
         >
-          <img
-            src="/images/projects/el-cacaotal.webp"
-            alt="Mazorca abierta de cacao fino de aroma peruano, granos tostados y trozos de chocolate negro sobre pizarra"
-            className="absolute inset-0 -z-20 h-full w-full object-cover object-[66%_45%]"
-          />
-
-          {/* Soft dark editorial scrim protecting serif typography while preserving cacao warmth */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 -z-10"
-            style={{
-              background:
-                'linear-gradient(96deg, rgba(32,21,17,0.95) 0%, rgba(32,21,17,0.82) 42%, rgba(32,21,17,0.34) 76%, rgba(32,21,17,0.48) 100%)',
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 -z-10"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(32,21,17,0.42) 0%, rgba(32,21,17,0.08) 45%, rgba(32,21,17,0.88) 100%)',
-            }}
-          />
-
-          {/* Subtle botanical monograph frame corners */}
+          {/* Subtle botanical monograph frame header */}
           <div
             aria-hidden="true"
             className="pointer-events-none mx-auto hidden w-full max-w-7xl px-6 pt-7 lg:block lg:px-10"
@@ -816,8 +792,8 @@ export function ElCacaotalSite() {
             </div>
           </div>
 
-          <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 py-16 sm:px-6 lg:px-10 lg:py-20">
-            <div className="max-w-2xl">
+          <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 items-stretch gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10 lg:py-16">
+            <div className="flex flex-col justify-center lg:col-span-7">
               <p
                 className="mb-5 flex items-center gap-3 text-[11px] tracking-[0.22em] text-[#C29B48] uppercase"
                 style={{ fontFamily: 'var(--font-mono), monospace' }}
@@ -827,7 +803,7 @@ export function ElCacaotalSite() {
               </p>
 
               <h1
-                className="text-[2.6rem] leading-[1.03] font-normal tracking-[-0.02em] text-[#EFE7D9] sm:text-6xl lg:text-[5rem]"
+                className="text-[2.6rem] leading-[1.03] font-normal tracking-[-0.02em] text-[#EFE7D9] sm:text-6xl lg:text-[4.25rem] xl:text-[4.85rem]"
                 style={{ fontFamily: 'var(--font-fraunces), Georgia, serif' }}
               >
                 Del grano nativo
@@ -854,17 +830,35 @@ export function ElCacaotalSite() {
                 <button
                   type="button"
                   onClick={() => scrollToSection('vuelo')}
-                  className="inline-flex cursor-pointer items-center justify-center gap-2.5 border border-[#EFE7D9]/40 bg-[#201511]/45 px-6 py-3.5 text-xs font-medium tracking-[0.16em] text-[#EFE7D9] uppercase transition-colors hover:border-[#C29B48] hover:text-[#C29B48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C29B48]"
+                  className="inline-flex cursor-pointer items-center justify-center gap-2.5 border border-[#EFE7D9]/45 bg-[#201511] px-6 py-3.5 text-xs font-medium tracking-[0.16em] text-[#EFE7D9] uppercase transition-colors hover:border-[#C29B48] hover:text-[#C29B48] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C29B48]"
                   style={{ fontFamily: 'var(--font-mono), monospace' }}
                 >
                   <span>Armar vuelo de 3 barras</span>
                 </button>
               </div>
             </div>
+
+            {/* Clean un-scrimmed botanical specimen plate */}
+            <figure className="flex flex-col border border-[#EFE7D9]/18 bg-[#19100D] lg:col-span-5">
+              <figcaption
+                className="flex items-center justify-between gap-2 border-b border-[#EFE7D9]/15 px-4 py-2.5 text-[10px] tracking-[0.18em] text-[#C9BCAE] uppercase"
+                style={{ fontFamily: 'var(--font-mono), monospace' }}
+              >
+                <span className="text-[#C29B48]">Lám. 01</span>
+                <span>Cacao fino de aroma · Perú</span>
+              </figcaption>
+              <div className="relative flex-1 overflow-hidden bg-[#19100D]">
+                <img
+                  src="/images/projects/el-cacaotal.webp"
+                  alt="Mazorca abierta de cacao fino de aroma peruano, granos tostados y trozos de chocolate negro sobre pizarra"
+                  className="aspect-[4/3] h-full w-full object-cover object-[66%_45%] lg:aspect-auto"
+                />
+              </div>
+            </figure>
           </div>
 
           {/* Specimen specification ledger anchored at hero base */}
-          <div className="border-t border-[#EFE7D9]/18 bg-[#201511]/82 backdrop-blur-[2px]">
+          <div className="border-t border-[#EFE7D9]/18 bg-[#19100D]">
             <div className="mx-auto grid max-w-7xl grid-cols-2 divide-x divide-y divide-[#EFE7D9]/12 sm:divide-y-0 lg:grid-cols-4">
               <div className="px-4 py-4 sm:px-6 lg:px-8">
                 <p

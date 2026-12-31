@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronDown,
   Menu,
   Minus,
   Plus,
@@ -26,6 +27,47 @@ type StudioTab = 'talleres' | 'restaurantes';
 type WorkshopId = 'torno-inicial' | 'modelado-mano' | 'esmaltes-minerales';
 type DeliveryMode = 'recojo' | 'envio';
 type VenueType = 'degustacion' | 'cafeteria' | 'barra';
+type ProgramId = 'barra-marina' | 'cafe-especialidad' | 'cocina-autor';
+
+interface ProcessStage {
+  roman: string;
+  code: string;
+  title: string;
+  duration: string;
+  tempLabel: string;
+  summary: string;
+  detail: string;
+}
+
+interface KilnPhase {
+  label: string;
+  temp: string;
+  note: string;
+  widthPercent: number;
+  tone: string;
+}
+
+interface TablewareProgram {
+  id: ProgramId;
+  code: string;
+  title: string;
+  subtitle: string;
+  venueType: VenueType;
+  recommendedGlaze: GlazeId;
+  recommendedPieces: number;
+  minRun: number;
+  firingTime: string;
+  leadTime: string;
+  piecesList: string;
+  summary: string;
+  prefillNote: string;
+}
+
+interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
 
 interface GlazeSpec {
   id: GlazeId;
@@ -463,6 +505,169 @@ const VENUE_OPTIONS: readonly { id: VenueType; label: string; note: string }[] =
 
 const B2B_TIERS: readonly number[] = [24, 48, 72, 120];
 
+const PROCESS_STAGES: readonly ProcessStage[] = [
+  {
+    roman: 'I',
+    code: 'Materia',
+    title: 'Arcilla mineral y ceniza vegetal',
+    duration: 'Reposado 14 días',
+    tempLabel: 'Humedad controlada',
+    summary:
+      'Mezclamos gres nacional con arena de sílice, hierro fino de la costa y ceniza lavada de pino y huarango tamizada en el taller.',
+    detail: 'Chamota fina 0–0.4 mm · Cero esmaltes con plomo ni cadmio',
+  },
+  {
+    roman: 'II',
+    code: 'Oficio',
+    title: 'Torneado y modelado a mano',
+    duration: 'Secado 5 – 7 días',
+    tempLabel: 'Bajo lino húmedo',
+    summary:
+      'Cada forma nace en torno eléctrico o por rollo y placa estirada. Retorneamos el pie crudo y secamos lentamente para evitar deformaciones.',
+    detail: 'Pared calibrada · Pie expuesto al hierro tostado',
+  },
+  {
+    roman: 'III',
+    code: 'Fuego',
+    title: 'Doble quema en horno de gas',
+    duration: 'Ciclo 36 horas',
+    tempLabel: '980°C → 1240°C',
+    summary:
+      'Primera quema de bizcocho para consolidar la pasta, baño mineral por inmersión y vitrificación final en reducción suave a 1240°C.',
+    detail: 'Absorción de agua < 0.5% · Enfriamiento natural de 24 h',
+  },
+];
+
+const KILN_PHASES: readonly KilnPhase[] = [
+  {
+    label: 'Bizcocho',
+    temp: '980°C',
+    note: '9 h de subida lenta',
+    widthPercent: 26,
+    tone: '#D9D2C5',
+  },
+  {
+    label: 'Inmersión mineral',
+    temp: 'Ambiente',
+    note: 'Hueso · Arena · Óxido · Basalto',
+    widthPercent: 18,
+    tone: '#C7BBA3',
+  },
+  {
+    label: 'Vitrificación',
+    temp: '1240°C',
+    note: 'Atmósfera de gas · Cono 8',
+    widthPercent: 32,
+    tone: '#8C543A',
+  },
+  {
+    label: 'Enfriamiento',
+    temp: '45°C',
+    note: '24 h con compuertas cerradas',
+    widthPercent: 24,
+    tone: '#282522',
+  },
+];
+
+const TABLEWARE_PROGRAMS: readonly TablewareProgram[] = [
+  {
+    id: 'barra-marina',
+    code: 'P-01',
+    title: 'Barra Marina',
+    subtitle: 'Cevicherías & cocinas de producto marino',
+    venueType: 'barra',
+    recommendedGlaze: 'hueso',
+    recommendedPieces: 48,
+    minRun: 24,
+    firingTime: '48 h de quema · 2 ciclos',
+    leadTime: '6 semanas',
+    piecesList: 'Plato hondo de tiradito, cuenco de leche de tigre, fuente oval y jarra de mesa',
+    summary:
+      'Superficies mate vitrificadas resistentes a la acidez del limón, la sal y el servicio en frío. Piezas apilables diseñadas para despachos continuos en barra.',
+    prefillNote:
+      'Programa Barra Marina: plato hondo para tiradito, cuenco frío para leche de tigre y fuente oval apilable.',
+  },
+  {
+    id: 'cafe-especialidad',
+    code: 'P-02',
+    title: 'Café de Especialidad',
+    subtitle: 'Tostadurías & barras de espresso en Lima',
+    venueType: 'cafeteria',
+    recommendedGlaze: 'basalto',
+    recommendedPieces: 72,
+    minRun: 36,
+    firingTime: '36 h de quema · 2 ciclos',
+    leadTime: '7 semanas',
+    piecesList: 'Taza espresso 80 ml, flat white 180 ml, latte 240 ml y platillo desplazado',
+    summary:
+      'Paredes gruesas de gres que conservan la temperatura sin calentar el borde y geometría interior curva pensada para verter leche con precisión.',
+    prefillNote:
+      'Programa Café de Especialidad: set apilable espresso 80 ml, flat white 180 ml y platillos con cavidad.',
+  },
+  {
+    id: 'cocina-autor',
+    code: 'P-03',
+    title: 'Cocina de Autor',
+    subtitle: 'Menú degustación & comedores contemporáneos',
+    venueType: 'degustacion',
+    recommendedGlaze: 'oxido',
+    recommendedPieces: 48,
+    minRun: 24,
+    firingTime: '60 h de quema · con pruebas',
+    leadTime: '8 semanas',
+    piecesList: 'Plato de pase, cuenco asimétrico, soporte de cubiertos y vasija de centro',
+    summary:
+      'Desarrollo conjunto con cocina a partir de bocetos y prototipos en bizcocho. Formulamos una variación mineral propia y archivamos la receta para reposiciones.',
+    prefillNote:
+      'Programa Cocina de Autor: secuencia de platos de pase, cuencos asimétricos y prueba de esmalte propia.',
+  },
+];
+
+const CARE_HIGHLIGHTS: readonly { label: string; value: string }[] = [
+  { label: 'Limpieza', value: 'Lavavajillas doméstico y comercial' },
+  { label: 'Horno', value: 'Térmico hasta 180°C (sin llama directa)' },
+  { label: 'Despacho', value: 'Barranco, Lima Metropolitana y provincias' },
+];
+
+const FAQ_ITEMS: readonly FaqItem[] = [
+  {
+    id: 'lavavajillas',
+    question: '¿Las piezas son aptas para lavavajillas y microondas?',
+    answer:
+      'Sí. Todo el gres de Altamar se vitrifica a 1240°C con esmaltes libres de plomo y cadmio, aptos para lavavajillas y microondas en uso diario. En vasijas escultóricas grandes recomendamos lavado manual con esponja suave y secar bien el pie crudo sin esmaltar antes de apoyarlas sobre madera.',
+  },
+  {
+    id: 'tolerancia-termica',
+    question: '¿Qué tolerancia térmica tiene la vajilla?',
+    answer:
+      'Resiste caldos calientes, café, vapor de máquinas de espresso y calentamiento moderado en horno hasta 180°C. Para evitar choque térmico, no expongas las piezas a llama directa ni viertas líquido hirviendo sobre cerámica recién salida del refrigerador.',
+  },
+  {
+    id: 'variaciones',
+    question: '¿Por qué hay ligeras variaciones de tono o motas entre piezas?',
+    answer:
+      'Al trabajar con hierro mineral, ceniza vegetal y torneado manual, cada horneada produce pequeños matices propios del fuego y la atmósfera del horno. Dos platos del mismo lote comparten diámetro y peso equilibrado, pero conservan el gesto vivo del taller.',
+  },
+  {
+    id: 'tiempos',
+    question: '¿Cuánto tiempo toma la producción de un pedido?',
+    answer:
+      'Las piezas en stock del catálogo se preparan en 2 a 4 días hábiles. Los juegos hechos bajo pedido toman entre 3 y 4 semanas. Para restaurantes (desde 24 piezas), el plazo estimado va de 5 a 12 semanas e incluye 2 semanas iniciales para prototipos y probetas de esmalte.',
+  },
+  {
+    id: 'despacho',
+    question: '¿Cómo coordinan el despacho en Barranco, Lima y provincias?',
+    answer:
+      'Puedes recoger sin costo en nuestro taller de Jr. Domeyer 214, Barranco (miércoles a sábado, 11:00 a 19:00). En Lima Metropolitana despachamos con courier protegido (S/ 18, gratis desde S/ 320). Para provincias y hoteles fuera de Lima embalamos en caja de madera con separadores de cartón corrugado.',
+  },
+  {
+    id: 'reposiciones',
+    question: '¿Puedo reponer piezas de un programa para restaurante más adelante?',
+    answer:
+      'Sí. Archivamos las plantillas de medida, el peso de pasta húmeda y la fórmula de esmalte de cada restaurante durante al menos 18 meses. Así puedes solicitar lotes de reposición desde 12 unidades manteniendo coherencia con la vajilla en servicio.',
+  },
+];
+
 // Deterministic mineral speckle positions (zero Math.random)
 const SPECKLE_POINTS: readonly [number, number, number][] = [
   [82, 118, 1.15],
@@ -538,9 +743,6 @@ function CeramicSilhouette({
 }: CeramicSilhouetteProps) {
   const reactId = useId();
   const safeId = reactId.replace(/:/g, '');
-  const bodyGradId = `${safeId}-body`;
-  const innerGradId = `${safeId}-inner`;
-  const footGradId = `${safeId}-foot`;
   const clipId = `${safeId}-clip`;
 
   const speckles = (
@@ -566,22 +768,6 @@ function CeramicSilhouette({
       aria-label={`${title} en esmalte ${glaze.name}`}
     >
       <defs>
-        <linearGradient id={bodyGradId} x1="16%" y1="10%" x2="88%" y2="92%">
-          <stop offset="0%" stopColor={glaze.bodyLight} />
-          <stop offset="48%" stopColor={glaze.bodyMid} />
-          <stop offset="100%" stopColor={glaze.bodyDark} />
-        </linearGradient>
-        <linearGradient id={innerGradId} x1="20%" y1="0%" x2="82%" y2="100%">
-          <stop offset="0%" stopColor={glaze.innerDark} />
-          <stop offset="56%" stopColor={glaze.innerLight} />
-          <stop offset="100%" stopColor={glaze.bodyLight} />
-        </linearGradient>
-        <linearGradient id={footGradId} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor={glaze.footLight} />
-          <stop offset="55%" stopColor={glaze.footLight} />
-          <stop offset="100%" stopColor={glaze.footDark} />
-        </linearGradient>
-
         {pieceId === 'bowl-marea' && (
           <clipPath id={clipId}>
             <path d="M 68 97 C 69 149, 98 182, 121 190 L 199 190 C 222 182, 251 149, 252 97 Q 160 118, 68 97 Z" />
@@ -628,10 +814,15 @@ function CeramicSilhouette({
         <g>
           {/* Soft morning cast shadow */}
           <ellipse cx="170" cy="205" rx="64" ry="6" fill="#282522" opacity="0.09" />
-          {/* Unglazed raw clay foot ring */}
+          {/* Unglazed raw clay foot ring (flat two-tone) */}
           <path
             d="M 121 189 L 125 203 C 145 206, 175 206, 195 203 L 199 189 Z"
-            fill={`url(#${footGradId})`}
+            fill={glaze.footLight}
+          />
+          <path
+            d="M 164 190 L 164 205 C 176 205, 188 204, 195 203 L 199 189 Z"
+            fill={glaze.footDark}
+            opacity="0.58"
           />
           <path
             d="M 125 203 C 145 206, 175 206, 195 203"
@@ -640,11 +831,23 @@ function CeramicSilhouette({
             strokeWidth="0.7"
             opacity="0.35"
           />
-          {/* Outer glazed body */}
+          {/* Outer glazed body (flat matte layers) */}
           <path
             d="M 68 97 C 69 149, 98 182, 121 190 C 146 195, 174 195, 199 190 C 222 182, 251 149, 252 97 Q 160 118, 68 97 Z"
-            fill={`url(#${bodyGradId})`}
+            fill={glaze.bodyMid}
           />
+          <g clipPath={`url(#${clipId})`} aria-hidden="true">
+            <path
+              d="M 64 90 L 138 90 C 122 132, 124 170, 134 196 L 64 196 Z"
+              fill={glaze.bodyLight}
+              opacity="0.55"
+            />
+            <path
+              d="M 186 90 L 258 90 L 258 196 L 172 196 C 194 166, 200 130, 186 90 Z"
+              fill={glaze.bodyDark}
+              opacity="0.46"
+            />
+          </g>
           {/* Glaze wave band near base */}
           <path
             d="M 118 184 C 138 189, 178 188, 202 182"
@@ -655,7 +858,8 @@ function CeramicSilhouette({
           />
           {speckles}
           {/* Interior bowl cavity */}
-          <ellipse cx="160" cy="97" rx="92" ry="18" fill={`url(#${innerGradId})`} />
+          <ellipse cx="160" cy="97" rx="92" ry="18" fill={glaze.innerDark} />
+          <ellipse cx="168" cy="99" rx="76" ry="13" fill={glaze.innerLight} opacity="0.62" />
           {/* Sunlit hand-turned rim */}
           <ellipse
             cx="160"
@@ -665,7 +869,7 @@ function CeramicSilhouette({
             fill="none"
             stroke={glaze.rim}
             strokeWidth="2.1"
-            opacity="0.82"
+            opacity="0.84"
           />
           {/* Subtle throwing rings */}
           <path
@@ -691,19 +895,41 @@ function CeramicSilhouette({
           {/* Lower resting plate rim shadow hint */}
           <path
             d="M 46 154 C 52 171, 98 184, 160 184 C 222 184, 268 171, 274 154 C 254 166, 212 176, 160 176 C 108 176, 66 166, 46 154 Z"
-            fill={`url(#${footGradId})`}
+            fill={glaze.footLight}
+          />
+          <path
+            d="M 164 176 C 214 175, 255 166, 274 154 C 268 171, 222 184, 164 184 Z"
+            fill={glaze.footDark}
+            opacity="0.56"
           />
           {/* Organic slightly undulating rim & body */}
           <path
             d="M 38 142 C 42 121, 96 108, 160 108 C 224 108, 278 121, 282 142 C 283 160, 240 176, 160 176 C 80 176, 37 160, 38 142 Z"
-            fill={`url(#${bodyGradId})`}
+            fill={glaze.bodyMid}
           />
+          <g clipPath={`url(#${clipId})`} aria-hidden="true">
+            <path
+              d="M 32 104 L 154 104 C 118 126, 110 156, 134 180 L 32 180 Z"
+              fill={glaze.bodyLight}
+              opacity="0.5"
+            />
+            <path
+              d="M 206 104 L 290 104 L 290 180 L 180 180 C 214 158, 224 128, 206 104 Z"
+              fill={glaze.bodyDark}
+              opacity="0.4"
+            />
+          </g>
           {speckles}
           {/* Recessed flat eating well */}
           <path
             d="M 65 141 C 69 127, 108 117, 160 117 C 212 117, 251 127, 255 141 C 254 154, 214 164, 160 164 C 106 164, 66 154, 65 141 Z"
-            fill={`url(#${innerGradId})`}
-            opacity="0.72"
+            fill={glaze.innerDark}
+            opacity="0.42"
+          />
+          <path
+            d="M 80 142 C 86 130, 118 122, 162 122 C 206 122, 238 130, 242 142 C 238 153, 206 160, 162 160 C 118 160, 86 153, 80 142 Z"
+            fill={glaze.innerLight}
+            opacity="0.48"
           />
           {/* Hand-pinched rim highlight */}
           <path
@@ -752,18 +978,35 @@ function CeramicSilhouette({
           {/* Raw clay foot */}
           <path
             d="M 122 194 L 125 204 C 145 206, 169 206, 184 204 L 186 194 Z"
-            fill={`url(#${footGradId})`}
+            fill={glaze.footLight}
+          />
+          <path
+            d="M 158 195 L 158 205 C 169 206, 178 205, 184 204 L 186 194 Z"
+            fill={glaze.footDark}
+            opacity="0.56"
           />
           {/* Sculptural pitcher body with pinched pouring spout */}
           <path
             d="M 118 54 C 122 50, 134 52, 140 52 C 156 52, 168 48, 178 44 C 184 42, 191 44, 187 52 C 181 64, 176 76, 179 92 C 185 118, 206 140, 204 176 C 203 189, 194 198, 186 202 L 122 202 C 113 196, 108 184, 108 168 C 108 138, 126 116, 128 90 C 130 74, 126 62, 118 54 Z"
-            fill={`url(#${bodyGradId})`}
+            fill={glaze.bodyMid}
           />
+          <g clipPath={`url(#${clipId})`} aria-hidden="true">
+            <path
+              d="M 102 42 L 150 42 C 140 94, 136 144, 146 206 L 102 206 Z"
+              fill={glaze.bodyLight}
+              opacity="0.54"
+            />
+            <path
+              d="M 168 42 L 214 42 L 214 206 L 166 206 C 182 170, 186 112, 168 42 Z"
+              fill={glaze.bodyDark}
+              opacity="0.46"
+            />
+          </g>
           {speckles}
           {/* Spout mouth interior */}
           <path
             d="M 121 54 C 132 58, 162 56, 182 47 C 174 44, 154 50, 140 50 C 132 50, 123 49, 121 54 Z"
-            fill={`url(#${innerGradId})`}
+            fill={glaze.innerDark}
           />
           {/* Rim sheen */}
           <path
@@ -771,7 +1014,7 @@ function CeramicSilhouette({
             fill="none"
             stroke={glaze.rim}
             strokeWidth="1.8"
-            opacity="0.78"
+            opacity="0.8"
           />
           {/* Subtle belly ridge */}
           <path
@@ -797,27 +1040,45 @@ function CeramicSilhouette({
           {/* Thin unglazed base ring */}
           <path
             d="M 123 197 L 126 204 C 149 206, 171 206, 194 204 L 197 197 Z"
-            fill={`url(#${footGradId})`}
+            fill={glaze.footLight}
+          />
+          <path
+            d="M 164 198 L 164 205 C 176 205, 187 205, 194 204 L 197 197 Z"
+            fill={glaze.footDark}
+            opacity="0.56"
           />
           {/* Hand-built globular vessel silhouette with slight wabi-sabi asymmetry */}
           <path
             d="M 129 64 C 128 73, 126 81, 118 89 C 95 108, 84 134, 92 162 C 98 183, 112 197, 123 203 C 148 206, 172 206, 197 203 C 212 194, 224 177, 228 153 C 232 128, 221 103, 201 86 C 193 79, 192 71, 190 64 Q 160 72, 129 64 Z"
-            fill={`url(#${bodyGradId})`}
+            fill={glaze.bodyMid}
           />
+          <g clipPath={`url(#${clipId})`} aria-hidden="true">
+            <path
+              d="M 80 60 L 146 60 C 124 102, 122 158, 140 208 L 80 208 Z"
+              fill={glaze.bodyLight}
+              opacity="0.5"
+            />
+            <path
+              d="M 178 60 L 238 60 L 238 208 L 172 208 C 196 172, 202 110, 178 60 Z"
+              fill={glaze.bodyDark}
+              opacity="0.46"
+            />
+          </g>
           {speckles}
           {/* Subtle hand-pinched facet light planes */}
           <path
             d="M 115 118 C 122 106, 134 102, 140 112 C 143 125, 131 140, 118 139 C 109 138, 108 128, 115 118 Z"
             fill={glaze.rim}
-            opacity="0.12"
+            opacity="0.14"
           />
           <path
             d="M 125 148 C 138 142, 154 148, 152 164 C 148 178, 130 183, 120 172 C 114 164, 116 153, 125 148 Z"
             fill={glaze.rim}
-            opacity="0.09"
+            opacity="0.1"
           />
           {/* Deep dark mouth opening */}
-          <ellipse cx="160" cy="64" rx="30.5" ry="7.2" fill={`url(#${innerGradId})`} />
+          <ellipse cx="160" cy="64" rx="30.5" ry="7.2" fill={glaze.innerDark} />
+          <ellipse cx="163" cy="65" rx="22" ry="4.5" fill={glaze.innerLight} opacity="0.5" />
           <ellipse
             cx="160"
             cy="64"
@@ -874,13 +1135,30 @@ function CeramicSilhouette({
           {/* Raw unglazed iron-clay lower band */}
           <path
             d="M 111 180 C 113 194, 118 201, 127 203 L 179 203 C 188 201, 193 194, 195 180 Z"
-            fill={`url(#${footGradId})`}
+            fill={glaze.footLight}
+          />
+          <path
+            d="M 156 183 L 156 203 L 179 203 C 188 201, 193 194, 195 180 Z"
+            fill={glaze.footDark}
+            opacity="0.56"
           />
           {/* Mug body */}
           <path
             d="M 101 82 C 102 118, 104 152, 109 180 C 111 186, 118 189, 153 189 C 188 189, 195 186, 197 180 C 202 152, 204 118, 205 82 Q 153 95, 101 82 Z"
-            fill={`url(#${bodyGradId})`}
+            fill={glaze.bodyMid}
           />
+          <g clipPath={`url(#${clipId})`} aria-hidden="true">
+            <path
+              d="M 96 76 L 136 76 C 134 124, 134 166, 140 202 L 96 202 Z"
+              fill={glaze.bodyLight}
+              opacity="0.48"
+            />
+            <path
+              d="M 176 76 L 210 76 L 210 202 L 172 202 C 180 162, 180 120, 176 76 Z"
+              fill={glaze.bodyDark}
+              opacity="0.48"
+            />
+          </g>
           {speckles}
           {/* Glaze dip line above exposed base */}
           <path
@@ -891,7 +1169,8 @@ function CeramicSilhouette({
             opacity="0.45"
           />
           {/* Interior rim opening */}
-          <ellipse cx="153" cy="82" rx="52" ry="11.5" fill={`url(#${innerGradId})`} />
+          <ellipse cx="153" cy="82" rx="52" ry="11.5" fill={glaze.innerDark} />
+          <ellipse cx="158" cy="84" rx="40" ry="7.8" fill={glaze.innerLight} opacity="0.56" />
           <ellipse
             cx="153"
             cy="82"
@@ -911,19 +1190,41 @@ function CeramicSilhouette({
           {/* Exposed slab foot edge */}
           <path
             d="M 46 157 C 56 177, 104 191, 160 191 C 216 191, 264 177, 274 157 C 248 172, 208 182, 160 182 C 112 182, 72 172, 46 157 Z"
-            fill={`url(#${footGradId})`}
+            fill={glaze.footLight}
+          />
+          <path
+            d="M 164 182 C 210 181, 249 172, 274 157 C 264 177, 216 191, 164 191 Z"
+            fill={glaze.footDark}
+            opacity="0.54"
           />
           {/* Broad oval serving platter */}
           <path
             d="M 28 138 C 30 112, 89 96, 160 96 C 231 96, 290 112, 292 138 C 294 162, 240 183, 160 183 C 80 183, 26 162, 28 138 Z"
-            fill={`url(#${bodyGradId})`}
+            fill={glaze.bodyMid}
           />
+          <g clipPath={`url(#${clipId})`} aria-hidden="true">
+            <path
+              d="M 22 92 L 148 92 C 110 120, 104 156, 128 188 L 22 188 Z"
+              fill={glaze.bodyLight}
+              opacity="0.48"
+            />
+            <path
+              d="M 210 92 L 298 92 L 298 188 L 184 188 C 218 160, 228 124, 210 92 Z"
+              fill={glaze.bodyDark}
+              opacity="0.4"
+            />
+          </g>
           {speckles}
           {/* Deepened platter well */}
           <path
             d="M 52 137 C 56 119, 102 108, 160 108 C 218 108, 264 119, 268 137 C 266 156, 218 169, 160 169 C 102 169, 54 156, 52 137 Z"
-            fill={`url(#${innerGradId})`}
-            opacity="0.7"
+            fill={glaze.innerDark}
+            opacity="0.42"
+          />
+          <path
+            d="M 68 138 C 74 123, 114 114, 162 114 C 210 114, 248 123, 252 138 C 248 153, 210 163, 162 163 C 114 163, 74 153, 68 138 Z"
+            fill={glaze.innerLight}
+            opacity="0.48"
           />
           {/* Sunlit chamfered oval rim */}
           <path
@@ -940,6 +1241,141 @@ function CeramicSilhouette({
             strokeWidth="0.9"
             opacity="0.28"
           />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+interface ProgramVesselGroupProps {
+  programId: ProgramId;
+  glaze: GlazeSpec;
+  title: string;
+}
+
+function ProgramVesselGroup({ programId, glaze, title }: ProgramVesselGroupProps) {
+  return (
+    <svg
+      viewBox="0 0 320 140"
+      className="h-full w-full select-none"
+      role="img"
+      aria-label={`Composición de vajilla para ${title} en esmalte ${glaze.name}`}
+    >
+      <line x1="20" y1="118" x2="300" y2="118" stroke="#D4CCB9" strokeWidth="1" />
+
+      {programId === 'barra-marina' && (
+        <g>
+          {/* Oval sharing plate */}
+          <ellipse cx="110" cy="113" rx="68" ry="6" fill="#282522" opacity="0.08" />
+          <path
+            d="M 38 92 C 44 76, 80 68, 114 68 C 148 68, 184 76, 190 92 C 190 105, 158 114, 114 114 C 70 114, 38 105, 38 92 Z"
+            fill={glaze.bodyMid}
+          />
+          <path
+            d="M 52 92 C 58 81, 86 75, 114 75 C 142 75, 170 81, 176 92 C 174 101, 146 107, 114 107 C 82 107, 54 101, 52 92 Z"
+            fill={glaze.innerDark}
+            opacity="0.22"
+          />
+          <path
+            d="M 40 90 C 56 76, 86 69, 114 69 C 142 69, 172 76, 188 90"
+            fill="none"
+            stroke={glaze.rim}
+            strokeWidth="1.6"
+          />
+          {/* Deep tiradito bowl */}
+          <ellipse cx="222" cy="117" rx="44" ry="4" fill="#282522" opacity="0.08" />
+          <path d="M 198 110 L 201 118 L 243 118 L 246 110 Z" fill={glaze.footLight} />
+          <path
+            d="M 176 74 C 178 96, 190 109, 200 112 L 244 112 C 254 109, 266 96, 268 74 Q 222 84, 176 74 Z"
+            fill={glaze.bodyMid}
+          />
+          <path
+            d="M 222 79 C 228 92, 228 104, 224 112 L 244 112 C 254 109, 266 96, 268 74 Q 246 78, 222 79 Z"
+            fill={glaze.bodyDark}
+            opacity="0.26"
+          />
+          <ellipse cx="222" cy="74" rx="46" ry="8" fill={glaze.innerDark} opacity="0.5" />
+          <ellipse cx="222" cy="74" rx="46" ry="8" fill="none" stroke={glaze.rim} strokeWidth="1.6" />
+          {/* Carafe */}
+          <path d="M 276 111 L 278 118 L 296 118 L 298 111 Z" fill={glaze.footLight} />
+          <path
+            d="M 279 34 L 296 34 C 294 50, 304 68, 304 94 C 304 104, 300 110, 296 112 L 278 112 C 274 110, 270 104, 270 94 C 270 68, 280 50, 279 34 Z"
+            fill={glaze.bodyMid}
+          />
+          <path
+            d="M 288 34 L 296 34 C 294 50, 304 68, 304 94 C 304 104, 300 110, 296 112 L 288 112 Z"
+            fill={glaze.bodyDark}
+            opacity="0.22"
+          />
+          <ellipse cx="287.5" cy="34" rx="8.5" ry="2.2" fill={glaze.innerDark} />
+        </g>
+      )}
+
+      {programId === 'cafe-especialidad' && (
+        <g>
+          {/* Saucer with flat white cup */}
+          <ellipse cx="116" cy="117" rx="58" ry="4" fill="#282522" opacity="0.09" />
+          <path
+            d="M 56 106 C 64 98, 92 94, 116 94 C 140 94, 168 98, 176 106 C 174 113, 148 117, 116 117 C 84 117, 58 113, 56 106 Z"
+            fill={glaze.bodyLight}
+          />
+          <path d="M 116 94 C 140 94, 168 98, 176 106 C 174 113, 148 117, 116 117 Z" fill={glaze.bodyDark} opacity="0.22" />
+          <path d="M 148 64 C 166 64, 168 90, 146 92" fill="none" stroke={glaze.bodyDark} strokeWidth="6" strokeLinecap="round" />
+          <path d="M 86 58 C 86 80, 92 100, 102 104 L 132 104 C 142 100, 148 80, 148 58 Z" fill={glaze.bodyMid} />
+          <path d="M 118 58 L 148 58 C 148 80, 142 100, 132 104 L 118 104 Z" fill={glaze.bodyDark} opacity="0.28" />
+          <ellipse cx="117" cy="58" rx="31" ry="6" fill={glaze.innerDark} />
+          <ellipse cx="117" cy="58" rx="31" ry="6" fill="none" stroke={glaze.rim} strokeWidth="1.4" />
+          {/* Espresso cup */}
+          <path d="M 224 80 C 237 80, 238 100, 222 102" fill="none" stroke={glaze.bodyDark} strokeWidth="5" strokeLinecap="round" />
+          <path d="M 192 108 L 194 117 L 220 117 L 222 108 Z" fill={glaze.footLight} />
+          <path d="M 186 76 C 186 92, 189 105, 194 110 L 220 110 C 225 105, 228 92, 228 76 Z" fill={glaze.bodyMid} />
+          <ellipse cx="207" cy="76" rx="21" ry="4.5" fill={glaze.innerDark} />
+          <ellipse cx="207" cy="76" rx="21" ry="4.5" fill="none" stroke={glaze.rim} strokeWidth="1.3" />
+          {/* Tall filter cup */}
+          <path d="M 254 108 L 256 117 L 284 117 L 286 108 Z" fill={glaze.footLight} />
+          <path d="M 248 48 L 292 48 C 291 74, 289 96, 285 110 L 255 110 C 251 96, 249 74, 248 48 Z" fill={glaze.bodyMid} />
+          <path d="M 270 48 L 292 48 C 291 74, 289 96, 285 110 L 270 110 Z" fill={glaze.bodyDark} opacity="0.28" />
+          <ellipse cx="270" cy="48" rx="22" ry="4.8" fill={glaze.innerDark} />
+          <ellipse cx="270" cy="48" rx="22" ry="4.8" fill="none" stroke={glaze.rim} strokeWidth="1.4" />
+        </g>
+      )}
+
+      {programId === 'cocina-autor' && (
+        <g>
+          {/* Low asymmetric tasting plate */}
+          <ellipse cx="106" cy="116" rx="68" ry="4.5" fill="#282522" opacity="0.09" />
+          <path
+            d="M 38 102 C 42 90, 74 84, 108 84 C 142 84, 174 90, 178 102 C 176 111, 146 116, 108 116 C 70 116, 40 111, 38 102 Z"
+            fill={glaze.bodyMid}
+          />
+          <path
+            d="M 56 102 C 62 94, 86 90, 108 90 C 130 90, 154 94, 160 102 C 156 108, 134 111, 108 111 C 82 111, 60 108, 56 102 Z"
+            fill={glaze.innerDark}
+            opacity="0.34"
+          />
+          <path d="M 40 100 C 58 88, 86 84, 108 84 C 130 84, 158 88, 176 100" fill="none" stroke={glaze.rim} strokeWidth="1.5" />
+          {/* Pinch vessel */}
+          <path d="M 192 110 L 194 117 L 222 117 L 224 110 Z" fill={glaze.footLight} />
+          <path
+            d="M 186 78 C 178 88, 178 102, 192 112 L 224 112 C 238 102, 238 88, 230 78 Z"
+            fill={glaze.bodyMid}
+          />
+          <path d="M 208 78 L 230 78 C 238 88, 238 102, 224 112 L 208 112 Z" fill={glaze.bodyDark} opacity="0.28" />
+          <ellipse cx="208" cy="78" rx="22" ry="5" fill={glaze.innerDark} />
+          <ellipse cx="208" cy="78" rx="22" ry="5" fill="none" stroke={glaze.rim} strokeWidth="1.4" />
+          {/* Sculptural center vase */}
+          <path d="M 256 111 L 258 118 L 284 118 L 286 111 Z" fill={glaze.footLight} />
+          <path
+            d="M 258 40 C 256 50, 244 64, 245 84 C 246 98, 252 108, 256 112 L 286 112 C 290 108, 297 98, 298 84 C 299 64, 286 50, 284 40 Z"
+            fill={glaze.bodyMid}
+          />
+          <path
+            d="M 271 40 L 284 40 C 286 50, 299 64, 298 84 C 297 98, 290 108, 286 112 L 271 112 Z"
+            fill={glaze.bodyDark}
+            opacity="0.3"
+          />
+          <ellipse cx="271" cy="40" rx="13" ry="3" fill={glaze.innerDark} />
+          <ellipse cx="271" cy="40" rx="13" ry="3" fill="none" stroke={glaze.rim} strokeWidth="1.3" />
         </g>
       )}
     </svg>
@@ -989,6 +1425,8 @@ export function AltamarCeramicsSite() {
   const [b2bError, setB2bError] = useState<string | null>(null);
   const [commissionConfirmation, setCommissionConfirmation] =
     useState<CommissionConfirmation | null>(null);
+  const [prefilledProgramTitle, setPrefilledProgramTitle] = useState<string | null>(null);
+  const [openFaqId, setOpenFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -1222,11 +1660,29 @@ export function AltamarCeramicsSite() {
     setB2bName('');
     setB2bContact('');
     setB2bNotes('');
+    setPrefilledProgramTitle(null);
   }
 
   function jumpToTab(tab: StudioTab) {
     setStudioTab(tab);
     setIsMobileMenuOpen(false);
+  }
+
+  function handleSelectProgram(program: TablewareProgram) {
+    setStudioTab('restaurantes');
+    setVenueType(program.venueType);
+    setB2bPieces(program.recommendedPieces);
+    setB2bGlaze(program.recommendedGlaze);
+    setB2bNotes(program.prefillNote);
+    setB2bError(null);
+    setCommissionConfirmation(null);
+    setPrefilledProgramTitle(program.title);
+    setIsMobileMenuOpen(false);
+    document.getElementById('talleres')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function handleToggleFaq(id: string) {
+    setOpenFaqId((prev) => (prev === id ? null : id));
   }
 
   const lastAddedPiece = addedKey
@@ -1241,8 +1697,8 @@ export function AltamarCeramicsSite() {
       className="min-h-screen w-full overflow-x-clip bg-[#F1EFEA] text-[#282522] selection:bg-[#8C543A] selection:text-[#F1EFEA]"
       style={SANS_FONT}
     >
-      {/* 1. Ultra-quiet gallery header */}
-      <header className="sticky top-0 z-40 border-b border-[#D9D2C5] bg-[#F1EFEA]/95 backdrop-blur-xs">
+      {/* 1. Ultra-quiet gallery header (solid opaque flat surface) */}
+      <header className="sticky top-0 z-40 border-b border-[#D9D2C5] bg-[#F1EFEA]">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-5 sm:h-[72px] sm:px-8 lg:px-14">
           <a
             href="#inicio"
@@ -1254,37 +1710,43 @@ export function AltamarCeramicsSite() {
 
           <nav
             aria-label="Navegación principal"
-            className="hidden items-center gap-9 md:flex"
+            className="hidden items-center gap-5 md:flex lg:gap-8"
           >
             <a
               href="#catalogo"
-              className="text-[11px] uppercase tracking-[0.18em] text-[#5A534B] transition-colors hover:text-[#282522] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-4"
+              className="whitespace-nowrap text-[11px] uppercase tracking-[0.16em] text-[#5A534B] transition-colors hover:text-[#282522] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-4"
               style={MONO_FONT}
             >
               Catálogo
             </a>
             <a
-              href="#estudio"
-              className="text-[11px] uppercase tracking-[0.18em] text-[#5A534B] transition-colors hover:text-[#282522] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-4"
+              href="#proceso"
+              className="whitespace-nowrap text-[11px] uppercase tracking-[0.16em] text-[#5A534B] transition-colors hover:text-[#282522] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-4"
               style={MONO_FONT}
             >
-              Estudio
+              Proceso
+            </a>
+            <a
+              href="#vajilla-lima"
+              className="whitespace-nowrap text-[11px] uppercase tracking-[0.16em] text-[#5A534B] transition-colors hover:text-[#282522] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-4"
+              style={MONO_FONT}
+            >
+              Vajilla B2B
             </a>
             <a
               href="#talleres"
               onClick={() => jumpToTab('talleres')}
-              className="text-[11px] uppercase tracking-[0.18em] text-[#5A534B] transition-colors hover:text-[#282522] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-4"
+              className="whitespace-nowrap text-[11px] uppercase tracking-[0.16em] text-[#5A534B] transition-colors hover:text-[#282522] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-4"
               style={MONO_FONT}
             >
               Talleres
             </a>
             <a
-              href="#talleres"
-              onClick={() => jumpToTab('restaurantes')}
-              className="text-[11px] uppercase tracking-[0.18em] text-[#5A534B] transition-colors hover:text-[#282522] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-4"
+              href="#cuidado"
+              className="whitespace-nowrap text-[11px] uppercase tracking-[0.16em] text-[#5A534B] transition-colors hover:text-[#282522] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-4"
               style={MONO_FONT}
             >
-              Restaurantes
+              Cuidado
             </a>
           </nav>
 
@@ -1336,12 +1798,21 @@ export function AltamarCeramicsSite() {
                 <ArrowRight className="h-3.5 w-3.5 stroke-[1.5] text-[#8C543A]" />
               </a>
               <a
-                href="#estudio"
+                href="#proceso"
                 onClick={() => setIsMobileMenuOpen(false)}
                 className="flex items-center justify-between py-3.5 text-[12px] uppercase tracking-[0.18em] text-[#282522]"
                 style={MONO_FONT}
               >
-                <span>Estudio</span>
+                <span>Pastas y cocción</span>
+                <ArrowRight className="h-3.5 w-3.5 stroke-[1.5] text-[#8C543A]" />
+              </a>
+              <a
+                href="#vajilla-lima"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between py-3.5 text-[12px] uppercase tracking-[0.18em] text-[#282522]"
+                style={MONO_FONT}
+              >
+                <span>Vajilla para restaurantes</span>
                 <ArrowRight className="h-3.5 w-3.5 stroke-[1.5] text-[#8C543A]" />
               </a>
               <a
@@ -1354,12 +1825,12 @@ export function AltamarCeramicsSite() {
                 <ArrowRight className="h-3.5 w-3.5 stroke-[1.5] text-[#8C543A]" />
               </a>
               <a
-                href="#talleres"
-                onClick={() => jumpToTab('restaurantes')}
+                href="#cuidado"
+                onClick={() => setIsMobileMenuOpen(false)}
                 className="flex items-center justify-between py-3.5 text-[12px] uppercase tracking-[0.18em] text-[#282522]"
                 style={MONO_FONT}
               >
-                <span>Restaurantes B2B</span>
+                <span>Cuidado y FAQ</span>
                 <ArrowRight className="h-3.5 w-3.5 stroke-[1.5] text-[#8C543A]" />
               </a>
             </div>
@@ -1777,7 +2248,7 @@ export function AltamarCeramicsSite() {
                             type="button"
                             onClick={() => setIsCartOpen(true)}
                             aria-label={`Ver ${existingInCart.quantity} ${existingInCart.quantity === 1 ? 'unidad' : 'unidades'} en la bolsa`}
-                            className="shrink-0 cursor-pointer border border-[#8C543A] bg-[#8C543A]/10 px-3 py-3 text-[11px] uppercase tracking-[0.14em] text-[#8C543A] tabular-nums transition-colors hover:bg-[#8C543A] hover:text-[#F1EFEA] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-2"
+                            className="shrink-0 cursor-pointer border border-[#8C543A] bg-[#EAE6DE] px-3 py-3 text-[11px] uppercase tracking-[0.14em] text-[#8C543A] tabular-nums transition-colors hover:bg-[#8C543A] hover:text-[#F1EFEA] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-2"
                             style={MONO_FONT}
                           >
                             +{existingInCart.quantity}
@@ -1823,10 +2294,357 @@ export function AltamarCeramicsSite() {
           </div>
         </section>
 
+        {/* 3. Local Clay & 1240°C Firing Process */}
+        <section
+          id="proceso"
+          className="scroll-mt-20 border-t border-[#D9D2C5] bg-[#EAE6DE] py-20 sm:py-28 lg:py-32"
+        >
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
+            <div className="grid grid-cols-1 items-end gap-8 pb-12 sm:pb-16 lg:grid-cols-12">
+              <div className="min-w-0 lg:col-span-7">
+                <p
+                  className="text-[11px] uppercase tracking-[0.22em] text-[#8C543A]"
+                  style={MONO_FONT}
+                >
+                  02 / Materia &amp; fuego
+                </p>
+                <h2
+                  className="mt-4 text-[34px] font-normal leading-[1.06] tracking-[-0.015em] text-[#282522] sm:text-[48px] lg:text-[56px]"
+                  style={SERIF_FONT}
+                >
+                  Pastas locales &amp; cocción a 1240°C
+                </h2>
+              </div>
+              <div className="min-w-0 lg:col-span-5">
+                <p className="max-w-[44ch] text-[14px] leading-[1.78] text-[#554E46]">
+                  Trabajamos un ritmo lento de tres semanas entre la preparación del gres
+                  mineral y la apertura fría del horno. Ninguna etapa usa moldes de
+                  inyección ni barnices sintéticos.
+                </p>
+              </div>
+            </div>
+
+            {/* 3-stage tactile process */}
+            <div className="grid grid-cols-1 border-y border-[#D9D2C5] md:grid-cols-3 md:divide-x md:divide-[#D9D2C5]">
+              {PROCESS_STAGES.map((stage, idx) => (
+                <article
+                  key={stage.roman}
+                  className={`flex min-w-0 flex-col justify-between py-8 sm:py-10 ${
+                    idx === 0
+                      ? 'md:pr-8 lg:pr-10'
+                      : idx === 1
+                        ? 'border-t border-[#D9D2C5] md:border-t-0 md:px-8 lg:px-10'
+                        : 'border-t border-[#D9D2C5] md:border-t-0 md:pl-8 lg:pl-10'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span
+                        className="text-[36px] font-normal leading-none text-[#8C543A] sm:text-[42px]"
+                        style={SERIF_FONT}
+                      >
+                        {stage.roman}
+                      </span>
+                      <span
+                        className="text-[10px] uppercase tracking-[0.2em] text-[#665F56]"
+                        style={MONO_FONT}
+                      >
+                        {stage.code} · {stage.duration}
+                      </span>
+                    </div>
+
+                    <h3
+                      className="mt-6 text-[26px] font-normal leading-[1.15] text-[#282522] sm:text-[29px]"
+                      style={SERIF_FONT}
+                    >
+                      {stage.title}
+                    </h3>
+
+                    <p className="mt-3.5 text-[14px] leading-[1.72] text-[#554E46]">
+                      {stage.summary}
+                    </p>
+                  </div>
+
+                  <div className="mt-8 border-t border-[#D9D2C5] pt-4">
+                    <p
+                      className="text-[10px] uppercase tracking-[0.18em] text-[#8C543A] tabular-nums"
+                      style={MONO_FONT}
+                    >
+                      {stage.tempLabel}
+                    </p>
+                    <p className="mt-1.5 text-[12px] leading-[1.55] text-[#5A534B]">
+                      {stage.detail}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {/* Architectural kiln firing bar + mineral glaze strip */}
+            <div className="mt-12 grid grid-cols-1 gap-10 lg:mt-16 lg:grid-cols-12 lg:gap-12">
+              <div className="min-w-0 lg:col-span-7">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 pb-4">
+                  <p
+                    className="text-[11px] uppercase tracking-[0.2em] text-[#282522]"
+                    style={MONO_FONT}
+                  >
+                    Curva de cocción en horno de gas
+                  </p>
+                  <p
+                    className="text-[10px] uppercase tracking-[0.16em] text-[#665F56] tabular-nums"
+                    style={MONO_FONT}
+                  >
+                    Cono 8 · Atmósfera reductora ligera
+                  </p>
+                </div>
+
+                {/* Solid flat proportional kiln bar */}
+                <div
+                  className="flex h-3 w-full overflow-hidden border border-[#282522]"
+                  aria-hidden="true"
+                >
+                  {KILN_PHASES.map((phase) => (
+                    <div
+                      key={phase.label}
+                      style={{
+                        width: `${phase.widthPercent}%`,
+                        backgroundColor: phase.tone,
+                      }}
+                      className="h-full border-r border-[#F1EFEA] last:border-r-0"
+                    />
+                  ))}
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+                  {KILN_PHASES.map((phase) => (
+                    <div key={phase.label} className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="block h-2.5 w-2.5 shrink-0 border border-[#282522]"
+                          style={{ backgroundColor: phase.tone }}
+                          aria-hidden="true"
+                        />
+                        <span
+                          className="truncate text-[10px] uppercase tracking-[0.14em] text-[#5A534B]"
+                          style={MONO_FONT}
+                        >
+                          {phase.label}
+                        </span>
+                      </div>
+                      <p
+                        className="mt-1.5 text-[22px] font-normal leading-none text-[#282522] tabular-nums"
+                        style={SERIF_FONT}
+                      >
+                        {phase.temp}
+                      </p>
+                      <p className="mt-1 text-[11.5px] leading-[1.45] text-[#665F56]">
+                        {phase.note}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="min-w-0 border-t border-[#D9D2C5] pt-8 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+                <p
+                  className="text-[11px] uppercase tracking-[0.2em] text-[#282522]"
+                  style={MONO_FONT}
+                >
+                  Paleta de 4 esmaltes propios
+                </p>
+                <div className="mt-4 divide-y divide-[#D9D2C5] border-y border-[#D9D2C5]">
+                  {GLAZES.map((glaze) => (
+                    <div
+                      key={glaze.id}
+                      className="flex items-center justify-between gap-4 py-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          className="block h-4 w-4 shrink-0 border"
+                          style={{
+                            backgroundColor: glaze.swatch,
+                            borderColor: glaze.swatchBorder,
+                          }}
+                          aria-hidden="true"
+                        />
+                        <span
+                          className="text-[18px] font-normal text-[#282522]"
+                          style={SERIF_FONT}
+                        >
+                          {glaze.name}
+                        </span>
+                      </div>
+                      <span className="truncate text-right text-[12px] text-[#5A534B]">
+                        {glaze.formula}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Bespoke Tableware Programs for Lima Restaurants */}
+        <section
+          id="vajilla-lima"
+          className="scroll-mt-20 border-t border-[#D9D2C5] bg-[#F1EFEA] py-20 sm:py-28 lg:py-32"
+        >
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
+            <div className="grid grid-cols-1 items-end gap-8 pb-12 sm:pb-16 lg:grid-cols-12">
+              <div className="min-w-0 lg:col-span-7">
+                <p
+                  className="text-[11px] uppercase tracking-[0.22em] text-[#8C543A]"
+                  style={MONO_FONT}
+                >
+                  03 / Programas gastronómicos
+                </p>
+                <h2
+                  className="mt-4 text-[34px] font-normal leading-[1.06] tracking-[-0.015em] text-[#282522] sm:text-[48px] lg:text-[56px]"
+                  style={SERIF_FONT}
+                >
+                  Vajilla a medida para restaurantes de Lima
+                </h2>
+              </div>
+              <div className="min-w-0 lg:col-span-5">
+                <p className="max-w-[44ch] text-[14px] leading-[1.78] text-[#554E46]">
+                  Tres programas de desarrollo pensados para cocinas, barras marinas y
+                  cafeterías de especialidad. Cada selección pre-carga el formulario de
+                  encargo con tiraje, esmalte sugerido y especificaciones de servicio.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-x-8 gap-y-12 lg:grid-cols-3 lg:gap-x-10">
+              {TABLEWARE_PROGRAMS.map((program) => {
+                const glaze = GLAZE_MAP[program.recommendedGlaze];
+                return (
+                  <article
+                    key={program.id}
+                    className="flex min-w-0 flex-col border-y border-[#D9D2C5] py-7 sm:py-8"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className="text-[11px] uppercase tracking-[0.2em] text-[#8C543A]"
+                        style={MONO_FONT}
+                      >
+                        {program.code}
+                      </span>
+                      <span
+                        className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-[#665F56]"
+                        style={MONO_FONT}
+                      >
+                        <span
+                          className="inline-block h-2.5 w-2.5 border"
+                          style={{
+                            backgroundColor: glaze.swatch,
+                            borderColor: glaze.swatchBorder,
+                          }}
+                          aria-hidden="true"
+                        />
+                        <span>Base {glaze.name}</span>
+                      </span>
+                    </div>
+
+                    {/* Flat SVG vessel family study */}
+                    <div className="mt-5 border border-[#D9D2C5] bg-[#EAE6DE] px-4 py-5">
+                      <div className="h-[116px] w-full">
+                        <ProgramVesselGroup
+                          programId={program.id}
+                          glaze={glaze}
+                          title={program.title}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mt-6 flex-1">
+                      <p
+                        className="text-[10px] uppercase tracking-[0.18em] text-[#665F56]"
+                        style={MONO_FONT}
+                      >
+                        {program.subtitle}
+                      </p>
+                      <h3
+                        className="mt-2 text-[30px] font-normal leading-tight text-[#282522] sm:text-[32px]"
+                        style={SERIF_FONT}
+                      >
+                        {program.title}
+                      </h3>
+                      <p className="mt-3 text-[13.5px] leading-[1.7] text-[#554E46]">
+                        {program.summary}
+                      </p>
+
+                      <dl className="mt-6 space-y-2.5 border-t border-[#D9D2C5] pt-4 text-[12px]">
+                        <div className="flex justify-between gap-4">
+                          <dt
+                            className="shrink-0 text-[10px] uppercase tracking-[0.16em] text-[#665F56]"
+                            style={MONO_FONT}
+                          >
+                            Tiraje mínimo
+                          </dt>
+                          <dd className="text-right text-[#282522] tabular-nums">
+                            {program.minRun} piezas
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-4">
+                          <dt
+                            className="shrink-0 text-[10px] uppercase tracking-[0.16em] text-[#665F56]"
+                            style={MONO_FONT}
+                          >
+                            Horno y quema
+                          </dt>
+                          <dd className="text-right text-[#282522] tabular-nums">
+                            {program.firingTime}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-4">
+                          <dt
+                            className="shrink-0 text-[10px] uppercase tracking-[0.16em] text-[#665F56]"
+                            style={MONO_FONT}
+                          >
+                            Entrega aprox.
+                          </dt>
+                          <dd
+                            className="text-right text-[#8C543A] tabular-nums"
+                            style={MONO_FONT}
+                          >
+                            {program.leadTime}
+                          </dd>
+                        </div>
+                        <div className="pt-1.5">
+                          <dt
+                            className="text-[10px] uppercase tracking-[0.16em] text-[#665F56]"
+                            style={MONO_FONT}
+                          >
+                            Piezas incluidas
+                          </dt>
+                          <dd className="mt-1 text-[12.5px] leading-[1.55] text-[#554E46]">
+                            {program.piecesList}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectProgram(program)}
+                      className="mt-7 inline-flex w-full cursor-pointer items-center justify-between border border-[#282522] bg-transparent px-4 py-3 text-[11px] uppercase tracking-[0.18em] text-[#282522] transition-colors hover:bg-[#282522] hover:text-[#F1EFEA] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-2"
+                      style={MONO_FONT}
+                    >
+                      <span>Cotizar {program.recommendedPieces} pzas.</span>
+                      <ArrowRight className="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true" />
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
         {/* 5. Workshop Schedule & Restaurant B2B Commission Inquiry */}
         <section
           id="talleres"
-          className="scroll-mt-20 border-t border-[#D9D2C5] bg-[#EAE6DE]/55 py-20 sm:py-28 lg:py-36"
+          className="scroll-mt-20 border-t border-[#D9D2C5] bg-[#EAE6DE] py-20 sm:py-28 lg:py-32"
         >
           <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
             <div className="grid grid-cols-1 items-end gap-8 pb-10 sm:pb-14 lg:grid-cols-12">
@@ -1835,7 +2653,7 @@ export function AltamarCeramicsSite() {
                   className="text-[11px] uppercase tracking-[0.22em] text-[#8C543A]"
                   style={MONO_FONT}
                 >
-                  02 / Taller abierto &amp; encargos
+                  04 / Taller abierto &amp; encargos
                 </p>
                 <h2
                   className="mt-4 text-[36px] font-normal leading-[1.06] tracking-[-0.015em] text-[#282522] sm:text-[48px] lg:text-[56px]"
@@ -1895,7 +2713,7 @@ export function AltamarCeramicsSite() {
                           onClick={() => handleSelectWorkshop(workshop.id)}
                           aria-pressed={isSelected}
                           className={`block w-full cursor-pointer px-4 py-6 text-left transition-colors focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-[-1px] sm:px-6 ${
-                            isSelected ? 'bg-[#F1EFEA]' : 'bg-transparent hover:bg-[#F1EFEA]/60'
+                            isSelected ? 'bg-[#F1EFEA]' : 'bg-transparent hover:bg-[#F1EFEA]'
                           }`}
                         >
                           <div className="flex flex-col gap-3 sm:flex-row sm:items-baseline sm:justify-between">
@@ -2259,7 +3077,7 @@ export function AltamarCeramicsSite() {
                             }}
                             aria-pressed={selected}
                             className={`flex w-full cursor-pointer items-center justify-between gap-4 px-4 py-4 text-left transition-colors ${
-                              selected ? 'bg-[#F1EFEA]' : 'hover:bg-[#F1EFEA]/60'
+                              selected ? 'bg-[#F1EFEA]' : 'hover:bg-[#F1EFEA]'
                             }`}
                           >
                             <div>
@@ -2474,6 +3292,28 @@ export function AltamarCeramicsSite() {
                         Solicitar desarrollo a medida
                       </h3>
 
+                      {prefilledProgramTitle && (
+                        <div
+                          role="status"
+                          className="mt-4 flex items-center justify-between gap-3 border border-[#D9D2C5] bg-[#EAE6DE] px-3.5 py-2.5 text-[11px] text-[#282522]"
+                        >
+                          <span>
+                            Programa cargado:{' '}
+                            <strong className="font-medium text-[#8C543A]">
+                              {prefilledProgramTitle}
+                            </strong>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setPrefilledProgramTitle(null)}
+                            aria-label="Ocultar aviso de programa precargado"
+                            className="cursor-pointer text-[#665F56] transition-colors hover:text-[#282522]"
+                          >
+                            <X className="h-3.5 w-3.5 stroke-[1.5]" aria-hidden="true" />
+                          </button>
+                        </div>
+                      )}
+
                       <div className="mt-6 space-y-5">
                         <div>
                           <label
@@ -2574,9 +3414,120 @@ export function AltamarCeramicsSite() {
             )}
           </div>
         </section>
+        {/* 6. Stoneware Care & FAQ Accordion */}
+        <section
+          id="cuidado"
+          className="scroll-mt-20 border-t border-[#D9D2C5] bg-[#F1EFEA] py-20 sm:py-28 lg:py-32"
+        >
+          <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
+            <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+              <div className="min-w-0 lg:col-span-4">
+                <p
+                  className="text-[11px] uppercase tracking-[0.22em] text-[#8C543A]"
+                  style={MONO_FONT}
+                >
+                  05 / Guía de uso
+                </p>
+                <h2
+                  className="mt-4 text-[34px] font-normal leading-[1.08] tracking-[-0.015em] text-[#282522] sm:text-[42px] lg:text-[46px]"
+                  style={SERIF_FONT}
+                >
+                  Cuidado del gres &amp; preguntas frecuentes
+                </h2>
+                <p className="mt-4 max-w-[38ch] text-[14px] leading-[1.75] text-[#554E46]">
+                  Piezas vitrificadas para envejecer bien en mesas domésticas y cocinas
+                  exigentes. Revisa los parámetros básicos de lavado, calor y envíos.
+                </p>
+
+                <dl className="mt-8 divide-y divide-[#D9D2C5] border-y border-[#D9D2C5]">
+                  {CARE_HIGHLIGHTS.map((item) => (
+                    <div key={item.label} className="py-3.5">
+                      <dt
+                        className="text-[10px] uppercase tracking-[0.18em] text-[#665F56]"
+                        style={MONO_FONT}
+                      >
+                        {item.label}
+                      </dt>
+                      <dd className="mt-1 text-[13.5px] text-[#282522]">
+                        {item.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <p className="mt-6 text-[12.5px] leading-[1.65] text-[#5A534B]">
+                  ¿Tienes una consulta técnica sobre reposiciones o empaque? Escribe a{' '}
+                  <a
+                    href="mailto:hola@altamarceramics.pe"
+                    className="border-b border-[#282522] text-[#282522] transition-colors hover:border-[#8C543A] hover:text-[#8C543A]"
+                  >
+                    hola@altamarceramics.pe
+                  </a>
+                  .
+                </p>
+              </div>
+
+              <div className="min-w-0 lg:col-span-8">
+                <div className="divide-y divide-[#D9D2C5] border-y border-[#D9D2C5]">
+                  {FAQ_ITEMS.map((item, idx) => {
+                    const isOpen = openFaqId === item.id;
+                    const panelId = `faq-panel-${item.id}`;
+                    const buttonId = `faq-button-${item.id}`;
+                    return (
+                      <div key={item.id} className="py-1">
+                        <button
+                          id={buttonId}
+                          type="button"
+                          aria-expanded={isOpen}
+                          aria-controls={panelId}
+                          onClick={() => handleToggleFaq(item.id)}
+                          className="flex w-full cursor-pointer items-center justify-between gap-6 py-5 text-left transition-colors hover:text-[#8C543A] focus-visible:outline-1 focus-visible:outline-[#8C543A] focus-visible:outline-offset-[-1px] sm:py-6"
+                        >
+                          <div className="flex min-w-0 items-baseline gap-4 sm:gap-6">
+                            <span
+                              className="shrink-0 text-[11px] uppercase tracking-[0.16em] text-[#8C543A] tabular-nums"
+                              style={MONO_FONT}
+                            >
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <span
+                              className="text-[22px] font-normal leading-[1.2] text-[#282522] sm:text-[26px]"
+                              style={SERIF_FONT}
+                            >
+                              {item.question}
+                            </span>
+                          </div>
+                          <ChevronDown
+                            className={`h-4 w-4 shrink-0 stroke-[1.5] text-[#665F56] transition-transform duration-200 ${
+                              isOpen ? 'rotate-180 text-[#8C543A]' : ''
+                            }`}
+                            aria-hidden="true"
+                          />
+                        </button>
+
+                        {isOpen && (
+                          <div
+                            id={panelId}
+                            role="region"
+                            aria-labelledby={buttonId}
+                            className="pb-6 pl-8 pr-6 sm:pl-[52px] sm:pr-12"
+                          >
+                            <p className="max-w-[64ch] text-[14.5px] leading-[1.78] text-[#554E46]">
+                              {item.answer}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
-      {/* 6. Minimalist Barranco footer with pb-24 breathing room */}
+      {/* 7. Minimalist Barranco footer with pb-24 breathing room */}
       <footer className="border-t border-[#D9D2C5] bg-[#F1EFEA] pt-16 pb-24 sm:pt-20">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-14">
           <div className="grid grid-cols-1 gap-10 pb-14 md:grid-cols-12">
@@ -2637,6 +3588,24 @@ export function AltamarCeramicsSite() {
                 </li>
                 <li>
                   <a
+                    href="#proceso"
+                    className="transition-colors hover:text-[#8C543A]"
+                    style={MONO_FONT}
+                  >
+                    Pastas &amp; cocción
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#vajilla-lima"
+                    className="transition-colors hover:text-[#8C543A]"
+                    style={MONO_FONT}
+                  >
+                    Restaurantes B2B
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="#talleres"
                     onClick={() => jumpToTab('talleres')}
                     className="transition-colors hover:text-[#8C543A]"
@@ -2647,12 +3616,11 @@ export function AltamarCeramicsSite() {
                 </li>
                 <li>
                   <a
-                    href="#talleres"
-                    onClick={() => jumpToTab('restaurantes')}
+                    href="#cuidado"
                     className="transition-colors hover:text-[#8C543A]"
                     style={MONO_FONT}
                   >
-                    Restaurantes B2B
+                    Cuidado y FAQ
                   </a>
                 </li>
               </ul>
@@ -2686,7 +3654,7 @@ export function AltamarCeramicsSite() {
             type="button"
             aria-label="Cerrar bolsa"
             onClick={() => setIsCartOpen(false)}
-            className="absolute inset-0 cursor-pointer bg-[#282522]/40 backdrop-blur-[1px]"
+            className="absolute inset-0 cursor-pointer bg-[#282522]/45"
           />
 
           {/* Panel */}
@@ -2909,7 +3877,7 @@ export function AltamarCeramicsSite() {
               <form
                 onSubmit={handleOrderSubmit}
                 noValidate
-                className="border-t border-[#D9D2C5] bg-[#EAE6DE]/75 px-5 py-5 sm:px-7"
+                className="border-t border-[#D9D2C5] bg-[#EAE6DE] px-5 py-5 sm:px-7"
               >
                 {/* Delivery toggle */}
                 <div className="grid grid-cols-2 gap-2">
